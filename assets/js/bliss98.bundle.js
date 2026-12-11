@@ -25310,6 +25310,7 @@ function toggleFitWindow(appId) {
       let aquaDockTrayImage = null;
       let aquaDockTrayImageLoading = false;
       let aquaDockTrayResizeObserver = null;
+      let aquaDockViewportResizeFrame = 0;
 
       function getDockRenderSizePercent(){
         const pct = getDockSizePercent();
@@ -25345,7 +25346,10 @@ function toggleFitWindow(appId) {
 
       function getAquaMobileDockFitScale(metrics){
         if(!metrics) return 1;
-        const availableWidth = Math.max(0, getDockViewportWidth() - 12);
+        const viewportInset = Number.isFinite(Number(metrics.viewportInset))
+          ? Math.max(0, Number(metrics.viewportInset))
+          : 12;
+        const availableWidth = Math.max(0, getDockViewportWidth() - viewportInset);
         if(!availableWidth) return 1;
         const normalCount = Math.max(0, Number(metrics.normalCount) || 0);
         const hasTrash = !!metrics.hasTrash;
@@ -25601,7 +25605,13 @@ function toggleFitWindow(appId) {
             }
           });
           window.addEventListener('resize', ()=>{
-            scheduleAquaDockTrayRender(dock.querySelector('.blissos-dock-inner'));
+            if(aquaDockViewportResizeFrame) return;
+            aquaDockViewportResizeFrame = requestAnimationFrame(()=>{
+              aquaDockViewportResizeFrame = 0;
+              if(state.settings.theme !== 'blissos' || !state.settings.blissosAqua) return;
+              renderBlissOSDock();
+              scheduleAquaDockTrayRender(dock.querySelector('.blissos-dock-inner'), true);
+            });
           }, { passive:true });
         }
         if(typeof ResizeObserver === 'function'){
@@ -25991,22 +26001,28 @@ function renderBlissOSDock(){
           const label = getDockItemLabel(item);
           return `${item.id}|${item.type}|${item.refId}|${item.iconPath || ''}|${label}|${winId}|${openIds.has(winId) ? 1 : 0}|${win && win.minimized ? 1 : 0}|${state.activeWindowId === winId ? 1 : 0}|${item.ephemeral ? 1 : 0}`;
         }).join('||');
-        const dockViewportSig = mobileDock ? Math.round(getDockViewportWidth()) : 0;
+        const aquaSizeScale = isAquaDock ? getAquaDockScaleForSize(dockSize) * AQUA_DOCK_SCALE_MULTIPLIER : 1;
+        const aquaFitMetrics = {
+          normalCount:normalItems.length + (isAquaDock ? 1 : 0),
+          hasTrash:!!trashItem,
+          itemWidth:58,
+          itemGap:2,
+          padX:16,
+          rightGap:0,
+          separatorWidth:18,
+          trayOverhangX:40,
+          baseScale:aquaSizeScale,
+        };
+        const compactAquaDock = isAquaDock && !mobileDock && getAquaMobileDockFitScale(aquaFitMetrics) < 1;
+        const fitAquaDock = mobileDock || compactAquaDock;
+        const finalAquaFitMetrics = compactAquaDock
+          ? { ...aquaFitMetrics, viewportInset:28 }
+          : aquaFitMetrics;
+        const dockViewportSig = fitAquaDock ? Math.round(getDockViewportWidth()) : 0;
         let aquaDockScale = 1;
         if(isAquaDock){
-          const aquaSizeScale = getAquaDockScaleForSize(dockSize) * AQUA_DOCK_SCALE_MULTIPLIER;
-          if(mobileDock){
-            const fitScale = getAquaMobileDockFitScale({
-              normalCount: normalItems.length + (isAquaDock ? 1 : 0),
-              hasTrash: !!trashItem,
-              itemWidth: 58,
-              itemGap: 2,
-              padX: 16,
-              rightGap: 0,
-              separatorWidth: 18,
-              trayOverhangX: 40,
-              baseScale: aquaSizeScale,
-            });
+          if(fitAquaDock){
+            const fitScale = getAquaMobileDockFitScale(finalAquaFitMetrics);
             aquaDockScale = aquaSizeScale * fitScale;
           } else {
             aquaDockScale = aquaSizeScale;
@@ -26019,7 +26035,7 @@ function renderBlissOSDock(){
           dock.style.removeProperty('--blissos-dock-scale');
         }
         const dockSizeSignature = isAquaDock ? 'aqua-scaled' : dockSize;
-        const dockSignature = `${state.settings.theme}|${state.settings.blissosAqua ? 'aqua' : 'classic'}|${state.settings.blissosDarkMode ? 'dark' : 'light'}|${state.lang}|${mobileDock ? 'mobile' : 'desktop'}|vw:${dockViewportSig}|size:${dockSizeSignature}|mag:${isDockRenderMagnificationEnabled() ? 1 : 0}|magp:${getDockRenderMagnificationStrength()}|op:${dockOpacity}|autoh:${dockAutoHide ? 1 : 0}|${dockStateSig}`;
+        const dockSignature = `${state.settings.theme}|${state.settings.blissosAqua ? 'aqua' : 'classic'}|${state.settings.blissosDarkMode ? 'dark' : 'light'}|${state.lang}|${mobileDock ? 'mobile' : 'desktop'}|aqua-fit:${fitAquaDock ? 1 : 0}|vw:${dockViewportSig}|size:${dockSizeSignature}|mag:${isDockRenderMagnificationEnabled() ? 1 : 0}|magp:${getDockRenderMagnificationStrength()}|op:${dockOpacity}|autoh:${dockAutoHide ? 1 : 0}|${dockStateSig}`;
         if(dockSignature === blissosDockRenderSignature && dock.firstElementChild){
           return;
         }

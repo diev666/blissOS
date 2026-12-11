@@ -227,6 +227,6 @@ assert.ok(iframeAllowPolicies.every(policy => !policy.split(';').some(token => t
 assert.doesNotMatch(gamesModule + '\n' + appModule, /allowfullscreen/, 'Fullscreen is declared once through the allow attribute');
 assert.match(index, /aqua-ui-kit\.css\?v=20261210-b5-6-shared-refinements-r1/);
 assert.match(index, /aqua-game-window\.css\?v=20261211-b5-7-alignment-link-contrast-r1/);
-assert.match(index, /bliss98\.bundle\.js\?v=20261211-d1-compact-open/);
+assert.match(index, /bliss98\.bundle\.js\?v=20261211-e1-aqua-dock-fit-r1/);
 
 console.log(`Aqua Game Window Shell source checks passed (${Object.keys(geometry).length} single-source geometry tokens, theme-scoped CSS, kit variant, capability flow, shared fullscreen/audio bindings, live theme refresh and cache references).`);

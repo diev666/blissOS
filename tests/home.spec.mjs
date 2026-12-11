@@ -1029,3 +1029,135 @@ test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', as
   await expect(mine.locator('[data-mine-setting="difficulty"]')).toBeVisible();
   expect(await mine.evaluate((element, original) => element === original, originalWindow)).toBe(true);
 });
+
+test('Aqua compact viewport keeps the Dope Skate Dock item reachable', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 900, height: 650 });
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('BLISS Compact Dock Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+
+  const gameCenter = await openGameCenterFromDock(page);
+  await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+  await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="dope-skate"]').click();
+  const gameWindow = page.locator('#windows #win_dope-skate.game-window-independent');
+  await expect(gameWindow).toBeVisible();
+  const originalWindow = await gameWindow.elementHandle();
+  await expect(gameWindow.locator('#skateCanvas')).toBeVisible();
+  await gameWindow.locator('[data-skate-action="start"]').first().click();
+  await expect(gameWindow.locator('#skateMenuOverlay')).toBeHidden();
+  const skateFit = await gameWindow.evaluate(windowElement => {
+    const rect = element => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height };
+    };
+    const content = rect(windowElement.querySelector('.content'));
+    const screen = rect(windowElement.querySelector('.skate-screen'));
+    const canvas = rect(windowElement.querySelector('#skateCanvas'));
+    return {
+      scrollDelta: windowElement.scrollHeight - windowElement.clientHeight,
+      content,
+      screen,
+      canvas,
+      screenFitsContent: screen.top >= content.top - 1 && screen.bottom <= content.bottom + 1,
+      canvasFitsScreen: canvas.left >= screen.left && canvas.right <= screen.right && canvas.top >= screen.top && canvas.bottom <= screen.bottom,
+    };
+  });
+  console.log(`Aqua Dope Skate 900x650 shell fit: ${JSON.stringify(skateFit)}`);
+  expect(skateFit.screenFitsContent).toBe(true);
+  expect(skateFit.canvasFitsScreen).toBe(true);
+
+  const dock = page.locator('#blissosDock');
+  const baselineDockItems = await dock.locator('.blissos-dock-item').evaluateAll(items =>
+    items.map(item => item.dataset.refId || item.dataset.dockWinId || item.title).filter(Boolean));
+  await gameWindow.locator('.title-controls [data-action="min"]').click();
+  await expect(gameWindow).toBeHidden();
+  const dockItems = dock.locator('.blissos-dock-item');
+  await expect(dockItems).not.toHaveCount(0);
+  const dockFit = await dockItems.evaluateAll(items => items.map(item => {
+    const rect = item.getBoundingClientRect();
+    return {
+      key: item.dataset.refId || item.dataset.dockWinId || item.title,
+      visible: getComputedStyle(item).display !== 'none' && getComputedStyle(item).visibility !== 'hidden',
+      left: rect.left,
+      right: rect.right,
+    };
+  }));
+  const dockEnvelope = await dock.evaluate(element => {
+    const rect = node => { const box = node.getBoundingClientRect(); return { left: box.left, right: box.right, width: box.width }; };
+    const inner = element.querySelector('.blissos-dock-inner');
+    return { dock: rect(element), inner: rect(inner), mid: rect(inner.querySelector('.blissos-dock-mid')), right: rect(inner.querySelector('.blissos-dock-right')), scale: getComputedStyle(element).getPropertyValue('--blissos-dock-scale') };
+  });
+  expect(dockFit.every(item => item.visible && item.left >= 0 && item.right <= 900), JSON.stringify({ dockEnvelope, fit: dockFit })).toBe(true);
+  expect(baselineDockItems.every(key => dockFit.some(item => item.key === key))).toBe(true);
+  const gameDockItem = dock.locator('[data-dock-win-id="dope-skate"]');
+  await expect(gameDockItem).toBeVisible();
+  await gameDockItem.click();
+  await expect(gameWindow).toBeVisible();
+  expect(await gameWindow.evaluate((element, original) => element === original, originalWindow)).toBe(true);
+  await expect(gameWindow).toHaveClass(/\bactive\b/);
+});
+
+test('Bliss98 mobile Minesweeper keeps Beginner and Expert content accessible', async ({ browser, baseURL }) => {
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  });
+  await blockExternalTraffic(mobileContext, baseURL);
+  const mobilePage = await mobileContext.newPage();
+  await mobilePage.goto('/');
+  const login = mobilePage.locator('#login');
+  await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('BLISS Mobile Minesweeper Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  await mobilePage.locator('#startBtn').click();
+  await mobilePage.locator('#startMenu').getByText('Games', { exact: true }).click();
+  const gameCenter = mobilePage.locator('#win_games');
+  await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+  await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="minesweeper"]').click();
+  const gameWindow = mobilePage.locator('#windows #win_minesweeper.game-window-independent.mobile-game');
+  await expect(gameWindow).toBeVisible();
+  const grid = gameWindow.locator('#mineBoard');
+  const difficulty = gameWindow.locator('[data-mine-setting="difficulty"]');
+  const newBoard = gameWindow.locator('[data-mine-action="new"]');
+
+  for (const [level, cellCount] of [['beginner', 81], ['expert', 480]]) {
+    await difficulty.selectOption(level);
+    await expect(grid.locator('[data-mine-cell]')).toHaveCount(cellCount);
+    const bounds = await gameWindow.evaluate(windowElement => {
+      const rect = element => {
+        const box = element.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+      };
+      const viewport = { width: innerWidth, height: innerHeight };
+      const cells = [...windowElement.querySelectorAll('#mineBoard [data-mine-cell]')].map(rect);
+      const labels = [...windowElement.querySelectorAll('.mine-stats > *')].map(rect);
+      const controls = [windowElement.querySelector('[data-mine-setting="difficulty"]'), windowElement.querySelector('[data-mine-action="new"]')].map(rect);
+      const fits = box => box.left >= 0 && box.right <= viewport.width && box.top >= 0 && box.bottom <= viewport.height;
+      return {
+        bodyHasNoViewportScroll: document.body.scrollWidth === viewport.width && document.body.scrollHeight === viewport.height,
+        cellsFit: cells.every(fits),
+        labelsFit: labels.every(fits),
+        controlsFit: controls.every(fits),
+        titlebarHeight: windowElement.querySelector('.titlebar').getBoundingClientRect().height,
+        titlebarOverflow: getComputedStyle(windowElement.querySelector('.titlebar')).overflow,
+      };
+    });
+    expect(bounds.bodyHasNoViewportScroll).toBe(true);
+    expect(bounds.cellsFit).toBe(true);
+    expect(bounds.labelsFit).toBe(true);
+    expect(bounds.controlsFit).toBe(true);
+    expect(bounds.titlebarHeight).toBe(0);
+    expect(bounds.titlebarOverflow).toBe('visible');
+  }
+
+  const edgeCell = grid.locator('[data-mine-cell]').last();
+  await edgeCell.tap();
+  await expect(edgeCell).not.toHaveAttribute('aria-label', 'Hidden cell');
+  await mobileContext.close();
+});
