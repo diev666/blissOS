@@ -9,7 +9,7 @@ O plano é consolidar o projeto por domínios, sem uma refatoração geral de um
 | Fase | Domínio | Estado no snapshot | Objetivo / critério orientador |
 | --- | --- | --- | --- |
 | 01 | Game Registry | Concluída e aprovada — 11/12/2026 | Catálogo, integrações e validação final dos jogos aprovados. Fase E: 19/19 automatizados, verificadores estáticos aprovados e aceite manual de DIEV. |
-| 02 | Application Registry | Planejada | Avaliar e centralizar metadados e registro dos demais aplicativos. |
+| 02 | Application Registry | Auditoria e checagem concluídas — 11/12/2026 | APPS já centraliza os 14 registros não-game; preservadas as projeções e preferências de cada superfície. Verificador estático no gate local: unicidade de IDs, títulos EN/PT, ícones e rotas de abertura/conteúdo. Base aprovada (14 apps, 19 caminhos de ícones); teste negativo isolado rejeitou ID duplicado. Sem mudanças de runtime; Playwright não foi repetido neste lote exclusivamente estático. Checkpoint local autorizado por DIEV, sem publicação. |
 | 03 | Icon System | Planejada | Resolver ícones por identidade e tema sem duplicar fontes. |
 | 04 | Application Lifecycle | Planejada | Consolidar criação, ativação, atualização e encerramento dos aplicativos. |
 | 05 | Window Management | Planejada | Revisar geometria, foco, resize, maximização e restauração compartilhados. |
@@ -23,7 +23,7 @@ O plano é consolidar o projeto por domínios, sem uma refatoração geral de um
 | 13 | Architecture Cleanup | Planejada | Remover apenas código comprovadamente obsoleto. Inclui TD-002. |
 | 14 | Developer Documentation | Planejada | Consolidar guias, contratos, decisões e manutenção. Documentação já deve acompanhar cada fase. |
 
-Esses objetivos são orientações, não garantias de que cada domínio precise de uma nova implementação. As fases 02–14 ainda exigem auditorias próprias.
+Esses objetivos são orientações, não garantias de que cada domínio precise de uma nova implementação. As fases 03–14 ainda exigem auditorias próprias.
 
 ## 2. Games — roadmap detalhado da fase 01
 
@@ -96,7 +96,7 @@ Esses objetivos são orientações, não garantias de que cada domínio precise 
 - A reconciliação do iCloud fechou sem divergências: 266/266 assets e hashes corretos em duas leituras, sem mudanças inesperadas no Git.
 - B.1–B.3.1 estão aprovadas; a validação manual da B.3.1 passou 21/21. Build e checks estáticos permanecem distintos da aprovação manual.
 - B.4.1–B.4.3 estão concluídas, com B.4.3 aprovada por DIEV. A B.5 está encerrada e aprovada por DIEV (65/65 na validação manual final); B.5.3 está coberta pela aprovação consolidada. Os resultados históricos permanecem em `docs/audits/B5_IMPLEMENTATION.md`.
-- Phase C validada. D.1 aprovada por DIEV após revisão no site, com gate final 16/16. D.2 aprovada no site por DIEV, com gate final 17/17. E aprovada por DIEV, com gate 19/19. Próximo domínio no roadmap: fase 02, Application Registry, começando por auditoria somente leitura.
+- Phase C validada. D.1 aprovada por DIEV após revisão no site, com gate final 16/16. D.2 aprovada no site por DIEV, com gate final 17/17. E aprovada por DIEV, com gate 19/19. Fase 02 concluída com auditoria, checagem estática e checkpoint local; próximo domínio planejado: fase 03, Icon System.
 - M.4 é limpeza segura restrita à manutenção, não a Phase 13 — Architecture Cleanup.
 
 ### T.3 → T.4
