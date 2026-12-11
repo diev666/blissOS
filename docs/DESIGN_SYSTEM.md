@@ -95,6 +95,7 @@ Os tokens geométricos aprovados estão centralizados na folha do shell. Light/D
 - Fullscreen permanece independente no canto direito e usa o mecanismo compartilhado existente. Não confundir fullscreen com Maximize/Restore do Window Manager.
 - Nunca apresentar Pause/Resume externos. O jogo controla seus menus internos.
 - O shell Aqua não apresenta toolbar adicional, menubar genérica ou statusbar inferior. Interfaces internas do runtime e do próprio jogo permanecem intactas.
+- Nas janelas independentes de Minesweeper e Snake em Aqua, o corpo usa o feltro verde original do Minesweeper escuro nos modos Light e Dark. A composição usa `assets/shared/textures/feltro.jpg` e os gradientes já existentes. Aplica-se ao fundo ao redor dos painéis, mantendo tabuleiros e a apresentação de tela cheia.
 - Slider e Mute reutilizam os controles e o estado de áudio por instância; novas instâncias mantêm `DEFAULT_GAME_AUDIO_VOLUME` em 50%. Iframes externos sem API documentada não recebem áudio fictício.
 - A área jogável de proporção fixa mantém proporção nativa; espaço excedente em preto. Responsivos mantêm comportamento legítimo.
 

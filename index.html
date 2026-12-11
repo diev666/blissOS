@@ -6858,11 +6858,14 @@
         background:rgba(255,255,255,0.15);
         color:#f7efe4;
       }
-      :is(#win_games, #win_minesweeper) .content{
-        background:
+      :is(#win_games, #win_minesweeper, #win_snake){
+        --games-green-felt:
           radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.2) 100%),
           linear-gradient(180deg, rgba(12,76,43,0.1), rgba(0,35,20,0.2)),
           url("./assets/shared/textures/feltro.jpg") center / cover;
+      }
+      :is(#win_games, #win_minesweeper) .content{
+        background:var(--games-green-felt);
         border:none;
         border-radius:8px;
         box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
@@ -14420,8 +14423,12 @@
         color:#a7adb7;
       }
 
-      /* Keep every light Aqua window surface and footer visually continuous. */
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_contact) .content,
+      /* The normal Aqua game windows share the original Minesweeper felt. */
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:is(#win_minesweeper, #win_snake):not(:fullscreen, .mobile-game) > .frame > .content{
+        background:var(--games-green-felt);
+      }
+      /* Keep light Aqua window surfaces and footers visually continuous. */
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_contact):not(:where(.game-window-independent.aqua-game-window-v2:is(#win_minesweeper, #win_snake):not(:fullscreen, .mobile-game))) .content,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_contact) .statusbar,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-aqua-home,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua,
@@ -15418,10 +15425,7 @@
         overflow:hidden;
         border-radius:0 0 8px 8px;
         box-shadow:inset 0 1px 0 rgba(14,67,39,.48);
-        background:
-          radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.02) 0%,rgba(0,0,0,.2) 100%),
-          linear-gradient(180deg,rgba(12,76,43,.1),rgba(0,35,20,.2)),
-          url("./assets/shared/textures/feltro.jpg") center / cover!important;
+        background:var(--games-green-felt)!important;
       }
       #win_games .content[data-games-view="list"] .games-page-content{
         box-sizing:border-box;

@@ -71,18 +71,18 @@ Esses objetivos são orientações, não garantias de que cada domínio precise 
 | └ **B.5.5 Browser Animation, Dark Mode & Floating Dialog Refinement** | **Encerrada na aprovação consolidada B.5** | O resultado intermediário 31/38 permanece histórico e não foi substituído pela aprovação consolidada. |
 | └ **B.5.6 Shared Component Refinement & Diagnostic Follow-up** | **Encerrada na aprovação consolidada B.5** | O resultado intermediário 19/21 aplicáveis, 2 falhas e 1 N/A permanece histórico; as correções seguintes foram verificadas em B.5.7. |
 | └ **B.5.7 Final Shared Component Alignment & Text Selection** | **Encerrada e aprovada por DIEV — R2 8/8** | Alinhamento de Touch Controls, contraste semântico dos links e seleção/cópia em Floating Dialogs aprovados no reteste final. |
-| **Phase T — Testing & Regression Safety** | **Próxima fase autorizada por DIEV — não iniciada** | Ordem aprovada: T.1 Test Environment → T.2 Smoke Tests & Baseline → T.3 Functional Regression Suite → T.4 Visual & Geometry Regression → T.5 Test Gates & Git Checkpoints. Não iniciar T.1 nesta atualização documental. |
-| ├ T.1 Test Environment | Autorizada na ordem; não iniciada | — |
-| ├ T.2 Smoke Tests & Baseline | Autorizada na ordem; não iniciada | — |
-| ├ T.3 Functional Regression Suite | Autorizada na ordem; não iniciada | — |
-| ├ T.4 Visual & Geometry Regression | Autorizada na ordem; não iniciada | — |
-| └ T.5 Test Gates & Git Checkpoints | Autorizada na ordem; não iniciada | — |
+| **Phase T — Testing & Regression Safety** | **Concluída e aprovada por DIEV — 11/12/2026** | Ordem aprovada: T.1 Test Environment → T.2 Smoke Tests & Baseline → T.3 Functional Regression Suite → T.4 Visual & Geometry Regression → T.5 Test Gates & Git Checkpoints. |
+| ├ T.1 Test Environment | Primeira entrega implementada e verificada | Um teste da página inicial passou em Chromium headless isolado, com o servidor existente em `127.0.0.1:4174`. |
+| ├ T.2 Smoke Tests & Baseline | Encerrada com aval de DIEV para avançar à T.3 | Baseline local `4e5d461`. Login → desktop → Games → Home, All Games com os 12 jogos, abertura de Minesweeper em janela independente e acesso a Games em BlissOS, Bliss98 e Aqua. A suíte passou 4/4 em Chromium headless na porta 4174, incluindo a abertura da T.1. Evidência de teste automatizado, sem validação visual ou manual. |
+| ├ T.3 Functional Regression Suite | Encerrada com aval de DIEV para iniciar T.4 | Suíte 8/8 em Chromium headless na porta 4174. Busca e navegação do catálogo verificadas. Em Aqua, Minesweeper voltou do Dock na mesma janela e, após fechar, reabriu em uma única janela ativa. Recently Played começou vazio e manteve o jogo após recarregar com o mesmo usuário. DIEV reportou 3/3 na validação manual do Aqua em 11/12/2026 (áudio, tela cheia e captura do ponteiro) e autorizou o início da T.4. |
+| ├ T.4 Visual & Geometry Regression | Geometria verificada e ajuste visual aprovado por DIEV | Aqua Minesweeper: invariância Light/Dark × Active/Inactive em 1280 × 720, resize e maximizar/restaurar com tolerância de 0,1 px CSS, e encaixe do shell em 800 × 600. Após a revisão manual, DIEV aprovou aplicar o feltro original de Minesweeper escuro ao corpo das janelas de Minesweeper e Snake em Aqua Light/Dark. Chromium confirmou as quatro combinações com Game Center fechado e a suíte passou 12/12. DIEV testou e aprovou o resultado final em 11/12/2026. |
+| └ T.5 Test Gates & Git Checkpoints | Gate local verificado e checkpoint local aprovado por DIEV | `bash tests/gate-local.sh` reúne suíte, verificadores do registro e do Aqua, sintaxe e whitespace do escopo proposto (`tests/` e este roadmap). A verificação global `git diff --check` sinaliza três diferenças preexistentes somente de CRLF, fora do checkpoint. |
 | C Dynamic Game Settings | Planejada após Phase T | Menu de ações e controles por capabilities, sem controles fictícios. |
 | D.1 BlissOS Platinum Game Window | Planejada após Phase T | Aplicar identidade BlissOS preservando infraestrutura compartilhada. |
 | D.2 Bliss98 Game Window | Planejada após Phase T | Aplicar identidade Bliss98 preservando infraestrutura compartilhada. |
 | E Final Polish & Validation | Planejada após Phase T | Validação final dos 12 jogos, temas, responsividade, lifecycle, dados e documentação. |
 
-**Checkpoint atual:** A manutenção **M.1–M.5 está oficialmente encerrada**. B.1–B.4.3 estão aprovadas; B.5 foi oficialmente concluída em 11/12/2026 com 65/65 e B.5.7 R2 8/8, preservando os placares intermediários no relatório. **Phase T é a próxima fase autorizada e ainda não começou**; seguir T.1–T.5 na ordem registrada. Phase U continua proposta e sua posição definitiva aguarda aprovação. C, D.1, D.2 e E só serão retomadas depois de T. A migração de outros diálogos bloqueantes fica para planejamento posterior a T. A manutenção M não substitui a futura Phase 13 — Architecture Cleanup do roadmap geral.
+**Checkpoint atual:** A manutenção **M.1–M.5 está oficialmente encerrada**. B.1–B.4.3 estão aprovadas; B.5 foi oficialmente concluída em 11/12/2026 com 65/65 e B.5.7 R2 8/8, preservando os placares intermediários no relatório. Phase T concluída: 12/12 em Chromium isolado, validação manual funcional 3/3 e revisão final do ajuste visual por DIEV; checkpoint local sem publicação. A próxima fase é C. Phase U continua proposta e sua posição definitiva aguarda aprovação. D.1, D.2 e E seguem na ordem registrada após C. A migração de outros diálogos bloqueantes fica para planejamento posterior a T. A manutenção M não substitui a futura Phase 13 — Architecture Cleanup do roadmap geral.
 
 **Phase U — proposta:** adoção gradual do Aqua UI Kit. Continua sem autorização de execução e com posição definitiva no roadmap a aprovar por DIEV; não altera a sequência autorizada da Phase T.
 
@@ -95,9 +95,16 @@ Esses objetivos são orientações, não garantias de que cada domínio precise 
 - M.4 foi aprovada por DIEV após reclassificar o aviso HTML do resultado 19/20. M.5 e M.5.1 foram aprovadas; M.5.1 passou 16/16, mantendo o 6/7 original como histórico.
 - A reconciliação do iCloud fechou sem divergências: 266/266 assets e hashes corretos em duas leituras, sem mudanças inesperadas no Git.
 - B.1–B.3.1 estão aprovadas; a validação manual da B.3.1 passou 21/21. Build e checks estáticos permanecem distintos da aprovação manual.
-- B.4.1–B.4.3 estão concluídas, com B.4.3 aprovada por DIEV. B.5.3 foi implementada e espera validação manual; não marcar B.5 como aprovada antes do reteste.
+- B.4.1–B.4.3 estão concluídas, com B.4.3 aprovada por DIEV. A B.5 está encerrada e aprovada por DIEV (65/65 na validação manual final); B.5.3 está coberta pela aprovação consolidada. Os resultados históricos permanecem em `docs/audits/B5_IMPLEMENTATION.md`.
 - Phase C, D e E permanecem não iniciadas; aguardar autorização explícita de DIEV.
 - M.4 é limpeza segura restrita à manutenção, não a Phase 13 — Architecture Cleanup.
+
+### T.3 → T.4
+
+- **Automação obrigatória:** manter os smoke tests da T.2 verdes e verificar, pelo Game Center, busca e navegação do catálogo; abrir, minimizar/restaurar pelo Dock e fechar/reabrir a janela do Minesweeper no Aqua, sem instâncias duplicadas; conferir que Recentemente Jogados sobrevive ao recarregar com o mesmo perfil de teste. Reusar o ambiente headless isolado; não repetir cada fluxo nos 12 jogos e nos três temas.
+- **Validação manual por DIEV:** onde a automação não der evidência confiável, conferir em runtimes representativos os controles que eles realmente suportam (por exemplo, áudio, tela cheia e captura do ponteiro). Registrar falhas e limitações; recurso indisponível é N/A, não aprovação.
+- **Fora da T.3:** comparação visual e geometria (T.4), regras de CI e checkpoints Git (T.5), validação exaustiva de gameplay ou serviços externos de produção.
+- **Encerramento:** checagens obrigatórias passando, evidência manual aplicável e limitações registradas, nenhuma regressão funcional nova sem resolução ou aceite de DIEV e aval de DIEV antes da T.4.
 
 ### B → C → D
 
