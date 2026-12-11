@@ -16199,6 +16199,81 @@
         }
         :is(.mine-overlay-box, .snake-overlay-box) > :is(strong, .tiny){ color:var(--game-ink); }
       }
+      /* D.2 — Visual Lab v1.0 approved. Only normal Bliss98 desktop game windows. */
+      body[data-theme="bliss98"] .window.game-window-independent:not(.mobile-game, :fullscreen){
+        --bliss98-game-edge:2px;
+        --bliss98-game-title:21px;
+        --bliss98-game-control-gap:2px;
+        --bliss98-game-frame:#c0c0c0;
+        --bliss98-game-frame-hi:#fff;
+        --bliss98-game-inactive:linear-gradient(90deg, #656a73, #969da4);
+
+        > .frame{
+          box-sizing:border-box;
+          border:var(--bliss98-game-edge) solid var(--bliss98-game-frame);
+          border-radius:0;
+          box-shadow:inset 1px 1px var(--bliss98-game-frame-hi), 1px 2px #081514;
+        }
+
+        > .frame > .titlebar{
+          box-sizing:border-box;
+          height:var(--bliss98-game-title);
+          flex:0 0 var(--bliss98-game-title);
+          padding:2px 3px;
+        }
+
+        &:not([data-active="1"]) > .frame > .titlebar{
+          background:var(--bliss98-game-inactive);
+          color:#fff!important;
+        }
+
+        > .frame > .titlebar > .title-controls{ gap:var(--bliss98-game-control-gap); }
+        > .frame > .titlebar .wctl{
+          box-sizing:border-box;
+          flex:none;
+          width:18px;
+          height:18px;
+          padding:0;
+          font-size:0;
+        }
+        > .frame > .titlebar .wctl::before{
+          content:"";
+          display:block;
+          width:9px;
+          height:9px;
+          background:currentColor;
+          mask:var(--bliss98-game-control-symbol) center / contain no-repeat;
+          pointer-events:none;
+        }
+        .title-controls > [data-action="min"]{
+          --bliss98-game-control-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M1 7h7v1H1z'/%3E%3C/svg%3E");
+        }
+        .title-controls > [data-action="max"]{
+          --bliss98-game-control-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M1 1h7v7H1zM2 3v4h5V3z' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        &.fit .title-controls > [data-action="max"]{
+          --bliss98-game-control-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h6v6H7V5h1V2H4v1H3zM0 3h7v6H0zM1 5v3h5V5z' fill-rule='evenodd'/%3E%3C/svg%3E");
+        }
+        .title-controls > [data-action="close"]{
+          --bliss98-game-control-symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath d='m2 2 5 5m0-5L2 7' stroke='black' fill='none'/%3E%3C/svg%3E");
+        }
+
+        > .frame > :is(.menubar, .menu-drop, .statusbar){ display:none; }
+        > .frame > .content .game-runtime-toolbar{
+          justify-content:flex-start;
+          gap:6px;
+        }
+        > .frame > .content .game-runtime-toolbar :is(.game-audio-controls, .game-player-actions, .doom-open-link){
+          margin-inline-start:0;
+          gap:6px;
+        }
+        > .frame > .content .game-runtime-toolbar .game-player-actions{ flex-wrap:wrap; }
+      }
+      body.dark[data-theme="bliss98"] .window.game-window-independent:not(.mobile-game, :fullscreen){
+        --bliss98-game-frame:#535963;
+        --bliss98-game-frame-hi:#6e747b;
+        --bliss98-game-inactive:linear-gradient(90deg, #444a54, #737c86);
+      }
 </style>
     <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261210-b5-6-shared-refinements-r1" />
     <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-game-window.css?v=20261211-b5-7-alignment-link-contrast-r1" />

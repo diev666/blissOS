@@ -115,6 +115,10 @@ Os PNGs originais verificados contra o manifesto v1.5 ficam em `assets/themes/bl
 
 **Painel dos jogos compactos:** Snake e Minesweeper usam placar e tabuleiro contínuos. A grade inteira do Minesweeper se ajusta ao espaço disponível, inclusive no Expert, sem barras de rolagem nem perda de células, e preserva os estados de foco e do jogo. O Snake preserva o tabuleiro quadrado sem barras de rolagem. No desktop, Bliss98 usa o cinza e os relevos do sistema; Aqua usa superfícies metálicas e bordas suaves; ambos eliminam o fundo branco e os materiais do Game Center dos painéis, e o canvas do Snake acompanha a paleta do tema. Platinum conserva seu painel cinza de Minesweeper e o acabamento de madeira do Snake. O chrome e as ações de cada sistema permanecem próprios. No desktop, os dois jogos abrem ajustados ao tabuleiro; no Bliss98, os controles ficam na mesma fileira à esquerda, reaproveitando os comandos nativos.
 
+### D.2 — Janelas de jogos do Bliss98
+
+Visual Lab v1.0 e JSON aprovados por DIEV (base `d10f71e`). Nas janelas independentes de jogos do Bliss98 desktop: moldura reta de 2 px, titlebar de 21 px e 2 px entre Minimizar, Maximizar/Restaurar e Fechar. A janela ativa mantém a cor do título da preferência Bliss98; na janela inativa o título fica branco sobre o degradê cinza: Light `#656a73 → #969da4`, Dark `#444a54 → #737c86`. Sem menu genérico nem rodapé de janela. Ações dos jogos ficam à esquerda na ordem já existente, com os mesmos nós e handlers. Não altera tabuleiro, canvas, runtime, menu próprio dos jogos, Game Center, outros apps, Aqua, Platinum ou o fullscreen nativo.
+
 ## 6. Diálogos de erro — comportamento aprovado
 
 Diálogo pequeno e não modal, arrastável pela titlebar, com mensagem legível, detalhes técnicos selecionáveis, botão OK e `assets/shared/ui/alert.png`. Preservar transparência e proporção do asset; não substituir por triângulo genérico ou emoji. O diálogo não cria ícone no Dock/taskbar e não bloqueia outros aplicativos. Estilo final por tema pode ser refinado em fase própria, sem alterar o lifecycle aprovado.

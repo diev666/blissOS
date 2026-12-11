@@ -916,6 +916,76 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
   expect(layouts).toHaveLength(4);
 });
 
+test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay', async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  await blockExternalTraffic(context, baseURL);
+  for (const dark of [false, true]) {
+    await page.goto('/');
+    const login = page.locator('#login');
+    await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
+    const toggle = login.locator('#loginDarkMode');
+    if ((await toggle.getAttribute('aria-pressed')) !== String(dark)) await toggle.click();
+    await login.getByLabel('Name:', { exact: true }).fill('BLISS D.2 Test');
+    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    await page.locator('#startBtn').click();
+    await page.locator('#startMenu').getByText('Games', { exact: true }).click();
+    const center = page.locator('#win_games'), tasks = page.locator('#taskButtons');
+    await expect(center.locator('.frame')).not.toHaveCSS('border-top-width', '2px');
+    await center.getByRole('tab', { name: 'All Games', exact: true }).click();
+    const catalog = center.locator('[data-games-library-kind="all-games"]');
+    await catalog.locator('button[data-game-id="minesweeper"]').click();
+    const mine = page.locator('#win_minesweeper');
+    const title = mine.locator('.frame > .titlebar');
+    const controls = title.locator('.title-controls');
+    await expect(title).toHaveCSS('height', '21px');
+    await expect(controls).toHaveCSS('gap', '2px');
+    const frame = mine.locator(':scope > .frame');
+    for (const side of ['top','right','bottom','left']) await expect(frame).toHaveCSS('border-'+side+'-width', '2px');
+    await expect(frame.locator(':scope > .menubar')).toBeHidden();
+    await expect(frame.locator(':scope > .statusbar')).toBeHidden();
+    const order = await controls.locator('.wctl').evaluateAll(nodes => nodes.map(node => node.dataset.action));
+    expect(order).toEqual(['min','max','close']);
+    const activePaint = 'linear-gradient(90deg, rgb(0, 0, 128), rgb(16, 132, 208))';
+    const idlePaint = dark
+      ? 'linear-gradient(90deg, rgb(68, 74, 84), rgb(115, 124, 134))'
+      : 'linear-gradient(90deg, rgb(101, 106, 115), rgb(150, 157, 164))';
+    await expect(title).toHaveCSS('background-image', activePaint);
+    await expectWholeMineGrid(mine.locator('.content'), 81);
+    const max = controls.locator('[data-action="max"]');
+    const symbol = await max.evaluate(node => getComputedStyle(node,'::before').maskImage);
+    expect(symbol).toContain('data:image/svg+xml');
+    await max.click();
+    await expect(mine).toHaveClass(/\bfit\b/);
+    expect(await max.evaluate(node => getComputedStyle(node,'::before').maskImage)).not.toBe(symbol);
+    await max.click();
+    await expect(mine).not.toHaveClass(/\bfit\b/);
+    await controls.locator('[data-action="min"]').click();
+    await expect(mine).toBeHidden();
+    await tasks.getByText('Minesweeper',{exact:true}).click();
+    await expect(mine).toBeVisible();
+    await expect(mine).toHaveAttribute('data-active','1');
+
+    await tasks.getByText('Games',{exact:true}).click();
+    await expect(title).toHaveCSS('background-image', idlePaint);
+    await catalog.locator('button[data-game-id="doom"]').click();
+    const doom = page.locator('#win_doom');
+    await expect(doom.locator('.titlebar')).toHaveCSS('height','21px');
+    await expect(doom.locator('.menubar')).toBeHidden();
+    await expect(doom.locator('.statusbar')).toBeHidden();
+    await expect(doom.locator('.doom-player-frame')).toBeVisible();
+    const toolbar = doom.locator('.game-runtime-toolbar');
+    const ids = await toolbar.evaluate(el => [...el.querySelectorAll(
+      '[data-game-runtime-action], [data-game-audio-mute], [data-game-audio-slider]'
+    )].map(node => node.dataset.gameRuntimeAction || (node.hasAttribute('data-game-audio-mute') ? 'mute' : 'volume')));
+    expect(ids).toEqual(['touchControls','mute','volume','fullscreen','credits']);
+    for (const group of ['.game-audio-controls','.game-player-actions']) {
+      await expect(toolbar.locator(group)).toHaveCSS('margin-left','0px');
+    }
+    await doom.locator('.title-controls [data-action="close"]').click();
+    await expect(doom).toHaveCount(0);
+  }
+});
+
 test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', async ({ page, context, baseURL }) => {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
@@ -954,7 +1024,8 @@ test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', as
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'bliss98');
   await expect(mine).not.toHaveClass(/\baqua-game-window-v2\b/);
   await expect(close).not.toHaveCSS('background-image', /game-window-close\.png/);
-  await expect(mine.locator('.frame > .statusbar')).toBeVisible();
+  await expect(mine.locator('.frame > .statusbar')).toBeHidden();
+  await expect(titlebar).toHaveCSS('height','21px');
   await expect(mine.locator('[data-mine-setting="difficulty"]')).toBeVisible();
   expect(await mine.evaluate((element, original) => element === original, originalWindow)).toBe(true);
 });
