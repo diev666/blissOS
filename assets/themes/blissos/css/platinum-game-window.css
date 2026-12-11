@@ -1,0 +1,503 @@
+/* D.1 — Platinum v1.5. Native fullscreen and mobile game shells keep their layout. */
+body[data-theme="blissos"][data-blissos-style="classic"] .window.game-window-independent {
+  --platinum-frame: #c8c8c8;
+  --platinum-edge: #cfcfcf;
+  --platinum-content: #e7e7e7;
+  --platinum-active: #c3c4c5;
+  --platinum-inactive: #d5d6d7;
+  --platinum-ink: #17191b;
+  --platinum-stripe-hi: #fff;
+  --platinum-stripe-lo: #96989a;
+  --platinum-title: var(--platinum-inactive);
+  --platinum-title-ink: color-mix(in srgb, var(--platinum-ink) 72%, var(--platinum-title));
+  --platinum-control-opacity: .55;
+  --platinum-top: 1px;
+  --platinum-side: 3.5px;
+  --platinum-outline: 1px;
+  --platinum-bar: 22px;
+  --platinum-button: 16px;
+  --platinum-control-gap: 5px;
+  --platinum-close-inset: 3.5px;
+  --platinum-stripe-start: calc(var(--platinum-close-inset) + var(--platinum-button) + 4px);
+  --platinum-control-end: max(0px, calc(var(--platinum-side) - var(--platinum-top)));
+  --platinum-stripe-end: max(48px, calc(var(--platinum-control-end) + 2 * var(--platinum-button) + var(--platinum-control-gap)));
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"]
+  .window.game-window-independent {
+  --platinum-frame: #3f4145;
+  --platinum-edge: #777a80;
+  --platinum-content: #303237;
+  --platinum-active: #53565b;
+  --platinum-inactive: #484b50;
+  --platinum-ink: #f2f2f2;
+  --platinum-stripe-hi: #73767b;
+  --platinum-stripe-lo: #303237;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window.game-window-independent[data-active="1"] {
+  --platinum-title: var(--platinum-active);
+  --platinum-title-ink: var(--platinum-ink);
+  --platinum-control-opacity: 1;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullscreen)
+  .window.game-window-independent:not(.mobile-game, :fullscreen) > .frame {
+  box-sizing: border-box;
+  padding: var(--platinum-top) var(--platinum-side) var(--platinum-side);
+  border: 0;
+  border-radius: 0;
+  background: var(--platinum-frame);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--platinum-edge) 52%, var(--platinum-frame)), 2px 3px 6px #0005;
+
+  > .titlebar {
+    box-sizing: border-box;
+    flex: 0 0 var(--platinum-bar);
+    height: var(--platinum-bar);
+    padding: 1px 0;
+    margin-inline: calc(var(--platinum-top) - var(--platinum-side));
+    background: var(--platinum-title);
+    border-bottom: 1px solid var(--platinum-edge);
+    box-shadow: none;
+  }
+
+  > .titlebar::before {
+    inset: 1.5px var(--platinum-stripe-end) 1.5px var(--platinum-stripe-start);
+    width: auto;
+    background: repeating-linear-gradient(to bottom,
+      var(--platinum-stripe-hi) 0 1.5px, var(--platinum-stripe-lo) 1.5px 3px);
+    opacity: .7;
+  }
+
+  > .titlebar::after {
+    display: none;
+  }
+
+  > .titlebar > .title-left {
+    max-width: max(0px, calc(100% - 2 * var(--platinum-stripe-end) - 6px));
+    padding-inline: 13px;
+    background: var(--platinum-title);
+    border: 0;
+    box-shadow: none;
+    color: var(--platinum-title-ink);
+  }
+
+  .win-title-icon {
+    display: none !important;
+  }
+
+  .title-left strong {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > .titlebar > .title-controls {
+    inset: 0;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .title-controls > .wctl {
+    box-sizing: border-box;
+    top: calc((var(--platinum-bar) - var(--platinum-button)) / 2);
+    width: var(--platinum-button);
+    height: var(--platinum-button);
+    border: 0;
+    border-radius: 0;
+    background: var(--platinum-control-image) center / 100% 100% no-repeat;
+    box-shadow: none;
+    color: transparent;
+    image-rendering: pixelated;
+    opacity: var(--platinum-control-opacity);
+    outline: var(--platinum-outline) solid #000;
+    outline-offset: calc(-1 * var(--platinum-outline));
+    pointer-events: auto;
+  }
+
+  .title-controls > [data-action="close"] {
+    --platinum-control-image: url("../icons/game-window-close.png");
+    left: var(--platinum-close-inset);
+  }
+
+  .title-controls > [data-action="min"] {
+    --platinum-control-image: url("../icons/game-window-minimize.png");
+    right: calc(var(--platinum-control-end) + var(--platinum-button) + var(--platinum-control-gap));
+  }
+
+  .title-controls > [data-action="max"] {
+    --platinum-control-image: url("../icons/game-window-maximize.png");
+    right: var(--platinum-control-end);
+  }
+
+  .title-controls > .wctl:is(:hover, :focus-visible, :active) {
+    opacity: 1;
+  }
+
+  .title-controls > .wctl:active {
+    filter: brightness(.85);
+  }
+
+  > .statusbar {
+    display: none;
+  }
+
+  > .content {
+    padding: 0 !important; /* Overrides the legacy ID-scoped Minesweeper padding. */
+    border-radius: 0;
+    background-color: var(--platinum-content);
+    outline: var(--platinum-outline) solid #000;
+    outline-offset: calc(-1 * var(--platinum-outline));
+  }
+
+  .game-runtime-toolbar {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    align-self: stretch;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0;
+    padding: 5px 7px;
+    background: var(--platinum-frame);
+    border: 1px solid var(--platinum-edge);
+    box-shadow: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
+  }
+
+  .game-runtime-toolbar :is(.game-player-actions, .game-audio-controls) {
+    gap: 7px;
+    margin-left: 0;
+    margin-inline: 0;
+  }
+
+  .game-runtime-toolbar .game-player-actions {
+    flex-wrap: wrap;
+  }
+
+  .game-runtime-toolbar :is([data-game-runtime-action], [data-game-audio-mute], [data-snake-action="primary"]),
+  :is(.mine-topbar, .mine-controls) :is([data-mine-action], [data-mine-setting]),
+  .game-runtime-toolbar:is(#win_minesweeper *, #win_snake *) :is([data-mine-action], [data-mine-setting], [data-snake-action="primary"]) {
+    box-sizing: border-box;
+    min-height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--platinum-edge);
+    border-radius: 2px;
+    background: linear-gradient(var(--platinum-stripe-hi), var(--platinum-frame) 40%, var(--platinum-frame) 63%, var(--platinum-stripe-lo));
+    box-shadow: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
+    color: var(--platinum-ink);
+    font-size: 12px;
+  }
+
+  .game-runtime-toolbar [data-game-audio-mute] {
+    width: 27px;
+    height: 24px;
+    flex-basis: 27px;
+    padding: 0;
+  }
+
+  .game-runtime-toolbar [data-game-audio-slider] {
+    --platinum-range-track: linear-gradient(to right, var(--platinum-stripe-lo) 0 var(--game-volume-percent, 50%),
+      var(--platinum-content) var(--game-volume-percent, 50%) 100%);
+    --platinum-raised-edge: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
+    appearance: none;
+    -webkit-appearance: none;
+    width: 86px;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .game-runtime-toolbar [data-game-audio-slider]::-webkit-slider-runnable-track {
+    box-sizing: border-box;
+    height: 8px;
+    border: 1px solid var(--platinum-ink);
+    border-radius: 1px;
+    background: var(--platinum-range-track);
+    box-shadow: inset 1px 1px #0004, inset -1px -1px var(--platinum-stripe-hi);
+  }
+
+  .game-runtime-toolbar [data-game-audio-slider]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 11px;
+    height: 16px;
+    margin-top: -5px;
+    border: 1px solid var(--platinum-ink);
+    border-radius: 1px;
+    background: var(--platinum-frame);
+    box-shadow: var(--platinum-raised-edge);
+  }
+
+  .game-runtime-toolbar [data-game-audio-slider]::-moz-range-track {
+    height: 6px;
+    border: 1px solid var(--platinum-ink);
+    border-radius: 1px;
+    background: var(--platinum-range-track);
+    box-shadow: inset 1px 1px #0004, inset -1px -1px var(--platinum-stripe-hi);
+  }
+
+  .game-runtime-toolbar [data-game-audio-slider]::-moz-range-thumb {
+    width: 9px;
+    height: 14px;
+    border: 1px solid var(--platinum-ink);
+    border-radius: 1px;
+    background: var(--platinum-frame);
+    box-shadow: var(--platinum-raised-edge);
+  }
+
+  :is(.game-runtime-toolbar, .game-runtime-toolbar [data-game-runtime-action],
+      .game-runtime-toolbar [data-game-audio-mute], .game-runtime-toolbar [data-snake-action="primary"],
+      .mine-controls, .mine-select, [data-mine-action],
+      .menu-drop, .menu-sub) {
+    outline: var(--platinum-outline) solid #000;
+    outline-offset: calc(-1 * var(--platinum-outline));
+  }
+
+  :is(.game-runtime-toolbar [data-game-runtime-action], .game-runtime-toolbar [data-game-audio-mute],
+      .game-runtime-toolbar [data-snake-action="primary"], [data-mine-action]):active {
+    box-shadow: inset 1px 1px var(--platinum-stripe-lo), inset -1px -1px var(--platinum-stripe-hi);
+  }
+
+  :is(.title-controls > .wctl, .game-runtime-toolbar button, .game-runtime-toolbar input,
+      [data-mine-action], .mine-select):focus-visible {
+    outline: 2px solid #2268c5;
+    outline-offset: 1px;
+  }
+}
+
+/* Fit the registered DOOM 4:3 area inside the stage, leaving fullscreen to its adapter. */
+body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullscreen)
+  #win_doom.game-window-independent:not(.mobile-game, :fullscreen) .doom-shell:not(:fullscreen) > .game-iframe-stage {
+  container-type: size;
+  align-items: center;
+  justify-content: center;
+
+  > .doom-player-frame {
+    flex: 0 0 auto;
+    width: min(100cqw, calc(100cqh * var(--game-runtime-aspect-ratio)));
+    height: auto;
+    min-height: 0;
+    aspect-ratio: var(--game-runtime-aspect-ratio);
+  }
+}
+
+/* The shared renderer creates this one button only when Snake declares fullscreen. */
+body[data-theme="blissos"][data-blissos-style="classic"] #win_snake.game-window-independent:not(.mobile-game, :fullscreen)
+  .game-runtime-toolbar[data-game-aqua-titlebar-only="true"]:has([data-game-runtime-action="fullscreen"]) {
+  display: flex !important;
+}
+
+/* Compact the window around the games, without shrinking their native grids. */
+body[data-theme="blissos"][data-blissos-style="classic"]
+  :is(#win_snake, #win_minesweeper).platinum-game-compact:not(.mobile-game, :fullscreen) {
+  > .frame > .content {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .platinum-native-toolbar { color: var(--platinum-ink); }
+  .mine-select { min-width: 112px; }
+
+}
+
+/* Snake: one square play panel that fits the actual space below the toolbar. */
+body[data-theme="blissos"][data-blissos-style="classic"]
+  #win_snake.platinum-game-compact:not(.mobile-game, :fullscreen) > .frame > .content:not(:fullscreen) {
+  background: var(--platinum-frame);
+  border-radius: 0;
+  overflow: hidden;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+
+  .snake-layout {
+    --platinum-snake-board-size: 330px;
+    --platinum-snake-score-height: 40px;
+    --platinum-snake-panel-border: 1px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 1 1 0%;
+    width: 100%;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px;
+    container-type: size;
+    overflow: hidden;
+  }
+
+  .snake-main {
+    --platinum-snake-border-total: calc(2 * var(--platinum-snake-panel-border));
+    --platinum-snake-fitted-side: max(0px, min(var(--platinum-snake-board-size),
+      calc(100cqw - var(--platinum-snake-border-total)),
+      calc(100cqh - var(--platinum-snake-score-height) - var(--platinum-snake-border-total))));
+    box-sizing: border-box;
+    gap: 0;
+    width: calc(var(--platinum-snake-fitted-side) + var(--platinum-snake-border-total));
+    border: var(--platinum-snake-panel-border) solid #493019;
+    border-radius: 0;
+    background: linear-gradient(180deg, #8b6337, #6e4a25);
+    overflow: hidden;
+  }
+
+  .snake-header,
+  .snake-action-row { display: none; }
+
+  .snake-board-stats.bevel-in,
+  .snake-board.bevel-in {
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .snake-board-stats.bevel-in {
+    flex: 0 0 var(--platinum-snake-score-height);
+    min-height: 0;
+    gap: 2px;
+    padding: 3px 4px;
+    border-bottom: 1px solid #4a301f;
+  }
+
+  .snake-board-stats .tiny:not(.snake-bonus-hidden) {
+    display: block;
+    font-size: clamp(8px, calc(var(--platinum-snake-fitted-side) / 20), 12px);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .snake-board.bevel-in {
+    width: var(--platinum-snake-fitted-side);
+    height: var(--platinum-snake-fitted-side);
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    padding: 6px;
+    margin: 0;
+  }
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  #win_minesweeper.platinum-game-compact:not(.mobile-game, :fullscreen) > .frame > .content {
+  --platinum-mine-recess: color-mix(in srgb, var(--platinum-content) 86%, #000);
+  --platinum-mine-divider: color-mix(in srgb, var(--platinum-ink) 55%, var(--platinum-frame));
+  border-radius: 0;
+  background: var(--platinum-content);
+  box-shadow: none;
+
+  /* Stats and grid share the same surface, flush to the window's existing frame. */
+  .mine-shell {
+    box-sizing: border-box;
+    width: 100%;
+    gap: 0;
+    padding: 0;
+    color: var(--platinum-ink);
+    background: var(--platinum-content);
+  }
+
+  .mine-header { display: contents; }
+  .mine-topbar, .mine-status-row { display: none; }
+
+  .mine-stats {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    gap: 5px 14px;
+    padding: 6px 8px;
+    border: 0;
+    border-bottom: 1px solid var(--platinum-mine-divider);
+    background: var(--platinum-frame);
+    color: var(--platinum-ink);
+    box-shadow: inset 0 1px var(--platinum-stripe-hi);
+  }
+
+  .mine-board-shell {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mine-board-wrap {
+    justify-content: safe center;
+    padding: 8px;
+    border: 0;
+    background: none;
+  }
+
+  .mine-cell {
+    color: var(--platinum-ink);
+    background: linear-gradient(var(--platinum-stripe-hi), var(--platinum-frame) 44%, var(--platinum-stripe-lo));
+    border-color: var(--platinum-mine-divider);
+    box-shadow: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
+  }
+
+  .mine-cell.revealed {
+    color: var(--platinum-ink);
+    background: var(--platinum-mine-recess);
+    border-color: var(--platinum-mine-divider);
+    box-shadow: inset 1px 1px #0003;
+  }
+
+  .mine-cell.exploded {
+    color: #fff;
+    background: #555;
+    border-color: #202020;
+    box-shadow: inset 0 0 0 2px #202020;
+  }
+
+  .mine-cell.cursor { outline-color: var(--platinum-ink); }
+  .mine-cell-icon, .mine-cell.wrong::after { filter: grayscale(1); }
+  .mine-overlay { background: #0009; }
+
+  .mine-overlay-box {
+    background: var(--platinum-frame);
+    color: var(--platinum-ink);
+    border: 1px solid var(--platinum-mine-divider);
+  }
+
+  .mine-overlay-box > :is(strong, .tiny, .btn) { color: var(--platinum-ink); }
+
+  .mine-overlay-box .btn {
+    background: linear-gradient(var(--platinum-stripe-hi), var(--platinum-frame) 46%, var(--platinum-stripe-lo));
+    border: 1px solid var(--platinum-mine-divider);
+    box-shadow: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
+  }
+
+  :is(.platinum-native-toolbar, .mine-select, [data-mine-action], .mine-stats,
+      .mine-board-shell, .mine-board-wrap, .mine-cell, .mine-overlay-box) {
+    border-radius: 0 !important; /* Override the legacy per-control bevel radius. */
+  }
+
+  .mine-control { position: relative; }
+
+  .mine-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-inline-end: 24px;
+  }
+
+  .mine-control::after {
+    content: "";
+    position: absolute;
+    right: 9px;
+    top: calc(50% - 2px);
+    border: 4px solid transparent;
+    border-top-color: var(--platinum-ink);
+    border-bottom: 0;
+    pointer-events: none;
+  }
+}

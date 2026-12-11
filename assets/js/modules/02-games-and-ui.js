@@ -475,13 +475,11 @@ function restoreAquaMinesweeperSettingsPresentation(winEl){
 
 function buildAquaGameSettingsMenu(winEl, toolbar, panel, muteButton){
   panel.replaceChildren();
-  let hasAudio = false;
   const audioGroup = toolbar?.querySelector('[data-game-audio-controls]');
   const sliderWrap = audioGroup?.querySelector('.game-audio-slider-wrap');
   const slider = sliderWrap?.querySelector('[data-game-audio-slider]');
   const value = audioGroup?.querySelector('[data-game-audio-value]');
   if(audioGroup && sliderWrap && slider && value && muteButton){
-    hasAudio = true;
     const volumeRow = document.createElement('div');
     volumeRow.className = 'lab-menu-volume aqua-game-volume-row';
     const label = document.createElement('label');
@@ -510,16 +508,22 @@ function buildAquaGameSettingsMenu(winEl, toolbar, panel, muteButton){
     setFlashAudioButtonState(muteButton, muteButton.getAttribute('aria-pressed') === 'true');
   }
 
-  const hasMinesweeperMenu = buildAquaMinesweeperSettingsMenu(winEl, panel);
-  const actions = Array.from(toolbar?.querySelectorAll('[data-game-runtime-action]') || [])
-    .filter(button => button.dataset.gameRuntimeAction !== 'fullscreen');
-  if(actions.length){
-    if(hasAudio || hasMinesweeperMenu){
+  buildAquaMinesweeperSettingsMenu(winEl, panel);
+  const gameActions = [];
+  const creditActions = [];
+  for(const button of toolbar?.querySelectorAll('[data-game-runtime-action]') || []){
+    const action = button.dataset.gameRuntimeAction;
+    if(action === 'fullscreen') continue;
+    (action === 'credits' ? creditActions : gameActions).push(button);
+  }
+  for(const group of [gameActions, creditActions]){
+    if(!group.length) continue;
+    if(panel.childElementCount){
       const separator = document.createElement('hr');
       separator.setAttribute('aria-hidden','true');
       panel.append(separator);
     }
-    actions.forEach(button=>appendAquaGameMenuAction(panel, button));
+    group.forEach(button=>appendAquaGameMenuAction(panel, button));
   }
   return panel.childElementCount > 0;
 }
@@ -719,8 +723,62 @@ function refreshAquaGameWindowShellPresentation(winEl){
   return true;
 }
 
+function refreshNativeGameControls(winEl, enabled){
+  const presentation = winEl._nativeGameControls;
+  if(!enabled){
+    if(!presentation) return;
+    presentation.forEach(({ node, anchor })=>anchor.replaceWith(node));
+    const toolbar = winEl.querySelector('.native-game-toolbar');
+    toolbar?.classList.remove('native-game-toolbar');
+    if(winEl.id === 'win_minesweeper') toolbar?.classList.remove('game-runtime-toolbar');
+    delete winEl._nativeGameControls;
+    return;
+  }
+
+  if(presentation) return;
+  const host = winEl.querySelector(':scope > .frame > .content');
+  if(!host) return;
+  const moves = [];
+  const moveBefore = (node, parent, before)=>{
+    const anchor = document.createComment('BLISS_NATIVE_GAME_CONTROL_POSITION');
+    node.before(anchor);
+    parent.insertBefore(node, before);
+    moves.push({ node, anchor });
+  };
+  if(winEl.id === 'win_snake'){
+    const toolbar = host.querySelector(':scope > [data-game-runtime-toolbar]');
+    const primary = host.querySelector('[data-snake-action="primary"]');
+    if(!toolbar || !primary) return;
+    moveBefore(primary, toolbar, toolbar.firstChild);
+    toolbar.classList.add('native-game-toolbar');
+  } else if(winEl.id === 'win_minesweeper'){
+    const toolbar = host.querySelector('.mine-controls');
+    const restart = host.querySelector('[data-mine-action="restart"]');
+    const newBoard = toolbar?.querySelector('[data-mine-action="new"]');
+    if(!toolbar || !restart || !newBoard) return;
+    moveBefore(toolbar, host, host.firstChild);
+    moveBefore(restart, toolbar, newBoard);
+    toolbar.classList.add('native-game-toolbar','game-runtime-toolbar');
+  } else {
+    return;
+  }
+  winEl._nativeGameControls = moves;
+}
+
+function refreshGameWindowThemePresentation(winEl){
+  const { theme, blissosStyle } = document.body.dataset;
+  const platinum = theme === 'blissos' && blissosStyle === 'classic' && !winEl.classList.contains('mobile-game');
+  const useNativeBar = hasCompactNativeGameFit(winEl) && (platinum || theme === 'bliss98');
+  if(!useNativeBar) refreshNativeGameControls(winEl, false);
+  // Restore Aqua's original positions before a native bar uses the same nodes.
+  refreshAquaGameWindowShellPresentation(winEl);
+  if(useNativeBar) refreshNativeGameControls(winEl, true);
+  winEl.classList.toggle('platinum-game-compact', platinum && useNativeBar);
+  winEl.querySelector('.mine-controls')?.classList.toggle('platinum-native-toolbar', platinum && useNativeBar);
+}
+
 function refreshOpenAquaGameWindowShells(){
-  document.querySelectorAll('.window.game-window-independent').forEach(refreshAquaGameWindowShellPresentation);
+  document.querySelectorAll('.window.game-window-independent').forEach(refreshGameWindowThemePresentation);
 }
 
 function updateGameAudioControls(root=document, settings=gameAudioSettings){
@@ -733,6 +791,7 @@ function updateGameAudioControls(root=document, settings=gameAudioSettings){
     const nextValue = String(value);
     if(slider.value !== nextValue) slider.value = nextValue;
     slider.setAttribute('aria-valuetext', `${value}%`);
+    slider.style.setProperty('--game-volume-percent', value + '%');
   });
   root.querySelectorAll('[data-game-audio-value]').forEach(label=>{ label.textContent = `${value}%`; });
 }
@@ -3228,6 +3287,14 @@ function snakeAdvanceTime(ms){
   }
 }
 
+function refreshSnakeTilePalette(){
+  if(!snake.els?.board) return;
+  const style = getComputedStyle(snake.els.board);
+  snake.tilePalette = [style.getPropertyValue('--snake-tile-light').trim() || '#8ea77a',
+    style.getPropertyValue('--snake-tile-dark').trim() || '#7a9168'];
+  snakeDraw();
+}
+
 function snakeResizeCanvas(){
   if(!snake.els || !snake.els.canvas || !snake.ctx) return;
   const board = snake.els.board;
@@ -3302,7 +3369,7 @@ function initSnakeInWindow(winEl, context = {}){
   canvas.style.width = fixedSize + 'px';
   canvas.style.height = fixedSize + 'px';
   snake.cell = Math.max(8, Math.floor(fixedSize / snake.grid));
-  snakeDraw();
+  refreshSnakeTilePalette();
   snakeInstallTestingHooks();
 
   if(snake.els.actionBtn){
@@ -3633,8 +3700,7 @@ function snakeDraw(){
 
   ctx.setTransform(dpr * scaleX, 0, 0, dpr * scaleY, 0, 0);
   ctx.clearRect(0, 0, base, base);
-  const tileLight = '#8ea77a';
-  const tileDark = '#7a9168';
+  const [tileLight, tileDark] = snake.tilePalette || ['#8ea77a', '#7a9168'];
   ctx.fillStyle = tileLight;
   ctx.fillRect(0, 0, base, base);
   for(let y = 0; y < snake.grid; y += 1){
@@ -4117,6 +4183,10 @@ function minesweeperSetDifficulty(id){
   minesweeper.difficulty = cfg.id;
   if(state.minesweeper) state.minesweeper.difficulty = cfg.id;
   minesweeperPrepareBoard();
+  const win = minesweeper.windowElement;
+  if(hasCompactNativeGameFit(win) && !win.classList.contains('fit')){
+    smartFitWindow(win, 'tabChange');
+  }
 }
 
 function minesweeperPlaceMines(safeRow, safeCol){
@@ -4346,6 +4416,7 @@ function minesweeperRenderBoard(){
     return `<button class="${classes.join(' ')}" type="button" data-mine-cell="${rowIndex},${colIndex}" data-row="${rowIndex}" data-col="${colIndex}" data-adj="${cell.adjacent > 0 ? cell.adjacent : 0}" tabindex="${minesweeper.cursor.row === rowIndex && minesweeper.cursor.col === colIndex ? '0' : '-1'}" aria-label="${minesweeperCellLabel(cell)}">${minesweeperGetCellInnerHtml(cell)}</button>`;
   }).join('')).join('');
   minesweeper.els.board.style.setProperty('--mine-cols', String(minesweeper.cols));
+  minesweeper.els.board.style.setProperty('--mine-rows', String(minesweeper.rows));
   minesweeper.els.board.style.setProperty('--mine-cell-size', `${cellSize}px`);
   minesweeper.els.board.innerHTML = html;
 }
@@ -10294,6 +10365,7 @@ function applyOsTheme(){
   }
   applyBlissOSAqua();
   refreshOpenAquaGameWindowShells();
+  refreshSnakeTilePalette();
   refreshOpenGamesThemeIcons();
   const icalWindow = document.getElementById('win_ical');
   if(icalWindow && typeof initICalWindow === 'function'){
@@ -12856,6 +12928,7 @@ function applyDarkMode(){
   document.body.classList.toggle('dark', !isBlissOS && state.settings.darkMode);
   document.body.dataset.blissosMode = (isBlissOS && state.settings.blissosDarkMode) ? 'dark' : 'classic';
   applyBlissOSAqua();
+  refreshSnakeTilePalette();
   if(!isBlissOS) saveDarkMode();
   updateDarkModeButtons();
   if(isBlissOS) updateBlissOSDarkButtons();

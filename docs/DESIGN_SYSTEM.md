@@ -95,7 +95,7 @@ Os tokens geométricos aprovados estão centralizados na folha do shell. Light/D
 - Fullscreen permanece independente no canto direito e usa o mecanismo compartilhado existente. Não confundir fullscreen com Maximize/Restore do Window Manager.
 - Nunca apresentar Pause/Resume externos. O jogo controla seus menus internos.
 - O shell Aqua não apresenta toolbar adicional, menubar genérica ou statusbar inferior. Interfaces internas do runtime e do próprio jogo permanecem intactas.
-- Nas janelas independentes de Minesweeper e Snake em Aqua, o corpo usa o feltro verde original do Minesweeper escuro nos modos Light e Dark. A composição usa `assets/shared/textures/feltro.jpg` e os gradientes já existentes. Aplica-se ao fundo ao redor dos painéis, mantendo tabuleiros e a apresentação de tela cheia.
+- O Game Center mantém o feltro verde. Nas janelas independentes de Minesweeper e Snake, o corpo voltou à superfície do tema, sem o feltro ao redor dos painéis.
 - Slider e Mute reutilizam os controles e o estado de áudio por instância; novas instâncias mantêm `DEFAULT_GAME_AUDIO_VOLUME` em 50%. Iframes externos sem API documentada não recebem áudio fictício.
 - A área jogável de proporção fixa mantém proporção nativa; espaço excedente em preto. Responsivos mantêm comportamento legítimo.
 
@@ -104,6 +104,16 @@ Os tokens geométricos aprovados estão centralizados na folha do shell. Light/D
 O Volume Slider do shell usa a classe e a aparência canônicas do Aqua UI Kit; regras legadas globais de `input[type="range"]` não devem sobrepor `.aqua-ui-volume`. A B.5.4 corrige somente esse conflito do consumidor e mantém inalterados os estilos aprovados da galeria. A B.5.5 mantém seu Focus Ring por `:focus-visible` nos dois modos; a remoção de `:focus-within` evita que foco por ponteiro acione o indicador reservado a teclado, sem mudar a geometria. Volume Slider, Focus Ring e demais itens visuais foram aprovados na validação final B.5 de DIEV; ver matriz no relatório.
 
 A Titlebar Chrome Variant é a classe pública `aqua-ui-titlebar-chrome`, disponível na biblioteca canônica para controles metálicos inseridos em titlebars Aqua. Ela é opt-in; controles no conteúdo mantêm os estilos aprovados normais. B.5 reutiliza a biblioteca somente no Game Window Shell e foi aprovada manualmente; outras aplicações não foram migradas. Phase T é a próxima fase autorizada, e Phase C, D.1, D.2 e E aguardam sua conclusão. Valores e implementação estão em [AQUA_UI_KIT.md](AQUA_UI_KIT.md) e [B5_IMPLEMENTATION.md](audits/B5_IMPLEMENTATION.md).
+
+### D.1 — Game Window Shell Platinum v1.5
+
+Escopo aprovado por DIEV para as janelas independentes de jogos em BlissOS Platinum, nos modos Light e Dark. A folha canônica é `assets/themes/blissos/css/platinum-game-window.css`. A moldura sem rodapé tem topo de 1 px, laterais e base de 3,5 px e contorno preto interno de 1 px. A titlebar tem 22 px. O título sólido e central tem 12 px e peso 600. As listras de 1,5 px começam 4 px após o botão Fechar, cujo inset é 3,5 px. Os botões são quadrados de 16 px. O grupo direito usa o recuo da borda interna do conteúdo, calculado como `max(0px, 3.5px - 1px)`.
+
+Os PNGs originais verificados contra o manifesto v1.5 ficam em `assets/themes/blissos/icons/game-window-{close,minimize,maximize}.png`. A folha de referência do simulador serviu para extrair acabamento e fórmulas. Os seletores de produção usam o markup do Window Manager e dos runtimes. O fullscreen nativo e as janelas mobile de tela inteira preservam a apresentação existente.
+
+**Regra BlissOS — ordem dos comandos:** barras de ações e grupos de botões começam à esquerda e seguem para a direita, sem espaçamento elástico entre os grupos. Os controles de janela na titlebar mantêm as posições próprias do chrome Platinum aprovado. A D.1 aplica a regra nas barras das janelas de jogos; não muda o Aqua nem migra os aplicativos comuns.
+
+**Painel dos jogos compactos:** Snake e Minesweeper usam placar e tabuleiro contínuos. A grade inteira do Minesweeper se ajusta ao espaço disponível, inclusive no Expert, sem barras de rolagem nem perda de células, e preserva os estados de foco e do jogo. O Snake preserva o tabuleiro quadrado sem barras de rolagem. No desktop, Bliss98 usa o cinza e os relevos do sistema; Aqua usa superfícies metálicas e bordas suaves; ambos eliminam o fundo branco e os materiais do Game Center dos painéis, e o canvas do Snake acompanha a paleta do tema. Platinum conserva seu painel cinza de Minesweeper e o acabamento de madeira do Snake. O chrome e as ações de cada sistema permanecem próprios. No desktop, os dois jogos abrem ajustados ao tabuleiro; no Bliss98, os controles ficam na mesma fileira à esquerda, reaproveitando os comandos nativos.
 
 ## 6. Diálogos de erro — comportamento aprovado
 

@@ -1510,13 +1510,14 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         const desktopMaximizeMode = (mode === 'maximize' && !state.isMobile && !hasMovieSizeLimit);
         const softMinW = Math.min(SMART_WINDOW.minWidth, maxWidth);
         const softMinH = Math.min(SMART_WINDOW.minHeight, maxHeight);
-        const dataMinW = parseInt(content.dataset.fitMinW || '0', 10) || softMinW;
-        const dataMinH = parseInt(content.dataset.fitMinH || '0', 10) || softMinH;
+        const compactGame = hasCompactNativeGameFit(winEl);
+        const dataMinW = compactGame ? softMinW : parseInt(content.dataset.fitMinW || '0', 10) || softMinW;
+        const dataMinH = compactGame ? softMinH : parseInt(content.dataset.fitMinH || '0', 10) || softMinH;
         const fitMinW = clamp(dataMinW, softMinW, maxWidth);
         const fitMinH = clamp(dataMinH, softMinH, maxHeight);
-        let { targetW, targetH } = getWindowContentTargetSize(winEl, appId);
+        let { targetW, targetH } = getWindowContentTargetSize(winEl, appId, maxWidth);
         const gamesHub = appId === 'games' && content.dataset.gamesView === 'list';
-        if(!desktopMaximizeMode && !gamesHub){
+        if(!desktopMaximizeMode && !gamesHub && !compactGame){
           ({ targetW, targetH } = applyNiceSquareish(targetW, targetH));
         }
         let width = Math.max(targetW, fitMinW);
@@ -1524,7 +1525,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
 
         width = clamp(width, fitMinW, maxWidth);
         height = clamp(height, fitMinH, maxHeight);
-        if(!desktopMaximizeMode && !gamesHub){
+        if(!desktopMaximizeMode && !gamesHub && !compactGame){
           const ratio = width / Math.max(1, height);
           const inverse = 1 / SMART_WINDOW.ratio;
           if(ratio > SMART_WINDOW.ratio){
@@ -1540,7 +1541,7 @@ function smartFitWindow(winEl, mode = 'auto', opts = {}){
         normalized.width = Math.min(normalized.width, maxWidth);
         normalized.height = Math.min(normalized.height, maxHeight);
         const fitKey = content.dataset.fitKey || '';
-        if(fitKey && !gamesHub){
+        if(fitKey && !gamesHub && !compactGame){
           if(!w.fitCache) w.fitCache = {};
           const cached = w.fitCache[fitKey];
           if(cached){
@@ -2266,11 +2267,96 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         updateBlissOSActiveApp();
       }
 
-      function getWindowContentTargetSize(winEl, appId){
+function hasCompactNativeGameFit(winEl){
+  return Boolean(winEl?.matches('.game-window-independent:is(#win_snake, #win_minesweeper):not(.mobile-game)'));
+}
+
+      function getWindowContentTargetSize(winEl, appId, maxWidth){
   if(!winEl) return { targetW: 500, targetH: 500 };
 
   const content = winEl.querySelector('.content');
   if(!content) return { targetW: 500, targetH: 500 };
+
+  if(winEl.classList.contains('platinum-game-compact')){
+    const toolbar = content.querySelector(':scope > .game-runtime-toolbar');
+    const body = content.querySelector(':scope > :is(.snake-layout, .mine-shell)');
+    const board = body?.querySelector('#mineBoard');
+    if(toolbar && body){
+      // Fit around the native play area instead of measuring the stretching scroll container.
+      if(appId === 'snake'){
+        const layout = getComputedStyle(body);
+        const px = value => parseFloat(value) || 0;
+        const side = px(layout.getPropertyValue('--platinum-snake-board-size'));
+        const scoreH = px(layout.getPropertyValue('--platinum-snake-score-height'));
+        const panelEdge = 2 * px(layout.getPropertyValue('--platinum-snake-panel-border'));
+        if(side > 0){
+          return {
+            targetW:side + panelEdge + px(layout.paddingLeft) + px(layout.paddingRight)
+              + winEl.offsetWidth - content.offsetWidth + 2,
+            targetH:side + scoreH + panelEdge + px(layout.paddingTop) + px(layout.paddingBottom)
+              + toolbar.offsetHeight + winEl.offsetHeight - content.offsetHeight + 2,
+          };
+        }
+      }
+      if(board){
+        const preferred = parseFloat(board.style.getPropertyValue('--mine-cell-size')) || 30;
+        const cols = parseInt(board.style.getPropertyValue('--mine-cols'), 10) || 9;
+        const rows = parseInt(board.style.getPropertyValue('--mine-rows'), 10) || 9;
+        const statsH = body.querySelector('.mine-stats')?.offsetHeight || 0;
+        return {
+          targetW:Math.max(420, cols * (preferred + 2) + 26) + winEl.offsetWidth - content.offsetWidth,
+          targetH:toolbar.offsetHeight + statsH + rows * (preferred + 2) + 20
+            + winEl.offsetHeight - content.offsetHeight,
+        };
+      }
+    }
+  }
+
+  if(hasCompactNativeGameFit(winEl)){
+    const px = value => parseFloat(value) || 0;
+    const box = node=>{
+      if(!node) return { x:0, y:0, outerHeight:0 };
+      const style = getComputedStyle(node);
+      const marginsY = px(style.marginTop) + px(style.marginBottom);
+      return {
+        x:px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth),
+        y:px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth),
+        outerHeight:node.offsetHeight ? node.offsetHeight + marginsY : 0,
+      };
+    };
+    const edge = box(content);
+    const extraW = winEl.offsetWidth - content.offsetWidth + edge.x;
+    const extraH = winEl.offsetHeight - content.offsetHeight + edge.y;
+    const toolbarEl = content.querySelector(':scope > .native-game-toolbar');
+    const toolbar = box(toolbarEl);
+    if(appId === 'snake'){
+      const layout = getComputedStyle(content.querySelector('.snake-layout'));
+      const side = px(layout.getPropertyValue('--snake-preferred-side')) || 336;
+      const reserve = px(layout.getPropertyValue('--snake-score-height')) +
+        px(layout.getPropertyValue('--snake-action-reserve'));
+      return { targetW:side + extraW, targetH:side + reserve + toolbar.outerHeight + extraH + 2 };
+    }
+    const board = content.querySelector('#mineBoard');
+    if(board){
+      const preferred = px(board.style.getPropertyValue('--mine-cell-size')) || 30;
+      const cols = px(board.style.getPropertyValue('--mine-cols')) || 9;
+      const rows = px(board.style.getPropertyValue('--mine-rows')) || 9;
+      const boardShell = box(content.querySelector('.mine-board-shell'));
+      const boardWrap = box(content.querySelector('.mine-board-wrap'));
+      const header = box(content.querySelector('.mine-header'));
+      const paddingW = extraW + boardShell.x + boardWrap.x;
+      const controls = toolbarEl ? [...toolbarEl.children].filter(node => node.offsetWidth) : [];
+      const controlsW = controls.length
+        ? controls.reduce((sum, node) => sum + node.offsetWidth, 0)
+          + (controls.length - 1) * px(getComputedStyle(toolbarEl).columnGap) + toolbar.x + extraW
+        : 0;
+      const step = Math.min(preferred + 2, (maxWidth - paddingW + 1) / cols);
+      return {
+        targetW:Math.min(maxWidth, Math.max(controlsW + 2, 326, cols * step + paddingW)),
+        targetH:rows * step + extraH + boardShell.y + boardWrap.y + header.outerHeight + toolbar.outerHeight + 2,
+      };
+    }
+  }
 
   const frameRect = winEl.getBoundingClientRect();
   const contentRect = content.getBoundingClientRect();
@@ -2604,6 +2690,8 @@ function toggleFitWindow(appId) {
         if(!runtime?.windowShell || !host || typeof runtime.mount !== 'function') return;
         ensureGameRuntimeLifecycleListeners();
         host.dataset.gameRuntimeHost = appDefinition.id;
+        const aspect = getGameRuntimeAspectForWindow(appDefinition.id);
+        if(aspect > 0) host.style.setProperty('--game-runtime-aspect-ratio', String(aspect));
         const audioSettings = runtime.capabilities?.audio === true ? createGameAudioInstanceSettings() : null;
         const context = Object.freeze({
           appId:appDefinition.id,
@@ -2939,7 +3027,7 @@ function toggleFitWindow(appId) {
         if(appDefinition?.game?.runtime?.windowShell){
           if(appDefinition.game.runtime.mobileFullscreen) enterMobileFullscreen(appId, el);
           mountGameWindowRuntime(appDefinition, el, wstate);
-          refreshAquaGameWindowShellPresentation(el);
+          refreshGameWindowThemePresentation(el);
         }
         
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
@@ -2950,7 +3038,7 @@ function toggleFitWindow(appId) {
           installAutoFitObserver(el, appId);
         }
         let fitPromise = Promise.resolve(getWindowRectFromState(wstate));
-        if(!wstate.savedRect && !skipOpenAutoFit){
+        if((!wstate.savedRect || hasCompactNativeGameFit(el)) && !skipOpenAutoFit){
           fitPromise = smartFitWindow(el, 'open');
         } else {
           // Saved rects can become stale after UI changes (new bars/buttons/text scale).

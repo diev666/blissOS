@@ -397,7 +397,7 @@ test('Aqua Minesweeper resizes and restores its resized window after maximizing'
   const titlebarHeight = (await titlebar.boundingBox()).height;
 
   // Drag the inside of the southeast resize edge, within the existing 6px hit zone.
-  const delta = { x: -64, y: -48 };
+  const delta = { x: -32, y: -48 };
   const x = Math.floor(before.x + before.width - 4);
   const y = Math.floor(before.y + before.height - 4);
   await page.mouse.move(x, y);
@@ -460,54 +460,501 @@ test('Aqua Minesweeper fits a smaller desktop viewport', async ({ page, context,
   expect(layout.window.bottom, details).toBeLessThanOrEqual(layout.desktop.bottom);
 });
 
-test('the Aqua game bodies use the same green felt with Game Center closed', async ({ page, context, baseURL }) => {
-  test.setTimeout(60_000);
-  await blockExternalTraffic(context, baseURL);
-  const feltUrl = new URL('/assets/shared/textures/feltro.jpg', baseURL).href;
-  let referenceBackground;
+async function expectWholeMineGrid(content, count) {
+  const wrap = content.locator('.mine-board-wrap');
+  await expect(wrap.locator('.mine-cell')).toHaveCount(count);
+  await expect(content).toHaveCSS('scrollbar-width', 'none');
+  await expect(wrap).toHaveCSS('scrollbar-width', 'none');
+  await expect.poll(() => wrap.evaluate(el => {
+    const first = el.querySelector('.mine-cell').getBoundingClientRect();
+    const last = el.querySelector('.mine-cell:last-child').getBoundingClientRect();
+    const viewport = el.getBoundingClientRect();
+    return {
+      fits: first.left >= viewport.left - 1 && first.top >= viewport.top - 1 &&
+        last.right <= viewport.right + 1 && last.bottom <= viewport.bottom + 1,
+      noOverflow: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+      contentFits: el.closest('.content').scrollHeight <= el.closest('.content').clientHeight + 1,
+    };
+  })).toEqual({ fits:true, noOverflow:true, contentFits:true });
+}
 
-  for (const { mode, dark } of [{ mode: 'classic', dark: false }, { mode: 'dark', dark: true }]) {
+for (const { theme, loginName } of [{ theme: 'Aqua', loginName: 'Bliss Aqua' }, { theme: '98', loginName: 'Bliss98' }]) {
+  test(`Bliss ${theme} game cleanup fits both games and keeps Game Center felt`, async ({ page, context, baseURL }) => {
+    test.setTimeout(90_000);
+    await blockExternalTraffic(context, baseURL);
+    await page.setViewportSize({ width: 800, height: 650 });
+    for (const dark of [false, true]) {
+      await page.goto('/');
+      const login = page.locator('#login');
+      await login.getByRole('button', { name: loginName, exact: true }).click();
+      const toggle = login.locator('#loginDarkMode');
+      if ((await toggle.getAttribute('aria-pressed')) !== String(dark)) await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', String(dark));
+      await login.getByLabel('Name:', { exact: true }).fill('BLISS Cleanup Test');
+      await login.getByRole('button', { name: 'Enter', exact: true }).click();
+      const body = page.locator('body');
+      await expect(body).toHaveAttribute('data-theme', theme === 'Aqua' ? 'blissos' : 'bliss98');
+      if (theme === 'Aqua') {
+        await openGameCenterFromDock(page);
+      } else {
+        await page.locator('#startBtn').click();
+        await page.locator('#startMenu').getByText('Games', { exact: true }).click();
+      }
+      const center = page.locator('#win_games');
+      await center.getByRole('tab', { name: 'All Games', exact: true }).click();
+      await expect(center.locator('.frame > .content')).toHaveCSS('background-image', /feltro\.jpg/);
+      const catalog = center.locator('[data-games-library-kind="all-games"]');
+
+      for (const id of ['minesweeper','snake']) {
+        await catalog.locator(`button[data-game-id="${id}"]`).click();
+        const game = page.locator(`#win_${id}`);
+        const content = game.locator('.frame > .content');
+        await expect(content).toBeVisible();
+        await expect(content).toHaveCSS('background-image', 'none');
+        await expect.poll(() => game.evaluate(el => el.offsetWidth)).toBeLessThanOrEqual(412);
+        await expect.poll(() => game.evaluate(el => el.offsetHeight)).toBeLessThanOrEqual(505);
+        if (theme === '98') {
+          const toolbar = content.locator(':scope > .native-game-toolbar');
+          await expect(toolbar).toBeVisible();
+          await expect(toolbar).toHaveCSS('justify-content', 'flex-start');
+          const controls = await toolbar.evaluate(el => {
+            const nodes = [...el.querySelectorAll('button, select')];
+            return {
+              ids: nodes.map(n => n.dataset.snakeAction || n.dataset.gameRuntimeAction || n.dataset.mineSetting || n.dataset.mineAction),
+              ordered: nodes.every((n, i) => !i || n.getBoundingClientRect().left >= nodes[i-1].getBoundingClientRect().right - 1),
+              sameRow: Math.max(...nodes.map(n => n.getBoundingClientRect().top)) - Math.min(...nodes.map(n => n.getBoundingClientRect().top)) < 8,
+              startsLeft: (nodes[0].closest('label') || nodes[0]).getBoundingClientRect().left - el.getBoundingClientRect().left < 8,
+            };
+          });
+          expect(controls).toEqual({
+            ids: id === 'snake' ? ['primary','fullscreen'] : ['difficulty','restart','new'],
+            ordered:true, sameRow:true, startsLeft:true,
+          });
+        }
+        const [stats, board] = id === 'snake' ? ['.snake-board-stats','#snakeBoard'] : ['.mine-stats','.mine-board-shell'];
+        // Measure untransformed layout; Bliss98's CRT perspective scales top and bottom differently.
+        await expect.poll(() => content.evaluate((el, [statsSelector, boardSelector]) => {
+          const stats = el.querySelector(statsSelector);
+          const board = el.querySelector(boardSelector);
+          const layoutTop = node => {
+            let top = 0;
+            for (; node && node !== el; node = node.offsetParent) top += node.offsetTop;
+            return top;
+          };
+          return {
+            gap: Math.abs(layoutTop(stats) + stats.offsetHeight - layoutTop(board)) <= 1,
+            width: Math.abs(stats.offsetWidth - board.offsetWidth) <= 1,
+          };
+        }, [stats, board])).toEqual({ gap: true, width: true });
+        if (id === 'snake') {
+          await expect(content).toHaveCSS('scrollbar-width','none');
+          await expect.poll(() => content.locator('.snake-layout').evaluate(layout =>
+            layout.clientHeight - layout.querySelector('.snake-main').offsetHeight
+          )).toBeLessThan(16);
+          await expect.poll(() => content.evaluate(el => {
+            const canvas = el.querySelector('#snakeCanvas');
+            const board = el.querySelector('#snakeBoard');
+            return {
+              overflowX: Math.max(0, el.scrollWidth - el.clientWidth - 1),
+              overflowY: Math.max(0, el.scrollHeight - el.clientHeight - 1),
+              fitted: canvas.offsetWidth > 80 && canvas.offsetWidth === canvas.offsetHeight && canvas.offsetWidth <= board.offsetWidth,
+            };
+          })).toEqual({ overflowX: 0, overflowY: 0, fitted: true });
+          const expectedTile = theme === 'Aqua'
+            ? (dark ? [62,80,100,255] : [173,189,208,255])
+            : (dark ? [48,53,61,255] : [168,168,168,255]);
+          await expect.poll(() => content.locator('#snakeCanvas').evaluate(canvas =>
+            Array.from(canvas.getContext('2d').getImageData(2, 2, 1, 1).data))).toEqual(expectedTile);
+          const action = content.locator('[data-snake-action="primary"]');
+          await action.click();
+          await expect(action).toHaveText('Pause');
+          await action.click();
+          await expect(action).toHaveText('Resume');
+        } else {
+          await expect(content.locator('.mine-tagline')).toBeHidden();
+          await expect(content.locator('.mine-status-row')).toBeHidden();
+          await expect(content.locator('.mine-board-shell')).toHaveCSS('border-bottom-left-radius', theme === 'Aqua' ? '5px' : '0px');
+          await expectWholeMineGrid(content, 81);
+          await expect.poll(() => content.locator('.mine-board-wrap').evaluate(el =>
+            el.clientHeight - el.querySelector('.mine-board').offsetHeight
+          )).toBeLessThan(34);
+          if (theme === 'Aqua') {
+            const gear = game.getByRole('button', { name: 'Game Settings', exact: true });
+            await gear.click();
+            await expect(game.getByRole('menu').locator('[data-mine-action="new"]')).toBeVisible();
+            await gear.click();
+          } else {
+            await expect(content.locator('[data-mine-action="new"]')).toBeVisible();
+          }
+          const cell = content.locator('.mine-cell').first();
+          await cell.click();
+          await expect(cell).toHaveClass(/\brevealed\b/);
+          const chooseLevel = async level => {
+            if (theme === 'Aqua') {
+              const gear = game.getByRole('button', { name: 'Game Settings', exact: true });
+              await gear.click();
+              await game.locator(`[data-aqua-mine-difficulty="${level}"]`).click();
+              if (await game.getByRole('menu').isVisible()) await gear.click();
+            } else {
+              await content.locator('[data-mine-setting="difficulty"]').selectOption(level);
+            }
+          };
+          await chooseLevel('expert');
+          await expectWholeMineGrid(content, 480);
+          const last = content.locator('.mine-cell').last();
+          await last.click({ button: 'right' });
+          await expect(last).toHaveClass(/\bflagged\b/);
+          await chooseLevel('beginner');
+        }
+        await game.locator('.title-controls [data-action="close"]').click();
+        await expect(game).toHaveCount(0);
+      }
+    }
+  });
+}
+
+test('Aqua Settings Gear reflects the controls of all 12 registered games', async ({ page, context, baseURL }) => {
+  test.setTimeout(120_000);
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('BLISS Settings Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+
+  const gameCenter = await openGameCenterFromDock(page);
+  await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+  const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
+  const audio = ['volume', 'mute'];
+  const menus = {
+    doom: [...audio, 'separator', 'touchControls', 'separator', 'credits'],
+    'dope-skate': [...audio, 'separator', 'menu'],
+    'alien-hominid': audio,
+    antbuster: audio,
+    'bowman-2': audio,
+    'happy-wheels-demo': audio,
+    'line-rider-beta-2': audio,
+    'sewer-skater': audio,
+    'vice-city': ['credits'],
+    'nz-portable': ['credits'],
+    snake: [],
+    minesweeper: ['difficulty', 'separator', 'new'],
+  };
+  await expect(catalog.getByRole('button')).toHaveCount(Object.keys(menus).length);
+
+  for (const [id, expected] of Object.entries(menus)) {
+    await test.step(id, async () => {
+      await catalog.locator(`button[data-game-id="${id}"]`).click();
+      const shell = page.locator(`#desktop #win_${id}.aqua-game-window-v2`);
+      const titlebar = shell.locator(':scope > .frame > .titlebar');
+      const gear = titlebar.getByRole('button', { name: 'Game Settings', exact: true });
+      const fullscreen = shell.locator('[data-game-runtime-action="fullscreen"]');
+      await expect(shell).toBeVisible();
+      if (id === 'minesweeper') {
+        await expect(fullscreen).toHaveCount(0);
+      } else {
+        await expect(fullscreen).toHaveCount(1);
+        await expect(titlebar.locator('.aqua-game-titlebar-right > [data-game-runtime-action="fullscreen"]')).toBeVisible();
+      }
+
+      if (expected.length) {
+        await gear.click();
+        const panel = titlebar.getByRole('menu');
+        await expect(panel).toBeVisible();
+        const items = await panel.evaluate(element => Array.from(element.children, item => {
+          if (item.localName === 'hr') return 'separator';
+          if (item.querySelector('[data-game-audio-slider]')) return 'volume';
+          if (item.matches('[data-game-audio-mute]')) return 'mute';
+          if (item.querySelector('[data-aqua-mine-difficulty]')) return 'difficulty';
+          return item.dataset.gameRuntimeAction || item.dataset.mineAction || item.localName;
+        }));
+        expect(items).toEqual(expected);
+        if (id === 'minesweeper') {
+          await expect(panel.getByRole('menuitemradio')).toHaveCount(3);
+          await expect(panel.locator('[data-aqua-mine-difficulty="beginner"]')).toHaveAttribute('aria-checked', 'true');
+          await expect(panel.locator('[data-mine-action="new"]')).toBeVisible();
+        } else {
+          await expect(panel.getByRole('heading')).toHaveCount(0);
+        }
+        await gear.click();
+        await expect(panel).toBeHidden();
+      } else {
+        await expect(gear).toBeHidden();
+      }
+
+      await titlebar.locator('[data-action="close"]').click();
+      await expect(shell).toHaveCount(0);
+    });
+  }
+});
+
+test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  await blockExternalTraffic(context, baseURL);
+  const layouts = [];
+  for (const mode of ['classic', 'dark']) {
+    const dark = mode === 'dark';
     await page.goto('/');
     const login = page.locator('#login');
-    await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
-    const darkMode = login.locator('#loginDarkMode');
-    if ((await darkMode.getAttribute('aria-pressed')) !== String(dark)) await darkMode.click();
-    await expect(darkMode).toHaveAttribute('aria-pressed', String(dark));
-    await login.getByLabel('Name:', { exact: true }).fill('BLISS Felt Test');
+    await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+    const darkToggle = login.locator('#loginDarkMode');
+    if ((await darkToggle.getAttribute('aria-pressed')) !== String(dark)) await darkToggle.click();
+    await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Test');
     await login.getByRole('button', { name: 'Enter', exact: true }).click();
-    await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
-    await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', mode);
+    const body = page.locator('body');
+    await expect(body).toHaveAttribute('data-blissos-style', 'classic');
+    await expect(body).toHaveAttribute('data-blissos-mode', mode);
 
-    for (const { id, title } of [{ id: 'minesweeper', title: 'Minesweeper' }, { id: 'snake', title: 'Snake' }]) {
-      const gameCenter = await openGameCenterFromDock(page);
-      await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
-      await gameCenter.locator('[data-games-library-kind="all-games"]')
-        .getByRole('button', { name: title, exact: true }).click();
-      const shell = page.locator(`#win_${id}.aqua-game-window-v2`);
-      const content = shell.locator(':scope > .frame > .content');
-      await expect(content).toBeVisible();
-      const backgroundWithGameCenter = await content.evaluate(element => getComputedStyle(element).background);
+    // Measure layout pixels without the optional desktop-wide CRT perspective transform.
+    const root = page.locator('html');
+    if (await root.evaluate(element => element.classList.contains('old-crt'))) {
+      await page.getByRole('button', { name: 'BlissOS', exact: true }).click();
+      const appleMenu = page.locator('#blissosAppleMenu');
+      await appleMenu.locator('.has-submenu').hover();
+      await appleMenu.locator('[data-blissos-settings-tab="system"]').click();
+      const settings = page.locator('#win_settings');
+      await settings.locator('[data-set-oldcrt="off"]').click();
+      await expect(root).not.toHaveClass(/\bold-crt\b/);
+      await settings.locator('.title-controls [data-action="close"]').click();
+      await expect(settings).toHaveCount(0);
+    }
 
-      await openGameCenterFromDock(page);
-      await gameCenter.locator('[data-action="close"]').click();
-      await expect(gameCenter).toHaveCount(0);
-      await expect(content).toBeVisible();
-      const background = await content.evaluate(element => getComputedStyle(element).background);
-      const state = `${title}, Aqua ${dark ? 'Dark' : 'Light'}`;
-      expect(background, state).toBe(backgroundWithGameCenter);
-      expect(background, state).toContain(`url("${feltUrl}")`);
-      referenceBackground ??= background;
-      expect(background, state).toBe(referenceBackground);
-      const decodedWidth = await content.evaluate(async element => {
-        const url = getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)[1];
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        return image.naturalWidth;
+    const gameCenter = await openGameCenterFromDock(page);
+    await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+    const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
+    await catalog.locator('button[data-game-id="minesweeper"]').click();
+    const mine = page.locator('#win_minesweeper');
+    await expect(mine).toBeVisible();
+    await expect(mine).not.toHaveClass(/\banim-open\b/);
+    await expect(mine.locator('.statusbar')).toBeHidden();
+    await expect(gameCenter.locator('.games-header')).toBeVisible();
+
+    for (const active of [true, false]) {
+      if (!active) await openGameCenterFromDock(page);
+      await expect(mine).toHaveAttribute('data-active', active ? '1' : '0');
+      await expect(mine).toBeVisible();
+      await expect.poll(() => mine.evaluate(element =>
+        [element, element.querySelector('.frame'), element.querySelector('.titlebar')]
+          .some(node => node.getAnimations().some(animation => animation.playState === 'running')),
+      )).toBe(false);
+      const chrome = await mine.evaluate(element => {
+        const frame = element.querySelector('.frame');
+        const bar = frame.querySelector('.titlebar');
+        const title = bar.querySelector('.title-left');
+        const content = frame.querySelector('.content');
+        const close = bar.querySelector('[data-action="close"]');
+        const min = bar.querySelector('[data-action="min"]');
+        const max = bar.querySelector('[data-action="max"]');
+        const rect = node => node.getBoundingClientRect();
+        const titleStyle = getComputedStyle(title);
+        const stripes = getComputedStyle(bar, '::before');
+        return {
+          frame: [rect(bar).top - rect(frame).top, rect(content).left - rect(frame).left,
+            rect(frame).right - rect(content).right, rect(frame).bottom - rect(content).bottom],
+          barHeight: rect(bar).height,
+          buttons: [close, min, max].map(node => rect(node).width),
+          closeInset: rect(close).left - rect(bar).left,
+          rightInset: rect(bar).right - rect(max).right,
+          rightAlignment: rect(content).right - rect(max).right,
+          controlGap: rect(max).left - rect(min).right,
+          stripeGap: parseFloat(stripes.left) - (rect(close).right - rect(bar).left),
+          stripeEnd: parseFloat(stripes.right),
+          titleOffset: (rect(bar).left + rect(bar).right - rect(title).left - rect(title).right) / 2,
+          titleBorders: [titleStyle.borderLeftWidth, titleStyle.borderRightWidth],
+          colors: [getComputedStyle(frame).backgroundColor, getComputedStyle(bar).backgroundColor,
+            titleStyle.backgroundColor],
+          stripeGradient: stripes.backgroundImage,
+          stripeOpacity: stripes.opacity,
+          contentOutline: getComputedStyle(content).outlineWidth,
+          topShadow: getComputedStyle(bar).boxShadow,
+        };
       });
-      expect(decodedWidth, state).toBeGreaterThan(0);
-      await shell.locator('[data-action="close"]').click();
-      await expect(shell).toHaveCount(0);
+      const { colors, stripeGradient, titleOffset, ...geometry } = chrome;
+      expect(geometry).toEqual({
+        frame: [1, 3.5, 3.5, 3.5], barHeight: 22, buttons: [16, 16, 16],
+        closeInset: 3.5, rightInset: 2.5, rightAlignment: 0, controlGap: 5,
+        stripeGap: 4, stripeEnd: 48, titleBorders: ['0px', '0px'],
+        stripeOpacity: '0.7', contentOutline: '1px', topShadow: 'none',
+      });
+      expect(Math.abs(titleOffset)).toBeLessThanOrEqual(0.1);
+      const titleColor = dark
+        ? (active ? 'rgb(83, 86, 91)' : 'rgb(72, 75, 80)')
+        : (active ? 'rgb(195, 196, 197)' : 'rgb(213, 214, 215)');
+      expect(colors).toEqual([dark ? 'rgb(63, 65, 69)' : 'rgb(200, 200, 200)', titleColor, titleColor]);
+      expect(stripeGradient).toContain('1.5px');
+      expect(stripeGradient).toContain('3px');
+      layouts.push(geometry);
+    }
+
+    await page.locator('#blissosDock button[data-dock-win-id="minesweeper"]').click();
+    for (const [action, asset, size] of [
+      ['close', 'close', [282, 284]], ['min', 'minimize', [281, 281]], ['max', 'maximize', [279, 276]],
+    ]) {
+      const button = mine.locator(`.title-controls [data-action="${action}"]`);
+      await expect(button).toHaveCSS('image-rendering', 'pixelated');
+      const image = await button.evaluate(async element => {
+        const url = getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)[1];
+        const png = new Image();
+        png.src = url;
+        await png.decode();
+        return [new URL(url).pathname, png.naturalWidth, png.naturalHeight];
+      });
+      expect(image).toEqual([`/assets/themes/blissos/icons/game-window-${asset}.png`, ...size]);
+    }
+    const mineToolbar = mine.locator('.frame > .content > .platinum-native-toolbar');
+    const difficulty = mineToolbar.locator('[data-mine-setting="difficulty"]');
+    await expect(difficulty).toBeVisible();
+    await expect(mineToolbar).toHaveCSS('justify-content', 'flex-start');
+    const restart = mineToolbar.locator('[data-mine-action="restart"]');
+    const newBoard = mineToolbar.locator('[data-mine-action="new"]');
+    await expect(restart).toHaveCSS('font-size', '12px');
+    await expect(restart).toHaveCSS('min-height', '24px');
+    await expect(mine.locator('.mine-status-row')).toBeHidden();
+    await expect(mine.locator('.mine-tagline')).toBeHidden();
+    await expect(mine.locator('.frame > .content')).toHaveCSS('background-image', 'none');
+    await expect(mine.locator('.mine-stats')).toHaveCSS('background-color', dark ? 'rgb(63, 65, 69)' : 'rgb(200, 200, 200)');
+    await expect(mine.locator('.mine-board-shell')).toHaveCSS('background-image', 'none');
+    await expect(mine.locator('.mine-cell.covered').first()).toHaveCSS('color', dark ? 'rgb(242, 242, 242)' : 'rgb(23, 25, 27)');
+    await expect.poll(() => mine.evaluate(element => {
+      const stats = element.querySelector('.mine-stats').getBoundingClientRect();
+      const board = element.querySelector('.mine-board-shell').getBoundingClientRect();
+      return Math.abs(board.top - stats.bottom) + Math.abs(stats.width - board.width);
+    })).toBeLessThanOrEqual(1);
+    await expect(mine.locator('.frame > .content')).toHaveCSS('border-radius', '0px');
+    await expect(difficulty).toHaveCSS('border-radius', '0px');
+    await expect(difficulty).toHaveCSS('appearance', 'none');
+    await expect.poll(() => mine.evaluate(el => el.offsetWidth)).toBeLessThan(560);
+    await expect.poll(() => mine.evaluate(el => el.offsetHeight)).toBeLessThan(570);
+    await difficulty.focus();
+    await difficulty.press('Tab');
+    await expect(restart).toBeFocused();
+    await restart.press('Tab');
+    await expect(newBoard).toBeFocused();
+    await expect(newBoard).toHaveCSS('outline-width', '2px');
+    await expectWholeMineGrid(mine.locator('.frame > .content'), 81);
+    await difficulty.selectOption('expert');
+    await expectWholeMineGrid(mine.locator('.frame > .content'), 480);
+    await difficulty.selectOption('beginner');
+    await mine.locator('.title-controls [data-action="close"]').click();
+    await expect(mine).toHaveCount(0);
+
+    if (dark) {
+      await catalog.locator('button[data-game-id="snake"]').click();
+      const snake = page.locator('#win_snake');
+      const snakeActions = snake.locator('.game-runtime-toolbar [data-game-runtime-action]');
+      await expect(snakeActions).toHaveCount(1);
+      await expect(snakeActions).toHaveAttribute('data-game-runtime-action', 'fullscreen');
+      await expect(snakeActions).toBeVisible();
+      await expect(snake.locator('#snakeCanvas')).toBeVisible();
+      const primary = snake.locator('.game-runtime-toolbar [data-snake-action="primary"]');
+      await expect(primary).toHaveText('Start');
+      await expect(snake.locator('[data-snake-action="primary"]')).toHaveCount(1);
+      await expect.poll(() => snake.evaluate(el => el.offsetWidth)).toBeLessThan(470);
+      await expect.poll(() => snake.evaluate(el => el.offsetHeight)).toBeLessThan(535);
+      expect(await primary.evaluate(el => el.parentElement.firstElementChild === el)).toBe(true);
+      await primary.click();
+      await expect(primary).toHaveText('Pause');
+      await primary.click();
+      await expect(primary).toHaveText('Resume');
+      const content = snake.locator('.frame > .content');
+      await expect(content).toHaveCSS('overflow', 'hidden');
+      async function expectFittedPanel() {
+        await expect.poll(() => content.evaluate(el => {
+          const panel = el.querySelector('.snake-main').getBoundingClientRect();
+          const score = el.querySelector('.snake-board-stats').getBoundingClientRect();
+          const board = el.querySelector('#snakeBoard').getBoundingClientRect();
+          const canvas = el.querySelector('#snakeCanvas').getBoundingClientRect();
+          const host = el.getBoundingClientRect();
+          return {
+            noOverflow: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+            equalWidths: Math.abs(score.width - board.width) <= 1,
+            noGap: Math.abs(score.bottom - board.top) <= 1,
+            inside: panel.left >= host.left - 1 && panel.right <= host.right + 1 && panel.bottom <= host.bottom + 1,
+            square: canvas.width > 80 && Math.abs(canvas.width - canvas.height) <= 1,
+            canvasFits: canvas.width <= board.width && canvas.height <= board.height,
+          };
+        })).toEqual({ noOverflow:true, equalWidths:true, noGap:true, inside:true, square:true, canvasFits:true });
+      }
+      await expectFittedPanel();
+      const prior = await snake.boundingBox();
+      const x = Math.floor(prior.x + prior.width - 4);
+      const y = Math.floor(prior.y + prior.height - 4);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 48, y - 85);
+      await page.mouse.up();
+      await expect.poll(async () => (await snake.boundingBox()).height).toBeLessThan(prior.height - 30);
+      await expectFittedPanel();
+      await snake.locator('.title-controls [data-action="close"]').click();
+      await expect(snake).toHaveCount(0);
+
+      await catalog.locator('button[data-game-id="doom"]').click();
+      const doom = page.locator('#win_doom');
+      const toolbar = doom.locator('.game-runtime-toolbar');
+      await expect(toolbar).toBeVisible();
+      const order = await toolbar.evaluate(element => [...element.querySelectorAll(
+        '[data-game-audio-slider], [data-game-runtime-action]',
+      )].map(node => node.dataset.gameRuntimeAction || 'audio'));
+      expect(order).toEqual(['touchControls', 'audio', 'fullscreen', 'credits']);
+      await expect(toolbar).toHaveCSS('justify-content', 'flex-start');
+      for (const group of ['.game-audio-controls', '.game-player-actions']) {
+        await expect(toolbar.locator(group)).toHaveCSS('margin-left', '0px');
+      }
+      const volume = toolbar.locator('[data-game-audio-slider]');
+      await expect(volume).toHaveCSS('appearance', 'none');
+      await volume.focus();
+      await volume.press('ArrowRight');
+      await expect(volume).toHaveAttribute('aria-valuetext', '51%');
+      await expect.poll(() => volume.evaluate(el => el.style.getPropertyValue('--game-volume-percent'))).toBe('51%');
+      const frame = doom.locator('.doom-player-frame');
+      await expect.poll(async () => {
+        const { width, height } = await frame.boundingBox();
+        return Math.abs(width - height * 4 / 3);
+      }).toBeLessThanOrEqual(1);
     }
   }
+  expect(layouts).toHaveLength(4);
+});
+
+test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', async ({ page, context, baseURL }) => {
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Scope Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+
+  const gameCenter = await openGameCenterFromDock(page);
+  await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+  await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="minesweeper"]').click();
+  const mine = page.locator('#win_minesweeper');
+  const titlebar = mine.locator('.frame > .titlebar');
+  const close = titlebar.locator('[data-action="close"]');
+  await expect(close).toHaveCSS('background-image', /game-window-close\.png/);
+  await expect(gameCenter.locator('.title-controls [data-action="close"]')).not.toHaveCSS('background-image', /game-window-close\.png/);
+  const originalWindow = await mine.elementHandle();
+
+  await page.getByRole('button', { name: 'BlissOS', exact: true }).click();
+  const appleMenu = page.locator('#blissosAppleMenu');
+  await appleMenu.locator('.has-submenu').hover();
+  await appleMenu.locator('[data-blissos-settings-tab="system"]').click();
+  const osSettings = page.locator('#settingsOsTheme');
+  await expect(page.locator('#win_settings .title-controls [data-action="close"]')).not.toHaveCSS('background-image', /game-window-close\.png/);
+  await osSettings.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await expect(mine).toHaveClass(/\baqua-game-window-v2\b/);
+  await expect(titlebar).toHaveCSS('height', '28.5px');
+  await expect(close).not.toHaveCSS('background-image', /game-window-close\.png/);
+  await expect(mine.locator('.frame > .content')).toHaveCSS('background-image', 'none');
+  await expect(mine.locator('[data-aqua-game-settings]')).toBeVisible();
+  await expect(mine.locator('.platinum-native-toolbar')).toHaveCount(0);
+  await expect(mine.locator('.mine-header .mine-controls [data-mine-setting="difficulty"]')).toHaveCount(1);
+  expect(await mine.evaluate((element, original) => element === original, originalWindow)).toBe(true);
+
+  await osSettings.getByRole('button', { name: 'Bliss 98', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'bliss98');
+  await expect(mine).not.toHaveClass(/\baqua-game-window-v2\b/);
+  await expect(close).not.toHaveCSS('background-image', /game-window-close\.png/);
+  await expect(mine.locator('.frame > .statusbar')).toBeVisible();
+  await expect(mine.locator('[data-mine-setting="difficulty"]')).toBeVisible();
+  expect(await mine.evaluate((element, original) => element === original, originalWindow)).toBe(true);
 });
