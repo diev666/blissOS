@@ -282,7 +282,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
       const SFX = {
         boot: {
-          src: './assets/audio/boot-quieter.mp3',
+          src: './assets/media/audio/boot-quieter.mp3',
           audio: null,
           played: false,
           pending: false,
@@ -290,47 +290,47 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           playing: false,
         },
         logoff: {
-          src: './assets/audio/logoff.mp3',
+          src: './assets/media/audio/logoff.mp3',
           audio: null,
           playing: false,
         },
         windowClose: {
-          src: './assets/sounds/window-close.wav',
+          src: './assets/media/sounds/window-close.wav',
           audio: null,
           playing: false,
         },
         windowMinimize: {
-          src: './assets/sounds/window-minimize.wav',
+          src: './assets/media/sounds/window-minimize.wav',
           audio: null,
           playing: false,
         },
         windowRestore: {
-          src: './assets/sounds/window-restore.wav',
+          src: './assets/media/sounds/window-restore.wav',
           audio: null,
           playing: false,
         },
         fileOpen: {
-          src: './assets/sounds/file-open.wav',
+          src: './assets/media/sounds/file-open.wav',
           audio: null,
           playing: false,
         },
         trashMove: {
-          src: './assets/sounds/trash-move.wav',
+          src: './assets/media/sounds/trash-move.wav',
           audio: null,
           playing: false,
         },
         trashRestore: {
-          src: './assets/sounds/trash-restore.wav',
+          src: './assets/media/sounds/trash-restore.wav',
           audio: null,
           playing: false,
         },
         trashEmpty: {
-          src: './assets/sounds/trash-empty.wav',
+          src: './assets/media/sounds/trash-empty.wav',
           audio: null,
           playing: false,
         },
         tabChange: {
-          src: './assets/sounds/tab-change.wav',
+          src: './assets/media/sounds/tab-change.wav',
           audio: null,
           playing: false,
         },
@@ -339,7 +339,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'blissos',
           labelKey: 'wallpaper.blissos',
-          background: 'url("./assets/wallpapers/BlissOS.png")',
+          background: 'url("./assets/shared/wallpapers/blissos.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -347,7 +347,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'bigcat',
           labelKey: 'wallpaper.bigcat',
-          background: 'url("./assets/wallpapers/bigcat.png")',
+          background: 'url("./assets/shared/wallpapers/bigcat.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -355,7 +355,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'aqua',
           labelKey: 'wallpaper.aqua',
-          background: 'url("./assets/wallpapers/Aqua.png")',
+          background: 'url("./assets/shared/wallpapers/aqua.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -377,7 +377,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'clouds',
           labelKey: 'wallpaper.clouds',
-          background: 'url("./assets/wallpapers/clouds.png")',
+          background: 'url("./assets/shared/wallpapers/clouds.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -385,7 +385,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'galaxy',
           labelKey: 'wallpaper.galaxy',
-          background: 'url("./assets/wallpapers/galaxy.png")',
+          background: 'url("./assets/shared/wallpapers/galaxy.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -393,7 +393,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'galaxy-blue',
           labelKey: 'wallpaper.galaxyBlue',
-          background: 'url("./assets/wallpapers/galaxy%20blue.jpg")',
+          background: 'url("./assets/shared/wallpapers/galaxy-blue.jpg")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -418,7 +418,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'blissxp',
           labelKey: 'wallpaper.blissxp',
-          background: 'url("./assets/wallpapers/BlissXP.png")',
+          background: 'url("./assets/shared/wallpapers/blissxp.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -426,7 +426,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         {
           id: 'scarbliss',
           labelKey: 'wallpaper.scarbliss',
-          background: 'url("./assets/wallpapers/scarbliss.png")',
+          background: 'url("./assets/shared/wallpapers/scarbliss.png")',
           size: 'cover',
           repeat: 'no-repeat',
           position: 'center'
@@ -459,12 +459,6 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         { id:'scarbliss', nameKey:'theme.scarbliss', titlebarColor:'scarbliss', wallpaperId:'scarbliss', darkMode:true },
         { id:'diev', nameKey:'theme.diev', titlebarColor:'blank', wallpaperId:'clouds', darkMode:true, bliss98Accent:'teal' },
         { id:'blank', nameKey:'theme.blank', titlebarColor:'blank', wallpaperId:'classic', darkMode:false },
-      ];
-
-      const VIRTUAL_ICONS = [
-        { id:'snake', titleKey:'games.snake', iconFile:'./assets/icons/snake.png', showOnDesktop:false },
-        { id:'vice-city', titleKey:'games.viceCity', iconFile:'./assets/games/vc/vc.png', showOnDesktop:false },
-        { id:'nz-portable', titleKey:'games.nzPortable', iconFile:'./assets/games/nzp.png', showOnDesktop:false }
       ];
 
       function initSfx(){
@@ -618,11 +612,11 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
       }
 
       function getTxtIconPath(osMode){
-        return getIconFor('./assets/icons/txt.png', osMode);
+        return getIconFor('./assets/themes/bliss98/icons/txt.png', osMode);
       }
 
       function getFolderIconPath(osMode){
-        return getIconFor('./assets/icons/folder.png', osMode);
+        return getIconFor('./assets/themes/bliss98/icons/folder.png', osMode);
       }
 
       function loadDesktopFs(){
@@ -701,8 +695,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const saved = loadIconPositions();
         const layout = getDefaultIconLayout();
-        const allDesktop = APPS.filter(a => a.showOnDesktop !== false && isAppAvailableInCurrentTheme(a)).map(a => a.id)
-          .concat(VIRTUAL_ICONS.map(v => v.id));
+        const allDesktop = APPS.filter(a => a.showOnDesktop !== false && isAppAvailableInCurrentTheme(a)).map(a => a.id);
         const idx = Math.max(0, allDesktop.indexOf(appId));
         const def = layout[appId] || legacyDefaultIconPos(idx);
         const pos = saved[appId] || def;
@@ -730,17 +723,15 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const syncAppItem = (id, type, titleKey)=>{
           const existing = getFsItem(id);
-          const idx = APPS.concat(VIRTUAL_ICONS).findIndex(it => it.id === id);
+          const idx = APPS.findIndex(it => it.id === id);
           const def = layout[id] || legacyDefaultIconPos(Math.max(0, idx));
-          const forceViceCityDefault = id === 'vice-city' && state.viceCityDefaultPlacementPending;
-          if(forceViceCityDefault) delete iconPosCache[id];
-          const hasSaved = !forceViceCityDefault && !!iconPosCache[id];
+          const hasSaved = !!iconPosCache[id];
           const saved = hasSaved ? iconPosCache[id] : def;
           const base = existing || { id, type, appId: id };
           const parentId = base.parentId || null;
           const needsPos = parentId == null;
-          const x = needsPos ? (forceViceCityDefault ? def.x : (hasSaved ? saved.x : (useThemeDefaultPositions ? saved.x : (Number.isFinite(base.x) ? base.x : saved.x)))) : base.x;
-          const y = needsPos ? (forceViceCityDefault ? def.y : (hasSaved ? saved.y : (useThemeDefaultPositions ? saved.y : (Number.isFinite(base.y) ? base.y : saved.y)))) : base.y;
+          const x = needsPos ? (hasSaved ? saved.x : (useThemeDefaultPositions ? saved.x : (Number.isFinite(base.x) ? base.x : saved.x))) : base.x;
+          const y = needsPos ? (hasSaved ? saved.y : (useThemeDefaultPositions ? saved.y : (Number.isFinite(base.y) ? base.y : saved.y))) : base.y;
           const next = {
             ...base,
             id,
@@ -761,11 +752,8 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => {
           syncAppItem(app.id, 'app', app.titleKey);
         });
-        VIRTUAL_ICONS.forEach(v => syncAppItem(v.id, 'virtual', v.titleKey));
-
         if(iconPosDirty) saveIconPositions(iconPosCache);
         saveDesktopFs();
-        state.viceCityDefaultPlacementPending = false;
       }
 
       function legacyDefaultIconPos(index){
@@ -1031,13 +1019,14 @@ function getIconLabel(app){
 }
 
 const AQUA_ICON_MAP = {
-  'about.png': 'About.png',
-  'art.png': 'Art.png',
-  'bliss mediaplayer.png': 'BLISS mediaplayer.png',
-  'clothes.png': 'Clothes.png',
-  'diev.png': 'DIEV.png',
-  'games.png': 'Games.png',
-  'videos.png': 'Videos.png',
+  'about.png': 'about.png',
+  'art.png': 'art.png',
+  'bliss-mediaplayer.png': 'bliss-mediaplayer.png',
+  'bliss mediaplayer.png': 'bliss-mediaplayer.png',
+  'clothes.png': 'clothes.png',
+  'diev.png': 'diev.png',
+  'games.png': 'games.png',
+  'videos.png': 'videos.png',
   'music.png': 'music.png',
   'poetry.png': 'poetry.png',
   'poetry2.png': 'poetry2.png',
@@ -1052,7 +1041,7 @@ const AQUA_ICON_MAP = {
   'language.png': 'language.png',
   'appearance.png': 'appearance.png',
   'system.png': 'settings.png',
-  'sound.png': 'Sound.png',
+  'sound.png': 'sound.png',
   'performance.png': 'performance.png',
   'dock.png': 'dock.png',
   'seeker.png': 'seeker.png',
@@ -1063,6 +1052,7 @@ const AQUA_ICON_MAP = {
   'trash1.png': 'trash.png',
   'trash2.png': 'trash2.png',
   'bliss.png': 'bliss.png',
+  'minesweeper.png': 'minesaqua.png',
 };
 
 function isAquaIconThemeActive(theme){
@@ -1082,7 +1072,7 @@ function getAquaIconPath(iconPath, theme){
   const slash = clean.lastIndexOf('/');
   const base = (slash >= 0 ? clean.slice(slash + 1) : clean).toLowerCase();
   const mapped = AQUA_ICON_MAP[base];
-  return mapped ? encodeURI(`./assets/aqua/${mapped}`) : '';
+  return mapped ? encodeURI(`./assets/themes/aqua/icons/${mapped}`) : '';
 }
 
 function getIconFor(key, osMode){
@@ -1097,10 +1087,10 @@ function getIconFor(key, osMode){
       if(theme === 'blissos' || theme === 'blissaqua'){
         const aquaPath = getAquaIconPath(trimmed, theme);
         if(aquaPath) return aquaPath;
-        if(isAquaIconThemeActive(theme)) return trimmed;
+        if(isAquaIconThemeActive(theme)) return getMigratedIconAssetPath(trimmed);
         return getBlissOSAssetPath(trimmed);
       }
-      return trimmed;
+      return getMigratedIconAssetPath(trimmed);
     }
     return iconSVG(trimmed, theme);
   }
@@ -1109,22 +1099,34 @@ function getIconFor(key, osMode){
 
 function getThemedIconHtml(item, label, size=32){
   const theme = state.settings.theme || 'bliss98';
-  const iconFile = typeof item.iconFile === 'function' ? item.iconFile() : item.iconFile;
+  const gameId = item?.gameId || item?.id;
+  const isRegisteredGame = item?.category === 'game' || item?.type === 'game-shortcut' || !!(gameId && typeof getGameById === 'function' && getGameById(gameId));
+  const registeredGame = isRegisteredGame && typeof getGameById === 'function' ? getGameById(gameId) : null;
+  // Registry overrides follow the active OS profile, including the Aqua variant.
+  const registeredGameTheme = typeof getCurrentOsThemeChoice === 'function'
+    ? getCurrentOsThemeChoice()
+    : theme;
+  const hasRegisteredGameThemeIcon = !!registeredGame?.game?.icons?.[registeredGameTheme];
+  const iconFile = isRegisteredGame && typeof getRegisteredGameIconFile === 'function'
+    ? getRegisteredGameIconFile(gameId, registeredGameTheme)
+    : (typeof item.iconFile === 'function' ? item.iconFile() : item.iconFile);
   let iconKey = iconFile || item.icon || 'file';
   if(item && item.id === 'ical' && isAquaIconThemeActive(theme)){
     return getICalDynamicIconHtml(label, size);
   }
   if(item && item.id === 'settings' && (theme === 'blissos' || theme === 'blissaqua')){
     iconKey = isAquaIconThemeActive(theme)
-      ? './assets/aqua/settings.png'
-      : './assets/BlissOS/system.png';
+      ? './assets/themes/aqua/icons/settings.png'
+      : './assets/themes/blissos/icons/system.png';
   }
-  const icon = getIconFor(iconKey, theme);
+  const icon = hasRegisteredGameThemeIcon ? iconKey : getIconFor(iconKey, theme);
   if(typeof icon === 'string' && icon.trim().startsWith('<svg')){
     return icon;
   }
   const src = (typeof icon === 'string') ? icon : '';
-  const fallback = ((theme === 'blissos' || theme === 'blissaqua') && !isAquaIconThemeActive(theme)) ? getBlissOSFallbackPath(src) : '';
+  const fallback = isRegisteredGame
+    ? getIconFor('./assets/shared/icons/games.png', theme)
+    : ((theme === 'blissos' || theme === 'blissaqua') && !isAquaIconThemeActive(theme)) ? getBlissOSFallbackPath(src) : '';
   const fbAttr = fallback ? ` data-fallback-src="${fallback}"` : '';
   const idAttr = item && item.id ? ` data-app-id="${item.id}"` : '';
   return `<img class="pixel" src="${src}"${fbAttr}${idAttr} width="${size}" height="${size}" alt="${label}" style="display:block;" />`;
@@ -1133,7 +1135,8 @@ function getThemedIconHtml(item, label, size=32){
 function getFsIconHtml(item, label, size = 32){
   if(!item) return iconSVG('file', state.settings.theme);
   if(item.type === 'game-shortcut'){
-    return getThemedIconHtml({ icon:'game', id:item.id, iconFile:item.iconFile || './assets/icons/Games.png' }, label, size);
+    const game = typeof getGameById === 'function' ? getGameById(item.gameId) : null;
+    return getThemedIconHtml(game || { icon:'game', id:item.id, iconFile:item.iconFile || './assets/shared/icons/games.png' }, label, size);
   }
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
@@ -1168,8 +1171,8 @@ function getFsIconHtml(item, label, size = 32){
 
 function getTrashIconFile(osMode){
   const base = state.trash && state.trash.size > 0
-    ? './assets/icons/trash2.png'
-    : './assets/icons/trash1.png';
+    ? './assets/themes/bliss98/icons/trash2.png'
+    : './assets/themes/bliss98/icons/trash1.png';
   return getIconFor(base, osMode);
 }
 
@@ -1231,13 +1234,10 @@ function getDefaultIconLayout(){
   const height = area.height > (ICON_SIZE.h + 6) ? area.height : fallbackHeight;
   const metrics = getDesktopGridMetricsForSize(width, height);
   const isMobile = width <= 520;
-  const order = ['seeker','settings','games','vice-city','nz-portable','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
+  const order = ['seeker','settings','games','about','videos','mediaplayer','diev','art','ical','contact','poetry','music','clothes'];
   const available = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app) && app.id !== 'trash' && !state.trash.has(app.id) && !isInFolder(app.id));
-  const virtualAvailable = VIRTUAL_ICONS.filter(icon =>
-    icon.showOnDesktop !== false && icon.id !== 'trash' && !state.trash.has(icon.id) && !isInFolder(icon.id)
-  ).map(icon => icon.id);
-  const availableIds = new Set(available.map(app => app.id).concat(virtualAvailable));
-  const allAvailableIds = available.map(app => app.id).concat(virtualAvailable);
+  const availableIds = new Set(available.map(app => app.id));
+  const allAvailableIds = available.map(app => app.id);
   const ordered = order.filter(id => availableIds.has(id)).concat(
     allAvailableIds.filter(id => !order.includes(id))
   );

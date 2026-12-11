@@ -57,11 +57,11 @@
     <meta property="og:description" content="Um desktop retrô interativo com jogos, música, vídeos e personalização." />
     <meta property="og:type" content="website" />
     <!-- Site icon (PNG transparente) -->
-    <link rel="icon" type="image/png" href="./assets/siteicon/bliss.png" sizes="512x512" />
-    <link rel="icon" type="image/png" href="./assets/siteicon/bliss.png" sizes="192x192" />
-    <link rel="icon" type="image/png" href="./assets/siteicon/bliss.png" sizes="32x32" />
-    <link rel="icon" type="image/png" href="./assets/siteicon/bliss.png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="./assets/siteicon/bliss.png" /><style>
+    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="512x512" />
+    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="192x192" />
+    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="./assets/branding/favicons/bliss.png" /><style>
       :root{
         --bg:#008080;
         --shadow-dark:#0a0a0a;
@@ -791,11 +791,11 @@
       body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .window[data-active="1"] .title-left{
         background:var(--blissos-titlebar-active);
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) :is(#win_games, #win_dope-skate) .titlebar::before,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) :is(#win_games, #win_dope-skate) .titlebar::after{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_games .titlebar::before,
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_games .titlebar::after{
         display:none;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) :is(#win_games, #win_dope-skate) .title-left{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_games .title-left{
         left:0;
         right:0;
         transform:none;
@@ -2389,7 +2389,7 @@
         margin-left:auto;
         margin-right:10px;
         order:3;
-        background:url("./assets/al%20images/wireless-icon.png") center center / 22px 16px no-repeat;
+        background:url("./assets/shared/ui/wireless-icon.png") center center / 22px 16px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-menu-clock{
         min-width:68px;
@@ -2447,7 +2447,7 @@
         --aqua-dock-separator-h:52px;
         --aqua-dock-separator-bottom:0px;
         --aqua-dock-separator-y:2px;
-        --aqua-dock-separator-bg:url("./assets/al%20images/separetor.png");
+        --aqua-dock-separator-bg:url("./assets/themes/aqua/dock/separator.png");
         --aqua-dock-separator-position:center bottom 1px;
         --aqua-dock-separator-size:100% 70%;
         --aqua-dock-separator-shadow:none;
@@ -6629,7 +6629,7 @@
       }
       body[data-titlebar-theme="scarbliss"] .titlebar,
       body[data-titlebar-theme="scarbliss"] .modal-titlebar,
-      body[data-titlebar-theme="scarbliss"] :is(#win_games, #win_dope-skate) .titlebar{
+      body[data-titlebar-theme="scarbliss"] #win_games .titlebar{
         background:
           radial-gradient(11px 8px at 10% 26%, rgba(188, 14, 14, 0.95) 0 55%, rgba(105, 0, 0, 0.86) 56% 78%, transparent 79%),
           radial-gradient(7px 5px at 16% 76%, rgba(149, 7, 7, 0.85) 0 62%, transparent 63%),
@@ -6814,19 +6814,19 @@
         transform:translateX(-50%);
         pointer-events:none;
       }
-      :is(#win_games, #win_dope-skate) .frame{
+      #win_games .frame{
         background:
           linear-gradient(180deg, rgba(138,90,45,0.18), rgba(36,19,10,0.32)),
-          url("./assets/al%20images/wood.jpg") center / cover;
+          url("./assets/shared/textures/wood.jpg") center / cover;
         border:none;
         box-shadow: 0 10px 24px rgba(0,0,0,0.25);
         position:relative;
       }
-      :is(#win_games, #win_dope-skate) .frame.bevel{
+      #win_games .frame.bevel{
         border:none;
         box-shadow:none;
       }
-      :is(#win_games, #win_dope-skate) .frame::before{
+      #win_games .frame::before{
         content:"";
         position:absolute;
         inset:2px;
@@ -6834,56 +6834,215 @@
         box-shadow: inset 0 0 0 2px rgba(255,255,255,0.12), inset 0 0 12px rgba(0,0,0,0.25);
         pointer-events:none;
       }
-      :is(#win_games, #win_dope-skate) .titlebar{
+      #win_games .titlebar{
         background:
           linear-gradient(180deg, rgba(150,98,50,0.2), rgba(39,20,10,0.34)),
-          url("./assets/al%20images/wood.jpg") center / cover;
+          url("./assets/shared/textures/wood.jpg") center / cover;
         color:#f7efe4;
         text-shadow:0 1px 0 rgba(0,0,0,0.4);
       }
-      body:not([data-theme="blissos"][data-blissos-style="aqua"]) :is(#win_games, #win_dope-skate) .titlebar .wctl{
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_games .titlebar .wctl{
         background:rgba(0,0,0,0.25) !important;
         border:1px solid rgba(255,255,255,0.18) !important;
         color:#f7efe4 !important;
         box-shadow:none !important;
       }
-      :is(#win_games, #win_dope-skate) .menubar{
+      #win_games .menubar{
         background:
           linear-gradient(180deg, rgba(115,72,35,0.3), rgba(33,17,8,0.38)),
-          url("./assets/al%20images/wood.jpg") center / cover;
+          url("./assets/shared/textures/wood.jpg") center / cover;
         color:#f7efe4;
         border-bottom:1px solid rgba(255,255,255,0.1);
       }
-      :is(#win_games, #win_dope-skate) .menubar span.active{
+      #win_games .menubar span.active{
         background:rgba(255,255,255,0.15);
         color:#f7efe4;
       }
-      :is(#win_games, #win_dope-skate) .content{
+      :is(#win_games, #win_minesweeper) .content{
         background:
           radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.2) 100%),
           linear-gradient(180deg, rgba(12,76,43,0.1), rgba(0,35,20,0.2)),
-          url("./assets/al%20images/feltro.jpg") center / cover;
+          url("./assets/shared/textures/feltro.jpg") center / cover;
         border:none;
         border-radius:8px;
         box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
         padding:10px 12px 12px;
       }
-      :is(#win_games, #win_dope-skate) .content[data-games-view="dope-skate"]{
+      #win_games .content[data-games-view="dope-skate"]{
         overflow:hidden;
       }
-      :is(#win_games, #win_dope-skate) .content[data-games-view="minesweeper"]{
+      #win_minesweeper .content{
         display:flex;
         flex-direction:column;
         color-scheme:light;
       }
-      #win_games .content:is([data-games-view="sewer-skater"], [data-games-view="antbuster"], [data-games-view="bowman-2"], [data-games-view="alien-hominid"], [data-games-view="happy-wheels-demo"], [data-games-view="line-rider-beta-2"]){
+      .doom-shell{ display:flex; flex:1; min-height:0; flex-direction:column; gap:8px; }
+      .content:is(.iframe-game-runtime-host, .ruffle-game-runtime-host, .dope-skate-runtime-host){
+        box-sizing:border-box;
         display:flex;
+        flex:1 1 0%;
         flex-direction:column;
-        min-height:420px;
+        min-width:0;
+        min-height:0;
+        padding:0;
         overflow:hidden;
       }
-      #win_games .content:is([data-games-view="doom"], [data-games-view="vice-city"], [data-games-view="nz-portable"]){ display:flex; flex-direction:column; min-height:420px; overflow:hidden; }
-      .doom-shell{ display:flex; flex:1; min-height:0; flex-direction:column; gap:8px; }
+      .content.ruffle-game-runtime-host{ background:#101010; }
+      .iframe-game-runtime-host > .game-iframe-runtime{
+        box-sizing:border-box;
+        display:flex;
+        flex:1 1 0%;
+        flex-direction:column;
+        width:100%;
+        min-width:0;
+        min-height:0;
+      }
+      .ruffle-game-runtime-host > .ruffle-game-runtime{
+        box-sizing:border-box;
+        display:flex;
+        flex:1 1 0%;
+        flex-direction:column;
+        width:100%;
+        min-width:0;
+        min-height:0;
+        gap:8px;
+      }
+      .iframe-game-runtime-host .game-runtime-toolbar{ flex:0 0 auto; }
+      .ruffle-game-toolbar{ display:flex; align-items:center; gap:12px; flex:0 0 auto; flex-wrap:wrap; }
+      .ruffle-game-stage{
+        position:relative;
+        display:flex;
+        flex:1 1 0%;
+        width:100%;
+        min-width:0;
+        min-height:0;
+        overflow:hidden;
+        align-items:center;
+        justify-content:center;
+        background:#101010;
+      }
+      .ruffle-game-player-host{ position:absolute; inset:0; min-width:0; min-height:0; }
+      .ruffle-game-player{ display:block; width:100%; height:100%; min-width:0; min-height:0; }
+      .ruffle-game-shell:fullscreen .ruffle-game-toolbar{
+        position:fixed;
+        z-index:2147483647;
+        top:10px;
+        right:10px;
+        margin:0;
+        padding:6px;
+        border-radius:6px;
+        background:rgba(0,0,0,.7);
+        opacity:.35;
+        transition:opacity .15s;
+      }
+      .ruffle-game-shell:fullscreen .ruffle-game-toolbar:hover,
+      .ruffle-game-shell:fullscreen .ruffle-game-toolbar:focus-within{ opacity:1; }
+      .game-iframe-stage{
+        position:relative;
+        display:flex;
+        flex:1 1 0%;
+        width:100%;
+        min-width:0;
+        min-height:0;
+        overflow:hidden;
+        background:#000;
+      }
+      .iframe-game-runtime-host iframe[data-iframe-runtime-frame]{
+        display:block;
+        flex:1 1 0%;
+        width:100%;
+        height:100%;
+        min-width:0;
+        min-height:0;
+        border:0;
+      }
+      .game-runtime-input-shield{
+        position:absolute;
+        z-index:2;
+        inset:0;
+        display:block;
+        background:transparent;
+        touch-action:none;
+        cursor:default;
+      }
+      .native-game-runtime-host{ position:relative; }
+      .native-game-runtime-host > .game-runtime-input-shield{ z-index:1003; }
+      .dope-skate-runtime-host{ position:relative; background:#0f141a !important; }
+      .dope-skate-runtime-host > .skate-shell{ background:var(--skate-bg); }
+      .dope-skate-runtime-host > .game-runtime-input-shield{ z-index:1003; }
+      .game-runtime-input-shield[hidden]{ display:none !important; }
+      .window.game-runtime-closing{ pointer-events:none; }
+      .bliss-game-runtime-error-dialog{
+        position:fixed;
+        z-index:2147483646;
+        top:50%;
+        left:50%;
+        transform:translate(-50%,-50%);
+        box-sizing:border-box;
+        width:min(380px,calc(100vw - 24px));
+        max-height:calc(100vh - 24px);
+        overflow:auto;
+        color:var(--text);
+        background:var(--panel-bg);
+        border:1px solid var(--panel-border);
+        border-radius:6px;
+        box-shadow:0 12px 36px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.9);
+        font:13px/1.4 Arial,Helvetica,sans-serif;
+      }
+      .bliss-game-runtime-error-titlebar{
+        display:flex;
+        min-height:28px;
+        align-items:center;
+        justify-content:center;
+        padding:3px 10px;
+        border-bottom:1px solid rgba(0,0,0,.22);
+        border-radius:5px 5px 0 0;
+        background:linear-gradient(180deg,#f4f4f4,#bdbdbd);
+        color:#202020;
+        cursor:move;
+        touch-action:none;
+        user-select:none;
+      }
+      .bliss-game-runtime-error-content{ display:grid; gap:10px; padding:16px; }
+      .bliss-game-runtime-error-heading{ display:flex; align-items:center; gap:12px; min-width:0; }
+      .bliss-game-runtime-error-icon{ flex:0 0 auto; width:38px; height:38px; object-fit:contain; }
+      .bliss-game-runtime-error-heading p{ margin:4px 0 0; }
+      .bliss-game-runtime-error-detail-label{ font-weight:700; }
+      .bliss-game-runtime-error-details{
+        box-sizing:border-box;
+        max-height:130px;
+        overflow:auto;
+        margin:0;
+        padding:8px;
+        border:1px solid var(--panel-border);
+        border-radius:3px;
+        background:var(--panel-in);
+        color:inherit;
+        font:12px/1.35 Consolas,'Courier New',monospace;
+        white-space:pre-wrap;
+        overflow-wrap:anywhere;
+        user-select:text;
+        -webkit-user-select:text;
+        cursor:text;
+      }
+      .bliss-game-runtime-error-actions{ display:flex; justify-content:flex-end; padding:0 16px 14px; }
+      .bliss-game-floating-close{ flex:0 0 22px; width:22px; min-width:22px; height:20px; min-height:20px; margin-left:auto; padding:0; line-height:1; font-size:17px; }
+      .bliss-game-floating-dialog-content, .bliss-game-floating-dialog-content *{ user-select:text; -webkit-user-select:text; }
+      .bliss-game-credits-description{ margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+      .bliss-game-credits-links{ margin:0; overflow-wrap:anywhere; }
+      .bliss-game-credits-links a{ user-select:text; -webkit-user-select:text; }
+      .bliss-game-credits-links a:link,
+      .bliss-game-credits-links a:visited{ color:var(--link); text-decoration:underline; text-underline-offset:2px; }
+      .bliss-game-credits-links a:hover{ color:var(--link); text-decoration-thickness:2px; }
+      .bliss-game-credits-links a:focus-visible{ outline:2px solid var(--kbd-border); outline-offset:2px; border-radius:2px; }
+      body[data-theme="bliss98"] .bliss-game-runtime-error-dialog{ border-radius:2px; }
+      body[data-theme="bliss98"] .bliss-game-runtime-error-titlebar{ justify-content:flex-start; color:#fff; background:linear-gradient(90deg,#071a64,#2767b9); }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .bliss-game-runtime-error-dialog{ color:#f1f1f1; background:#292929; border-color:#111; }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .bliss-game-runtime-error-titlebar{ color:#fff; background:linear-gradient(180deg,#3c3c3c,#171717); }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .bliss-game-runtime-error-details{ background:#1b1b1b; border-color:#555; }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .bliss-game-runtime-error-dialog{ color:var(--text); background:var(--panel-bg); border-color:var(--panel-border); border-radius:10px; }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .bliss-game-runtime-error-titlebar.aqua-ui-titlebar-chrome{ color:var(--aqua-ui-titlebar-chrome-color); background:var(--aqua-ui-titlebar-chrome-background); border-bottom-color:var(--aqua-ui-titlebar-chrome-border); border-radius:9px 9px 0 0; box-shadow:var(--aqua-ui-titlebar-chrome-shadow); text-shadow:var(--aqua-ui-titlebar-chrome-text-shadow); }
+      body[data-theme="blissos"][data-blissos-style="aqua"] .bliss-game-runtime-error-details{ background:var(--panel-in); border-color:var(--panel-border); }
       .doom-open-link{ margin-left:auto; text-decoration:none; }
       .game-player-actions{ display:flex; align-items:center; gap:8px; margin-left:auto; }
       .game-player-actions .doom-open-link{ margin-left:0; }
@@ -6899,6 +7058,7 @@
       @media (hover:none) and (pointer:coarse){
         .doom-shell:fullscreen .sewer-skater-toolbar{ display:flex; }
         .doom-shell:fullscreen .game-fullscreen-toggle{ display:inline-flex; min-width:44px; min-height:40px; }
+        #win_doom .doom-shell:fullscreen .sewer-skater-toolbar > :not(.game-player-actions){ display:flex; }
       }
       body.game-mobile-fullscreen #desktop{
         display:block !important;
@@ -6996,18 +7156,72 @@
       body.game-mobile-fullscreen #win_games .sewer-skater-toolbar > :not(.game-player-actions),
       body.game-mobile-fullscreen #win_games .game-player-actions .doom-open-link{ display:none !important; }
       body.game-mobile-fullscreen #win_games .game-fullscreen-toggle{ display:inline-flex !important; min-width:44px; min-height:44px; }
+      body.doom-mobile-fullscreen #desktop{
+        display:block !important;
+        position:fixed !important;
+        inset:0 !important;
+        z-index:2147483000 !important;
+        overflow:hidden !important;
+      }
+      body.doom-mobile-fullscreen :is(#blissosMenubar, #blissosDock, #blissosMenuDrop, #blissosAppMenuDrop, #blissosAppleMenu, #taskbar){ display:none !important; }
+      body.doom-mobile-fullscreen #desktop .desktop-area{ position:absolute !important; inset:0 !important; padding:0 !important; overflow:hidden !important; }
+      body.doom-mobile-fullscreen :is(#iconGrid, #dragLayer, #rubberband){ display:none !important; }
+      body.doom-mobile-fullscreen #windows{ position:absolute !important; inset:0 !important; z-index:2147483001 !important; overflow:hidden !important; }
+      body.doom-mobile-fullscreen #windows > .window:not(#win_doom){ display:none !important; }
+      body.doom-mobile-fullscreen #win_doom{
+        display:block !important;
+        visibility:visible !important;
+        position:fixed !important;
+        inset:0 !important;
+        z-index:2147483002 !important;
+        width:100vw !important;
+        height:100vh !important;
+        height:100dvh !important;
+        min-width:0 !important;
+        min-height:0 !important;
+        max-width:none !important;
+        max-height:none !important;
+        margin:0 !important;
+        transform:none !important;
+        animation:none !important;
+      }
+      body.doom-mobile-fullscreen #win_doom .frame{ width:100% !important; height:100% !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; }
+      body.doom-mobile-fullscreen #win_doom :is(.titlebar, .menubar, .statusbar){ display:none !important; }
+      body.doom-mobile-fullscreen #win_doom .content{
+        display:flex !important;
+        flex:1 !important;
+        width:100% !important;
+        height:100% !important;
+        min-height:0 !important;
+        max-height:none !important;
+        padding:0 !important;
+        overflow:hidden !important;
+        border:0 !important;
+        border-radius:0 !important;
+        box-shadow:none !important;
+        background:#000 !important;
+      }
+      body.doom-mobile-fullscreen #win_doom .doom-shell{ width:100% !important; height:100% !important; min-height:0 !important; gap:0 !important; background:#000 !important; }
+      body.doom-mobile-fullscreen #win_doom .doom-player-frame{ flex:1 1 auto !important; width:100% !important; height:100% !important; min-height:0 !important; border:0 !important; border-radius:0 !important; }
+      body.doom-mobile-fullscreen #win_doom .game-runtime-toolbar{
+        position:fixed !important;
+        z-index:2147483003 !important;
+        top:calc(env(safe-area-inset-top) + 8px) !important;
+        left:8px !important;
+        right:8px !important;
+        margin:0 !important;
+        padding:4px !important;
+        border-radius:8px !important;
+        background:rgba(0,0,0,.55) !important;
+      }
+      body.doom-mobile-fullscreen #win_doom .game-runtime-toolbar > :not(.game-player-actions){ display:flex !important; }
+      body.doom-mobile-fullscreen #win_doom .game-player-actions{ display:flex !important; margin-left:0 !important; }
+      body.doom-mobile-fullscreen #win_doom .game-fullscreen-toggle{ display:inline-flex !important; min-width:44px; min-height:44px; }
       .doom-touch-controls[aria-pressed="true"]{ box-shadow:inset 0 0 0 2px rgba(255,255,255,0.45); }
       .doom-player-frame{ display:block; flex:1; width:100%; min-height:360px; border:0; border-radius:4px; background:#000; }
       .vice-city-player-frame{ min-height:0; height:100%; }
       .nz-portable-shell .doom-player-frame{ min-height:0; }
       .doom-game-icon{ display:flex; align-items:center; justify-content:center; width:64px; height:64px; box-sizing:border-box; border:3px solid #f2c26b; background:linear-gradient(145deg,#601b12,#170909); color:#f2c26b; font:bold 48px/1 Georgia,serif; text-shadow:2px 2px #210806; }
-      .sewer-skater-shell{
-        display:flex;
-        flex:1;
-        min-height:0;
-        flex-direction:column;
-        gap:8px;
-      }
       .sewer-skater-toolbar{
         display:flex;
         align-items:center;
@@ -7037,6 +7251,7 @@
         margin:0;
         accent-color:var(--button-face);
         cursor:pointer;
+        touch-action:pan-x;
       }
       .game-audio-value{ min-width:30px; text-align:right; }
       .doom-open-link{ margin-left:0; }
@@ -7050,41 +7265,30 @@
         stroke-linejoin:round;
       }
       .flash-audio-button svg path:not(:first-child){ fill:none; }
-      .sewer-skater-stage{
-        display:flex;
-        flex:1;
-        min-height:360px;
-        align-items:center;
-        justify-content:center;
-        overflow:hidden;
-        background:#101010;
-        color:#fff;
-      }
-      .sewer-skater-player{ width:100%; height:100%; min-height:360px; }
-      :is(#win_games, #win_dope-skate) .statusbar{
+      #win_games .statusbar{
         background:
           linear-gradient(180deg, rgba(138,90,45,0.2), rgba(39,20,10,0.38)),
-          url("./assets/al%20images/wood.jpg") center / cover;
+          url("./assets/shared/textures/wood.jpg") center / cover;
         color:#f7efe4;
         border-top:1px solid rgba(255,255,255,0.12);
       }
-      :is(#win_games, #win_dope-skate) .menu-drop{
+      #win_games .menu-drop{
         background:
           linear-gradient(180deg, rgba(12,76,43,0.22), rgba(0,35,20,0.34)),
-          url("./assets/al%20images/feltro.jpg") center / cover;
+          url("./assets/shared/textures/feltro.jpg") center / cover;
         border:2px solid rgba(212,168,92,0.7);
         box-shadow: 0 10px 18px rgba(0,0,0,0.35);
         color:#f7efe4;
       }
-      :is(#win_games, #win_dope-skate) .menu-item{
+      #win_games .menu-item{
         color:#f7efe4;
       }
-      :is(#win_games, #win_dope-skate) .menu-item:hover,
-      :is(#win_games, #win_dope-skate) .menu-item:focus{
+      #win_games .menu-item:hover,
+      #win_games .menu-item:focus{
         background:linear-gradient(180deg, #f3d59b, #c28a3b);
         color:#2b1a0a;
       }
-      :is(#win_games, #win_dope-skate) .menu-sep{
+      #win_games .menu-sep{
         background:rgba(255,255,255,0.12);
       }
 
@@ -7130,6 +7334,13 @@
       body.dragging, body.dragging *{
         user-select:none !important;
         -webkit-user-select:none !important;
+      }
+
+      /* Shared floating-dialog content remains selectable while the titlebar is the only drag surface. */
+      body.dragging .bliss-game-floating-dialog-content,
+      body.dragging .bliss-game-floating-dialog-content *{
+        user-select:text !important;
+        -webkit-user-select:text !important;
       }
 
       /* Keep normal selection inside content and inputs */
@@ -7469,6 +7680,17 @@
       :is(#win_games, #win_dope-skate):not(.mobile-game) .content[data-games-view="snake"] .snake-layout{
         justify-content:center;
       }
+      #win_snake:not(.mobile-game) .content{
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+      }
+      #win_snake:not(.mobile-game) .snake-layout{
+        width:100%;
+        height:100%;
+        justify-content:center;
+        align-items:center;
+      }
       .snake-board-stats{
         display:grid;
         grid-template-columns:repeat(4, minmax(0, 1fr));
@@ -7762,30 +7984,30 @@
         text-align:center;
         background:linear-gradient(180deg, #fbf3d6 0%, #deca92 100%);
       }
-      #win_games .mine-overlay-box > strong,
-      #win_games .mine-overlay-box > .tiny{
+      :is(#win_games, #win_minesweeper) .mine-overlay-box > strong,
+      :is(#win_games, #win_minesweeper) .mine-overlay-box > .tiny{
         color:#3c2d12;
         opacity:1;
       }
       .mine-overlay-box .btn{
         justify-content:center;
       }
-      :is(#win_games, #win_dope-skate) .mine-topbar .btn,
-      :is(#win_games, #win_dope-skate) .mine-controls .btn{
+      :is(#win_games, #win_dope-skate, #win_minesweeper) .mine-topbar .btn,
+      :is(#win_games, #win_dope-skate, #win_minesweeper) .mine-controls .btn{
         background:linear-gradient(180deg, #8b6337 0%, #6f4b27 100%);
         color:#f4f0e6;
         border:1px solid rgba(0,0,0,0.35);
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.2);
       }
-      :is(#win_games, #win_dope-skate) :is(.mine-controls, .mine-stats, .mine-board-shell){
+      :is(#win_games, #win_dope-skate, #win_minesweeper) :is(.mine-controls, .mine-stats, .mine-board-shell){
         background-clip:padding-box;
       }
-      :is(#win_games, #win_dope-skate) .mine-select{
+      :is(#win_games, #win_dope-skate, #win_minesweeper) .mine-select{
         background:#fff8df;
         color:#3c2d12;
         border:1px solid rgba(93,74,32,0.45);
       }
-      :is(#win_games, #win_dope-skate) .mine-overlay-box .btn{
+      :is(#win_games, #win_dope-skate, #win_minesweeper) .mine-overlay-box .btn{
         background:linear-gradient(180deg, #8b6337 0%, #6f4b27 100%);
         color:#f4f0e6;
         border:1px solid rgba(0,0,0,0.35);
@@ -7809,33 +8031,11 @@
         --skate-border:#2a3544;
         --skate-shadow:0 12px 28px rgba(0,0,0,0.25);
       }
-      .skate-topbar{
-        display:flex;
-        align-items:center;
-        gap:12px;
-        justify-content:space-between;
-        padding:6px 10px;
-        background:linear-gradient(90deg, #101722, #141f2c);
-        border:1px solid var(--skate-border);
-        border-radius:10px;
-      }
       .skate-title{
         margin:0;
         font-size:16px;
         font-weight:700;
         letter-spacing:0.4px;
-      }
-      .skate-topbar-actions{
-        display:flex;
-        gap:8px;
-      }
-      .skate-body{
-        display:flex;
-        gap:10px;
-        flex-wrap:nowrap;
-        align-items:stretch;
-        flex:1 1 auto;
-        min-height:0;
       }
       .skate-screen{
         position:relative;
@@ -7864,7 +8064,7 @@
         pointer-events:auto;
         touch-action:none;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .ps1-dock{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .ps1-dock{
         display:block;
       }
       .ps1-dock-body{
@@ -8187,7 +8387,7 @@
         top:50%;
         transform:translate(-50%, -50%);
       }
-      :is(#win_games, #win_dope-skate).mobile-game .content{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .content{
         padding:0;
         height:100%;
         overflow:hidden;
@@ -8198,7 +8398,7 @@
         padding-bottom:260px;
         position:relative;
       }
-      :is(#win_games, #win_dope-skate).mobile-game{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game{
         position:fixed;
         inset:0;
         width:100dvw;
@@ -8206,12 +8406,12 @@
         min-height:100svh;
         z-index:2001 !important;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .frame{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .frame{
         height:100%;
         display:flex;
         flex-direction:column;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .titlebar{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .titlebar{
         position:absolute;
         top:0;
         left:0;
@@ -8225,16 +8425,16 @@
         overflow:visible;
         z-index:12;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .title-left{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .title-left{
         display:none !important;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .menubar{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .menubar{
         display:none !important;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .menu-drop{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .menu-drop{
         display:none !important;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .title-controls{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .title-controls{
         position:absolute;
         top:calc(env(safe-area-inset-top) + 6px);
         right:8px;
@@ -8244,7 +8444,7 @@
         gap:4px;
         z-index:13;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .title-controls .wctl{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .title-controls .wctl{
         position:static;
       }
       :is(#win_games, #win_dope-skate).mobile-game .skate-shell{
@@ -8252,19 +8452,15 @@
         --skate-ui-scale: 0.85;
         padding-top:env(safe-area-inset-top);
       }
-      :is(#win_games, #win_dope-skate).mobile-game .skate-topbar{
+      :is(#win_games, #win_dope-skate).mobile-game .game-runtime-toolbar{
         transform:scale(var(--skate-ui-scale));
         transform-origin:top left;
         width:calc(100% / var(--skate-ui-scale));
         position:relative;
         justify-content:flex-start;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .skate-topbar-actions{
+      :is(#win_games, #win_dope-skate).mobile-game .game-player-actions{
         display:none !important;
-      }
-      :is(#win_games, #win_dope-skate).mobile-game .skate-topbar .skate-btn[data-games-action="back"]{
-        position:relative;
-        z-index:1;
       }
       :is(#win_games, #win_dope-skate).mobile-game .skate-title{
         position:absolute;
@@ -8326,11 +8522,6 @@
       :is(#win_games, #win_dope-skate).mobile-game .skate-shop-preview{
         min-width:0;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .skate-body{
-        flex-direction:column;
-        flex:1;
-        min-height:0;
-      }
       :is(#win_games, #win_dope-skate).mobile-game .skate-screen{
         flex:0 0 auto;
         padding:4px;
@@ -8353,35 +8544,35 @@
       :is(#win_games, #win_dope-skate).mobile-game .skate-controls{
         display:none;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-layout{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-layout{
         flex-direction:column;
         align-items:stretch;
         justify-content:flex-start;
         width:100%;
         height:100%;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-main{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-main{
         width:min(92vw, max(260px, calc(100dvh - 360px)), 420px);
         max-width:100%;
         align-self:center;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-topbar{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-topbar{
         margin-bottom:0;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-header{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-header{
         grid-template-columns:1fr auto 1fr;
         justify-items:stretch;
         row-gap:0;
         width:100%;
         margin-top:6px;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-header .snake-topbar{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-header .snake-topbar{
         justify-self:start;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-header .snake-title{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-header .snake-title{
         justify-self:center;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-board-stats{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-board-stats{
         display:flex;
         flex-wrap:wrap;
         gap:8px;
@@ -8391,27 +8582,27 @@
         box-sizing:border-box;
         align-self:center;
       }
-      :is(#win_games, #win_dope-skate) .snake-action-row .btn,
-      :is(#win_games, #win_dope-skate) .snake-topbar .btn{
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-action-row .btn,
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-topbar .btn{
         background:linear-gradient(180deg, #8b6337 0%, #6f4b27 100%);
         color:#f4f0e6;
         border:1px solid rgba(0,0,0,0.35);
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.2);
       }
-      :is(#win_games, #win_dope-skate) .snake-board-stats,
-      :is(#win_games, #win_dope-skate) .snake-board-stats.bevel-in{
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-board-stats,
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-board-stats.bevel-in{
         background:linear-gradient(180deg, #8b6337 0%, #6f4b27 100%);
         color:#f4f0e6;
         border:1px solid rgba(0,0,0,0.35);
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.2);
       }
-      :is(#win_games, #win_dope-skate) .snake-board,
-      :is(#win_games, #win_dope-skate) .snake-board.bevel-in{
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-board,
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-board.bevel-in{
         border:2px solid rgba(74,48,20,0.6);
         background:linear-gradient(180deg, #8f6433 0%, #6e4a25 100%);
         box-shadow:inset 0 2px 6px rgba(0,0,0,0.2);
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-board{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-board{
         width:100%;
         height:auto;
         min-width:0;
@@ -8423,51 +8614,104 @@
         aspect-ratio:1/1;
         box-sizing:border-box;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-board canvas{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-board canvas{
         width:100%;
         height:100%;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .snake-action-row{
+      :is(#win_games, #win_dope-skate, #win_snake).mobile-game .snake-action-row{
         display:none;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-shell{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-shell{
         gap:6px;
         padding-bottom:4px;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-topbar{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-topbar{
         flex-wrap:wrap;
         justify-content:center;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-title-wrap{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-title-wrap{
         width:100%;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-controls,
-      :is(#win_games, #win_dope-skate).mobile-game .mine-stats{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-controls,
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-stats{
         justify-content:center;
         padding:7px 8px;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-control{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-control{
         width:100%;
         justify-content:center;
         flex-wrap:wrap;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-select{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-select{
         width:100%;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-board-shell{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-board-shell{
         padding:8px 6px;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-board-wrap{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-board-wrap{
         justify-content:flex-start;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-status-row{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-status-row{
         flex-direction:column;
         align-items:center;
         text-align:center;
       }
-      :is(#win_games, #win_dope-skate).mobile-game .mine-help{
+      :is(#win_games, #win_dope-skate, #win_minesweeper).mobile-game .mine-help{
         max-width:none;
         text-align:center;
+      }
+      #win_minesweeper.mobile-game{
+        position:fixed;
+        inset:0;
+        width:100dvw;
+        height:100dvh;
+        min-height:100svh;
+        min-width:0;
+        z-index:2001 !important;
+      }
+      #win_minesweeper.mobile-game .frame{
+        display:flex;
+        flex-direction:column;
+        width:100%;
+        height:100%;
+      }
+      #win_minesweeper.mobile-game .titlebar{
+        position:absolute;
+        top:0;
+        left:0;
+        right:0;
+        height:0;
+        min-height:0;
+        padding:0;
+        border:0;
+        background:transparent;
+        box-shadow:none;
+        overflow:visible;
+        z-index:12;
+      }
+      #win_minesweeper.mobile-game .title-left,
+      #win_minesweeper.mobile-game .menubar,
+      #win_minesweeper.mobile-game .menu-drop,
+      #win_minesweeper.mobile-game .statusbar{ display:none !important; }
+      #win_minesweeper.mobile-game .title-controls{
+        position:absolute;
+        top:calc(env(safe-area-inset-top) + 6px);
+        right:8px;
+        left:auto;
+        height:auto;
+        display:flex;
+        gap:4px;
+        z-index:13;
+      }
+      #win_minesweeper.mobile-game .title-controls .wctl{ position:static; }
+      #win_minesweeper.mobile-game .content{
+        display:flex;
+        flex:1 1 auto;
+        width:100%;
+        height:100%;
+        min-height:0;
+        padding:0;
+        overflow:hidden;
       }
       .skate-hud{
         position:absolute;
@@ -9049,13 +9293,13 @@
         overflow:auto;
       }
       :is(#win_games, #win_dope-skate) .skate-over-box,
-      :is(#win_games, #win_dope-skate) .snake-overlay-box{
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-overlay-box{
         background:rgba(12,32,18,0.92);
         border:1px solid rgba(199,144,60,0.9);
         box-shadow:0 12px 24px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.08);
         color:#f4f0e6;
       }
-      :is(#win_games, #win_dope-skate) .snake-overlay-box .btn{
+      :is(#win_games, #win_dope-skate, #win_snake) .snake-overlay-box .btn{
         background:linear-gradient(180deg, #8b6337 0%, #6f4b27 100%);
         color:#f4f0e6;
         border:1px solid rgba(0,0,0,0.35);
@@ -11929,7 +12173,7 @@
         min-height:100%;
         height:100%;
         width:100%;
-        background:url('./assets/gifs/skate1.gif') center center / cover no-repeat;
+        background:url('./assets/shared/animations/skate1.gif') center center / cover no-repeat;
         overflow:hidden;
       }
       .artists-dim{
@@ -12038,7 +12282,7 @@
         min-height:0;
         padding:4.8% 8.1% 5.2% 7.2%;
         overflow:hidden;
-        background:url('./assets/al%20images/book.png') center / 100% 100% no-repeat;
+        background:url('./assets/apps/contacts/textures/book.png') center / 100% 100% no-repeat;
         color:#242424;
         font:12px/1.3 'Lucida Grande', 'Segoe UI', sans-serif;
       }
@@ -12221,6 +12465,7 @@
         text-align:left;
         box-shadow:none;
       }
+      #win_contact .contact-book-row[hidden]{display:none!important;}
       #win_contact .contact-book-row:hover{background:rgba(190,213,244,.42);}
       #win_contact .contact-book-row.is-selected{
         background:linear-gradient(180deg,rgba(139,187,239,.83),rgba(74,145,220,.9));
@@ -13556,31 +13801,31 @@
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls:focus-within .wctl[data-action="close"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:hover .wctl[data-action="close"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:focus-within .wctl[data-action="close"]{
-        background:#FD4E4E url("./assets/al%20images/buttons-hover.png") 2px 2px no-repeat;
+        background:#FD4E4E url("./assets/shared/ui/buttons-hover.png") 2px 2px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls:hover .wctl[data-action="min"],
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls:focus-within .wctl[data-action="min"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:hover .wctl[data-action="min"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:focus-within .wctl[data-action="min"]{
-        background:#F3BB55 url("./assets/al%20images/buttons-hover.png") -8px 2px no-repeat;
+        background:#F3BB55 url("./assets/shared/ui/buttons-hover.png") -8px 2px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls:hover .wctl[data-action="max"],
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls:focus-within .wctl[data-action="max"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:hover .wctl[data-action="max"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls:focus-within .wctl[data-action="max"]{
-        background:#96D16F url("./assets/al%20images/buttons-hover.png") -18.5px 2px no-repeat;
+        background:#96D16F url("./assets/shared/ui/buttons-hover.png") -18.5px 2px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls .wctl:active[data-action="close"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl:active[data-action="close"]{
-        background:#c72f2b url("./assets/al%20images/buttons-hover.png") 2px 2px no-repeat;
+        background:#c72f2b url("./assets/shared/ui/buttons-hover.png") 2px 2px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls .wctl:active[data-action="min"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl:active[data-action="min"]{
-        background:#c7862c url("./assets/al%20images/buttons-hover.png") -8px 2px no-repeat;
+        background:#c7862c url("./assets/shared/ui/buttons-hover.png") -8px 2px no-repeat;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .window .title-controls .wctl:active[data-action="max"],
       body[data-theme="blissos"][data-blissos-style="aqua"] #win_mediaplayer .mp-app-titlebar .title-controls .wctl:active[data-action="max"]{
-        background:#4a8e33 url("./assets/al%20images/buttons-hover.png") -18.5px 2px no-repeat;
+        background:#4a8e33 url("./assets/shared/ui/buttons-hover.png") -18.5px 2px no-repeat;
       }
       /* CodePen-inspired glossy Aqua controls; this block only affects light Aqua. */
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .btn:not(.wctl):not(.theme-thumb):not(.wallpaper-card):not(.accent98-swatch),
@@ -14027,7 +14272,7 @@
       }
 
       /* Aqua sliders: white glass track with blue glass thumb in the light theme. */
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume){
         -webkit-appearance:none !important;
         appearance:none !important;
         box-sizing:border-box;
@@ -14049,7 +14294,7 @@
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_mediaplayer input[type="range"]#mpSeek{
         --aqua-slider-thumb-offset:-6px;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]::-webkit-slider-runnable-track{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume)::-webkit-slider-runnable-track{
         box-sizing:border-box;
         height:100%;
         border:1px solid #9bb5d0 !important;
@@ -14057,8 +14302,8 @@
         background:linear-gradient(180deg, #ffffff 0%, #f5faff 48%, #e1ebf6 100%) !important;
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(122,153,188,0.3) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]::-moz-range-track,
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]::-moz-range-progress{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume)::-moz-range-track,
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume)::-moz-range-progress{
         box-sizing:border-box;
         height:100%;
         border:1px solid #9bb5d0 !important;
@@ -14066,7 +14311,7 @@
         background:linear-gradient(180deg, #ffffff 0%, #f5faff 48%, #e1ebf6 100%) !important;
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(122,153,188,0.3) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]::-webkit-slider-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume)::-webkit-slider-thumb{
         -webkit-appearance:none !important;
         appearance:none !important;
         margin-top:var(--aqua-slider-thumb-offset, -4px) !important;
@@ -14083,7 +14328,7 @@
         cursor:pointer;
         transition:filter 150ms ease, box-shadow 150ms ease, background 150ms ease;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]::-moz-range-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume)::-moz-range-thumb{
         appearance:none !important;
         border:1px solid #438bc5 !important;
         border-radius:999px !important;
@@ -14098,7 +14343,7 @@
         cursor:pointer;
         transition:filter 150ms ease, box-shadow 150ms ease, background 150ms ease;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:hover::-webkit-slider-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume):hover::-webkit-slider-thumb{
         filter:brightness(1.06) saturate(1.04);
         box-shadow:
           inset 0 1px 0 rgba(255,255,255,1),
@@ -14106,7 +14351,7 @@
           0 1px 2px rgba(30,75,119,0.3),
           0 0 7px rgba(73,166,231,0.55) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:hover::-moz-range-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume):hover::-moz-range-thumb{
         filter:brightness(1.06) saturate(1.04);
         box-shadow:
           inset 0 1px 0 rgba(255,255,255,1),
@@ -14114,7 +14359,7 @@
           0 1px 2px rgba(30,75,119,0.3),
           0 0 7px rgba(73,166,231,0.55) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:active::-webkit-slider-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume):active::-webkit-slider-thumb{
         background:
           radial-gradient(ellipse at 50% 15%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.54) 24%, rgba(255,255,255,0) 58%),
           linear-gradient(180deg, #c9edff 0%, #82c9f5 42%, #3694da 100%) !important;
@@ -14123,7 +14368,7 @@
           inset 0 -1px 0 rgba(255,255,255,0.76),
           0 0 5px rgba(73,166,231,0.42) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:active::-moz-range-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume):active::-moz-range-thumb{
         background:
           radial-gradient(ellipse at 50% 15%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.54) 24%, rgba(255,255,255,0) 58%),
           linear-gradient(180deg, #c9edff 0%, #82c9f5 42%, #3694da 100%) !important;
@@ -14132,7 +14377,7 @@
           inset 0 -1px 0 rgba(255,255,255,0.76),
           0 0 5px rgba(73,166,231,0.42) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:focus-visible{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) input[type="range"]:not(.aqua-ui-volume):focus-visible{
         outline:2px solid rgba(63,153,222,0.44);
         outline-offset:3px;
       }
@@ -14176,37 +14421,28 @@
       }
 
       /* Keep every light Aqua window surface and footer visually continuous. */
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate):not(#win_contact) .content,
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate):not(#win_contact) .statusbar,
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_contact) .content,
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_contact) .statusbar,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-aqua-home,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua .settings-panels,
       body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_settings .settings-shell-aqua .settings-panel{
         background:#ededed !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games):not(#win_dope-skate) .statusbar{
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) .window:not(#win_games) .statusbar{
         border-top:0 !important;
       }
       /* Keep the Games windows on their original wood and green felt palette. */
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) :is(#win_games, #win_dope-skate){
+      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_games{
         --blissos-content:#f5f6f8;
         --content-bg:#f5f6f8;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"]:not([data-blissos-mode="dark"]) #win_dope-skate .titlebar{
-        background:
-          linear-gradient(180deg, rgba(150,98,50,0.2), rgba(39,20,10,0.34)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
-        border-bottom-color:rgba(255,255,255,0.12) !important;
-        color:#f7efe4 !important;
-        text-shadow:0 1px 0 rgba(0,0,0,0.4) !important;
-      }
-
       /* Keep game controls in the wood palette instead of the site-wide Aqua button skin. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl){
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .btn:not(.wctl){
         border:1px solid rgba(55,31,15,0.82) !important;
         background:
           linear-gradient(180deg, rgba(255,239,198,0.2), rgba(39,20,10,0.34)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
+          url("./assets/shared/textures/wood.jpg") center / cover !important;
         box-shadow:
           inset 0 1px 0 rgba(255,244,214,0.34),
           inset 0 -1px 2px rgba(26,13,6,0.42),
@@ -14215,32 +14451,32 @@
         text-shadow:0 1px 2px rgba(0,0,0,0.92), 0 0 4px rgba(0,0,0,0.58) !important;
         transition:filter 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl):hover:not(:disabled){
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .btn:not(.wctl):hover:not(:disabled){
         background:
           linear-gradient(180deg, rgba(255,246,219,0.34), rgba(48,25,11,0.24)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
+          url("./assets/shared/textures/wood.jpg") center / cover !important;
         box-shadow:
           inset 0 1px 0 rgba(255,249,226,0.46),
           inset 0 -1px 2px rgba(26,13,6,0.34),
           0 3px 5px rgba(20,12,6,0.4) !important;
         filter:brightness(1.06) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl):active,
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn[aria-pressed="true"]{
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .btn:not(.wctl):active,
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .btn[aria-pressed="true"]{
         background:
           linear-gradient(180deg, rgba(24,12,5,0.34), rgba(55,28,11,0.12)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
+          url("./assets/shared/textures/wood.jpg") center / cover !important;
         box-shadow:
           inset 0 2px 4px rgba(24,12,5,0.56),
           inset 0 1px 0 rgba(255,235,194,0.24) !important;
         filter:brightness(0.94) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .btn:not(.wctl)::before{
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .btn:not(.wctl)::before{
         background:linear-gradient(180deg, rgba(255,244,213,0.46), rgba(255,224,163,0.14), rgba(255,255,255,0)) !important;
       }
 
-      /* Give the Games volume slider a visible thumb aligned to its real range value. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]{
+      /* Give app-owned game volume sliders a visible, aligned Aqua thumb. */
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]{
         --aqua-slider-thumb-offset:-4px;
         -webkit-appearance:none !important;
         appearance:none !important;
@@ -14254,27 +14490,27 @@
         background:transparent !important;
         accent-color:#d2a056;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]::-webkit-slider-runnable-track{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]::-webkit-slider-runnable-track{
         box-sizing:border-box;
         height:8px !important;
         border:1px solid #4b2d17 !important;
         border-radius:999px !important;
         background:
           linear-gradient(180deg, rgba(255,242,205,0.2), rgba(24,12,5,0.42)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
+          url("./assets/shared/textures/wood.jpg") center / cover !important;
         box-shadow:inset 0 1px 2px rgba(24,12,5,0.72), 0 1px 0 rgba(255,239,203,0.34) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]::-moz-range-track{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]::-moz-range-track{
         box-sizing:border-box;
         height:8px !important;
         border:1px solid #4b2d17 !important;
         border-radius:999px !important;
         background:
           linear-gradient(180deg, rgba(255,242,205,0.2), rgba(24,12,5,0.42)),
-          url("./assets/al%20images/wood.jpg") center / cover !important;
+          url("./assets/shared/textures/wood.jpg") center / cover !important;
         box-shadow:inset 0 1px 2px rgba(24,12,5,0.72), 0 1px 0 rgba(255,239,203,0.34) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]::-moz-range-progress{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]::-moz-range-progress{
         box-sizing:border-box;
         height:8px !important;
         border:1px solid #4b2d17 !important;
@@ -14282,7 +14518,7 @@
         background:linear-gradient(180deg, #f3d38d, #c08b42 56%, #855526) !important;
         box-shadow:inset 0 1px 0 rgba(255,243,211,0.52) !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]::-webkit-slider-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]::-webkit-slider-thumb{
         -webkit-appearance:none !important;
         appearance:none !important;
         width:14px !important;
@@ -14294,7 +14530,7 @@
         box-shadow:inset 0 1px 0 rgba(255,250,230,0.92), inset 0 -1px 1px rgba(72,40,15,0.48), 0 1px 2px rgba(18,10,4,0.55) !important;
         cursor:pointer;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]::-moz-range-thumb{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]::-moz-range-thumb{
         width:14px !important;
         height:16px !important;
         border:1px solid #573315 !important;
@@ -14303,24 +14539,24 @@
         box-shadow:inset 0 1px 0 rgba(255,250,230,0.92), inset 0 -1px 1px rgba(72,40,15,0.48), 0 1px 2px rgba(18,10,4,0.55) !important;
         cursor:pointer;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-slider-wrap input[type="range"]:focus-visible{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-slider-wrap input[type="range"]:focus-visible{
         outline:2px solid rgba(255,226,165,0.92);
         outline-offset:3px;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .game-audio-value{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .window:not(.aqua-game-window-v2) .game-audio-controls .game-audio-value{
         color:#fff7e8;
         text-shadow:0 1px 2px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.72);
       }
 
       /* Keep embedded game titles readable over the saturated felt texture. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) :is(.sewer-skater-toolbar h2, .snake-title, .mine-title, .skate-title){
+      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate, #win_minesweeper, #win_snake) :is(.sewer-skater-toolbar h2, .snake-title, .mine-title, .skate-title){
         color:#ffffff !important;
         font-weight:700;
         text-shadow:0 2px 3px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,0.9), 1px 1px 0 #251409 !important;
       }
 
       /* Keep the Games controls aligned with the shared Aqua traffic-light component. */
-      body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_games, #win_dope-skate) .title-controls{
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_games .title-controls{
         top:6.5px !important;
         height:14px !important;
         align-items:center;
@@ -14410,7 +14646,7 @@
       body:not([data-theme="blissos"][data-blissos-style="aqua"]) #aquaLaunchpad{display:none!important;}
       /* Bliss Aqua Launchpad — Lion-style visual system */
       body[data-theme="blissos"][data-blissos-style="aqua"] #aquaLaunchpad{
-        --aqua-launchpad-texture:url("./assets/aqua/linen.webp");
+        --aqua-launchpad-texture:url("./assets/themes/aqua/textures/linen.webp");
         --aqua-launchpad-folder-surface:rgba(36,41,49,.88);
         position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden;isolation:isolate;
         color:#fff;font-family:"Lucida Grande","Lucida Sans Unicode","Geneva","Tahoma",system-ui,sans-serif;
@@ -14583,12 +14819,12 @@
       #win_ical .ical-app::before{
         content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
         border:var(--ical-frame-top) solid transparent;
-        border-image-source:url("./assets/al%20images/iCal.png");
+        border-image-source:url("./assets/apps/ical/textures/ical.png");
         border-image-slice:225 48 66 48 fill;
         border-image-width:var(--ical-frame-top) var(--ical-frame-side) var(--ical-frame-bottom) var(--ical-frame-side);
         border-image-repeat:round stretch;
-        -webkit-mask:url("./assets/al%20images/iCal.png") center / 100% 100% no-repeat;
-        mask:url("./assets/al%20images/iCal.png") center / 100% 100% no-repeat;
+        -webkit-mask:url("./assets/apps/ical/textures/ical.png") center / 100% 100% no-repeat;
+        mask:url("./assets/apps/ical/textures/ical.png") center / 100% 100% no-repeat;
       }
       #win_ical .ical-header{position:relative;z-index:2;flex:0 0 106px;min-height:88px;color:#35220f;text-shadow:0 1px rgba(255,239,205,.42);}
       #win_ical .ical-topline{height:42px;position:relative;display:flex;align-items:center;justify-content:center;}
@@ -14812,7 +15048,7 @@
       @media(max-width:520px){
         #win_contact .contact-book{
           display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);column-gap:5%;
-          padding:14% 7% 6%;background:url('./assets/al%20images/book.png') center / 100% 100% no-repeat;
+          padding:14% 7% 6%;background:url('./assets/apps/contacts/textures/book.png') center / 100% 100% no-repeat;
           font-size:8px;
         }
         #win_contact .contact-book-window-drag-handle{height:34px;min-height:34px;background:transparent;border:0;}
@@ -14993,7 +15229,7 @@
         min-width:0;
         border-top-left-radius:inherit;
         border-top-right-radius:inherit;
-        background-image:url("./assets/al%20images/wood.jpg");
+        background-image:url("./assets/shared/textures/wood.jpg");
         background-position:center top;
         background-size:cover;
         background-repeat:no-repeat;
@@ -15185,7 +15421,7 @@
         background:
           radial-gradient(ellipse at 50% 48%,rgba(0,0,0,.02) 0%,rgba(0,0,0,.2) 100%),
           linear-gradient(180deg,rgba(12,76,43,.1),rgba(0,35,20,.2)),
-          url("./assets/al%20images/feltro.jpg") center / cover!important;
+          url("./assets/shared/textures/feltro.jpg") center / cover!important;
       }
       #win_games .content[data-games-view="list"] .games-page-content{
         box-sizing:border-box;
@@ -15742,6 +15978,8 @@
         #win_games .games-home-action { height: 37px; min-height: 37px; flex-basis: 37px; }
       }
 </style>
+    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261210-b5-6-shared-refinements-r1" />
+    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-game-window.css?v=20261211-b5-7-alignment-link-contrast-r1" />
     <script>
       (function(){
         if(new URLSearchParams(window.location.search).get('mobilePreview') !== 'iphone17') return;
@@ -15801,11 +16039,11 @@
     <div id="app">
       <div id="bootScreen" class="boot-running" role="status" aria-live="polite" aria-label="Booting system">
         <div class="boot-panel">
-          <img class="boot-logo" src="./assets/Bliss98.png" alt="BLISS boot logo" />
+          <img class="boot-logo" src="./assets/branding/logos/bliss98.png" alt="BLISS boot logo" />
           <div class="boot-progress" aria-hidden="true">
             <div class="boot-progress-fill"></div>
           </div>
-          <img class="boot-spinner" src="./assets/al%20images/spinnerSmall.gif" alt="" aria-hidden="true" />
+          <img class="boot-spinner" src="./assets/shared/ui/spinnersmall.gif" alt="" aria-hidden="true" />
         </div>
       </div>
 
@@ -15815,7 +16053,7 @@
           <div class="login-panel bevel">
             <div class="login-title">
               <div class="login-left">
-                <img class="logo pixel" src="./assets/icons/bliss.png" width="34" height="34" alt="" style="display:block;" />
+                <img class="logo pixel" src="./assets/shared/icons/bliss.png" width="34" height="34" alt="" style="display:block;" />
                 <div>
                   <h1>BLISS 98</h1>
                   <p class="login-sub" data-i18n="login.sub">Enter your name to login</p>
@@ -15867,7 +16105,7 @@
         <div id="blissosMenubar" class="blissos-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar">
           <div class="blissos-menu-left">
             <button class="blissos-menu-brand" type="button" data-blissos-menu="apple" aria-label="BlissOS">
-              <img src="./assets/BlissOS/bliss.png" alt="" aria-hidden="true" />
+              <img src="./assets/shared/icons/bliss.png" alt="" aria-hidden="true" />
             </button>
             <button class="blissos-menu-item" type="button" data-blissos-menu="file">File</button>
             <button class="blissos-menu-item" type="button" data-blissos-menu="edit">Edit</button>
@@ -15899,7 +16137,7 @@
         <div class="taskbar bevel" id="taskbar">
           <div class="task-left">
             <div id="startBtn" class="btn bevel" title="Menu" data-i18n-title="start.menu">
-              <img class="pixel" src="./assets/icons/bliss.png" width="16" height="16" alt="" style="display:block;" />
+              <img class="pixel" src="./assets/shared/icons/bliss.png" width="16" height="16" alt="" style="display:block;" />
               <strong>Bliss</strong>
             </div>
             <span class="task-separator" aria-hidden="true"></span>
@@ -16019,6 +16257,6 @@
         });
       })();
     </script>
-    <script defer src="./assets/js/bliss98.bundle.js?v=20261208-games-home-phase-4-7"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261211-b5-7-alignment-link-contrast-r2"></script>
   </body>
 </html>

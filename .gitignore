@@ -1,0 +1,9 @@
+# Finder metadata
+**/.DS_Store
+
+# Local Playwright CLI capture and console artifacts
+/.playwright-cli/
+
+# Generated Python bytecode from local helper scripts
+**/__pycache__/
+*.py[cod]

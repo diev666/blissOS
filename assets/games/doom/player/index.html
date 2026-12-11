@@ -19,6 +19,7 @@
     image-rendering: pixelated; outline: none;
     background: #000;
   }
+  canvas[data-pointer-locked="false"] { cursor: default !important; }
   #mouseTip {
     position: absolute; z-index: 12; right: 14px; bottom: 14px;
     max-width: min(360px, calc(100% - 28px)); padding: 9px 13px;
@@ -72,7 +73,7 @@
 <body>
 <div id="wrap">
   <div id="screen">
-    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <canvas id="canvas" data-pointer-locked="false" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
     <div id="mouseTip" class="hidden" role="status" aria-live="polite"></div>
     <div id="boot">
       <div id="bootTitle">DOOM</div>
@@ -117,10 +118,288 @@
   var screen = document.getElementById('screen');
   var logEl = document.getElementById('log');
   var mouseTip = document.getElementById('mouseTip');
+  var pointerLockWasActive = false;
+  var pointerLockReleasedByShell = false;
+  var pointerLockAfterUserExit = false;
+  var pointerLockRequestPending = false;
+  var pointerLockRequestSequence = 0;
+  var pointerLockAttempt = null;
+  var nativeRequestPointerLock = canvas.requestPointerLock
+    || canvas.mozRequestPointerLock
+    || canvas.webkitRequestPointerLock
+    || canvas.msRequestPointerLock;
   var touchControlsEnabled = false;
   var started = false;
+  var runtimeReady = false;
+  var runtimeError = null;
   var mouseTipTimer = 0;
+  var saveSyncTimer = 0;
+  var saveSyncQueue = Promise.resolve();
+  var saveStoreName = 'FILE_DATA';
+  var savePathPrefix = '/savefiles/';
+  var saveDbVersion = 20;
+  var saveHooksInstalled = false;
   window.blissGameVolume = 1;
+  function postToBliss(type, payload) {
+    if (window.parent === window) { return; }
+    var message = payload || {};
+    message.type = type;
+    var origin = window.location.origin;
+    window.parent.postMessage(message, origin === 'null' ? '*' : origin);
+  }
+  function reportRuntimeError(message, stage) {
+    runtimeError = {
+      message: String(message || 'DOOM runtime error'),
+      stage: stage || (runtimeReady ? 'runtime' : 'initialization')
+    };
+    postToBliss('bliss-game-runtime-error', {
+      message: runtimeError.message,
+      stage: runtimeError.stage
+    });
+  }
+  function sendRuntimeState(type) {
+    postToBliss(type || 'bliss-game-runtime-state', {
+      ready: runtimeReady,
+      started: started,
+      touchControlsEnabled: touchControlsEnabled,
+      error: runtimeError
+    });
+  }
+  function isRecoverablePointerLockError(error) {
+    var message = String(error && error.message ? error.message : error || '');
+    return /pointer\s*lock/i.test(message)
+      && /(?:cannot|could not|was not) be acquired.*immediately.*(?:user|exited)|user(?: has|'s)? exited the lock/i.test(message);
+  }
+  function handlePointerLockFailure(error, attempt) {
+    if (!attempt || attempt.handled) return;
+    attempt.handled = true;
+    var message = String(error && error.message ? error.message : error || 'Pointer Lock request failed.');
+    var isExpectedExitRejection = isRecoverablePointerLockError(error)
+      || (attempt.afterUserExit && error && error.name === 'NotAllowedError');
+    pointerLockRequestPending = false;
+    if (isExpectedExitRejection) {
+      console.warn('[DOOM] Pointer Lock was rejected after a user exit; the game can retry on the next canvas click.', error);
+      info('[pointerlock] recoverable rejection after user exit');
+      return;
+    }
+    console.error('[DOOM] Unexpected Pointer Lock failure:', error);
+    err('[pointerlock] ' + message);
+    reportRuntimeError(message, 'pointerlock');
+  }
+  if (typeof nativeRequestPointerLock === 'function') {
+    nativeRequestPointerLock = nativeRequestPointerLock.bind(canvas);
+    canvas.requestPointerLock = function () {
+      if (document.pointerLockElement === canvas) return undefined;
+      if (pointerLockRequestPending) {
+        console.info('[DOOM] Ignoring a duplicate Pointer Lock request while one is pending.');
+        return undefined;
+      }
+      var attempt = {
+        id: ++pointerLockRequestSequence,
+        afterUserExit: pointerLockAfterUserExit,
+        promiseBased: false,
+        handled: false
+      };
+      pointerLockAfterUserExit = false;
+      pointerLockAttempt = attempt;
+      pointerLockRequestPending = true;
+      console.info('[DOOM] Pointer Lock requested by a canvas click.', { request:attempt.id, afterUserExit:attempt.afterUserExit });
+      var result;
+      try {
+        result = nativeRequestPointerLock.apply(canvas, arguments);
+      } catch (error) {
+        handlePointerLockFailure(error, attempt);
+        return undefined;
+      }
+      if (result && typeof result.then === 'function') {
+        attempt.promiseBased = true;
+        return result.then(function (value) { return value; }).catch(function (error) {
+          handlePointerLockFailure(error, attempt);
+          return undefined;
+        }).finally(function () {
+          if (pointerLockAttempt === attempt && document.pointerLockElement !== canvas) pointerLockRequestPending = false;
+        });
+      }
+      return result;
+    };
+  }
+  function blockUnlockedCanvasMouseInput(event) {
+    if (!started || document.pointerLockElement === canvas || event.target !== canvas) return;
+    if (event.type !== 'mousemove' && event.type !== 'mousedown' && event.type !== 'mouseup') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  ['mousemove','mousedown','mouseup'].forEach(function (type) {
+    document.addEventListener(type, blockUnlockedCanvasMouseInput, true);
+  });
+  function openDoomSaveDatabase() {
+    var idb = window.indexedDB || window.mozIndexedDB || window.webkitIndexedDB || window.msIndexedDB;
+    var fs = window.Module && window.Module.FS;
+    if (!idb || !fs || typeof fs.DB_NAME !== 'function') {
+      return Promise.reject(new Error('Persistent browser storage is unavailable.'));
+    }
+    return new Promise(function (resolve, reject) {
+      var request;
+      try { request = idb.open(fs.DB_NAME(), saveDbVersion); }
+      catch (error) { reject(error); return; }
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains(saveStoreName)) db.createObjectStore(saveStoreName);
+      };
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () { reject(request.error || new Error('Could not open the DOOM save database.')); };
+      request.onblocked = function () { reject(new Error('The DOOM save database is blocked by another tab.')); };
+    });
+  }
+  function listDoomSavePaths() {
+    var fs = window.Module && window.Module.FS;
+    var paths = [];
+    if (!fs || !runtimeReady) return paths;
+    function visit(directory) {
+      fs.readdir(directory).forEach(function (name) {
+        if (name === '.' || name === '..') return;
+        var path = directory.replace(/\/$/, '') + '/' + name;
+        if (path.indexOf(savePathPrefix) !== 0) return;
+        var mode = fs.stat(path).mode;
+        if (fs.isDir(mode)) visit(path);
+        else if (fs.isFile(mode)) paths.push(path);
+      });
+    }
+    try { visit('/savefiles'); }
+    catch (error) { throw new Error('Could not read the DOOM save directory: ' + (error.message || error)); }
+    return paths;
+  }
+  function readDoomSaveEntries(db) {
+    return new Promise(function (resolve, reject) {
+      var transaction;
+      try { transaction = db.transaction([saveStoreName], 'readonly'); }
+      catch (error) { reject(error); return; }
+      var entries = [];
+      var request = transaction.objectStore(saveStoreName).openCursor();
+      request.onsuccess = function () {
+        var cursor = request.result;
+        if (!cursor) { resolve(entries); return; }
+        if (typeof cursor.key === 'string' && cursor.key.indexOf(savePathPrefix) === 0) {
+          entries.push({ path:cursor.key, data:cursor.value });
+        }
+        cursor.continue();
+      };
+      request.onerror = function () { reject(request.error || new Error('Could not read the DOOM save database.')); };
+      transaction.onabort = function () { reject(transaction.error || new Error('Reading DOOM saves was interrupted.')); };
+    });
+  }
+  function restoreDoomSaves() {
+    var fs = window.Module && window.Module.FS;
+    if (!fs) return Promise.reject(new Error('The DOOM virtual filesystem is not ready.'));
+    return openDoomSaveDatabase().then(function (db) {
+      return readDoomSaveEntries(db).then(function (entries) {
+        try {
+          entries.forEach(function (entry) {
+            var slash = entry.path.lastIndexOf('/');
+            var directory = entry.path.slice(0, slash);
+            if (typeof fs.mkdirTree === 'function') fs.mkdirTree(directory);
+            var data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data || 0);
+            fs.writeFile(entry.path, data);
+          });
+        } catch (error) {
+          throw new Error('Could not restore a DOOM save: ' + (error.message || error));
+        }
+        return entries.length;
+      }).finally(function () { db.close(); });
+    });
+  }
+  function syncDoomSaves() {
+    var fs = window.Module && window.Module.FS;
+    if (!fs || !runtimeReady) return Promise.resolve(true);
+    var snapshot;
+    try {
+      snapshot = listDoomSavePaths().map(function (path) {
+        return { path:path, data:new Uint8Array(fs.readFile(path)) };
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    saveSyncQueue = saveSyncQueue.catch(function () {}).then(function () {
+      return openDoomSaveDatabase().then(function (db) {
+        return readDoomSaveEntries(db).then(function (storedEntries) {
+          return new Promise(function (resolve, reject) {
+            var transaction;
+            try { transaction = db.transaction([saveStoreName], 'readwrite'); }
+            catch (error) { db.close(); reject(error); return; }
+            var store = transaction.objectStore(saveStoreName);
+            var currentPaths = new Set(snapshot.map(function (entry) { return entry.path; }));
+            storedEntries.forEach(function (entry) {
+              if (!currentPaths.has(entry.path)) store.delete(entry.path);
+            });
+            snapshot.forEach(function (entry) { store.put(entry.data, entry.path); });
+            transaction.oncomplete = function () { db.close(); resolve(true); };
+            transaction.onerror = function () { db.close(); reject(transaction.error || new Error('Could not persist DOOM saves.')); };
+            transaction.onabort = function () { db.close(); reject(transaction.error || new Error('Persisting DOOM saves was interrupted.')); };
+          });
+        }).catch(function (error) { db.close(); throw error; });
+      });
+    });
+    return saveSyncQueue;
+  }
+  function scheduleDoomSaveSync() {
+    window.clearTimeout(saveSyncTimer);
+    saveSyncTimer = window.setTimeout(function () {
+      saveSyncTimer = 0;
+      syncDoomSaves().catch(function (error) {
+        reportRuntimeError(error.message || error, 'save');
+      });
+    }, 300);
+  }
+  function installDoomSaveSyncHooks() {
+    var fs = window.Module && window.Module.FS;
+    if (!fs || saveHooksInstalled) return;
+    saveHooksInstalled = true;
+    var originalWrite = fs.write;
+    var originalWriteFile = fs.writeFile;
+    var originalUnlink = fs.unlink;
+    var originalRename = fs.rename;
+    if (typeof originalWrite === 'function') {
+      fs.write = function (stream) {
+        var result = originalWrite.apply(this, arguments);
+        if (stream && typeof stream.path === 'string' && stream.path.indexOf(savePathPrefix) === 0) scheduleDoomSaveSync();
+        return result;
+      };
+    }
+    if (typeof originalWriteFile === 'function') {
+      fs.writeFile = function (path) {
+        var result = originalWriteFile.apply(this, arguments);
+        if (typeof path === 'string' && path.indexOf(savePathPrefix) === 0) scheduleDoomSaveSync();
+        return result;
+      };
+    }
+    if (typeof originalUnlink === 'function') {
+      fs.unlink = function (path) {
+        var result = originalUnlink.apply(this, arguments);
+        if (typeof path === 'string' && path.indexOf(savePathPrefix) === 0) scheduleDoomSaveSync();
+        return result;
+      };
+    }
+    if (typeof originalRename === 'function') {
+      fs.rename = function (oldPath, newPath) {
+        var result = originalRename.apply(this, arguments);
+        if ((typeof oldPath === 'string' && oldPath.indexOf(savePathPrefix) === 0) || (typeof newPath === 'string' && newPath.indexOf(savePathPrefix) === 0)) scheduleDoomSaveSync();
+        return result;
+      };
+    }
+  }
+  window.flushBlissGameSaves = function () {
+    window.clearTimeout(saveSyncTimer);
+    saveSyncTimer = 0;
+    return syncDoomSaves();
+  };
+  window.addEventListener('pagehide', function () {
+    window.flushBlissGameSaves().catch(function (error) { reportRuntimeError(error.message || error, 'save'); });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && started) {
+      window.flushBlissGameSaves().catch(function (error) { reportRuntimeError(error.message || error, 'save'); });
+    }
+  });
   window.setBlissGameVolume = function (value) {
     var volume = Number(value);
     window.blissGameVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
@@ -131,8 +410,25 @@
   };
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
-    if (!event.data || event.data.type !== 'bliss-game-audio') return;
-    window.setBlissGameVolume(event.data.volume);
+    if (!event.data) return;
+    if (event.data.type === 'bliss-game-audio') {
+      window.setBlissGameVolume(event.data.volume);
+    } else if (event.data.type === 'bliss-game-runtime-handshake') {
+      sendRuntimeState();
+    } else if (event.data.type === 'bliss-doom-touch-controls') {
+      if (event.data.toggle === true) {
+        touchControlsEnabled = !touchControlsEnabled;
+      } else if (typeof event.data.enabled === 'boolean') {
+        touchControlsEnabled = event.data.enabled;
+      }
+      pad.classList.toggle('hidden', !touchControlsEnabled || !started);
+      sendRuntimeState();
+    } else if (event.data.type === 'bliss-game-release-pointer-lock') {
+      if (document.pointerLockElement && typeof document.exitPointerLock === 'function') {
+        pointerLockReleasedByShell = true;
+        document.exitPointerLock();
+      }
+    }
   });
 
   function showMouseTip(message) {
@@ -150,12 +446,16 @@
     try { canvas.focus({ preventScroll: true }); }
     catch (e) { canvas.focus(); }
   }
-  canvas.addEventListener('pointerdown', restoreGameFocus);
+  canvas.addEventListener('pointerdown', function () {
+    postToBliss('bliss-game-iframe-focus');
+    restoreGameFocus();
+  });
   canvas.addEventListener('click', restoreGameFocus);
   document.addEventListener('keydown', function (event) {
     if (!started || (event.key !== 'F12' && event.keyCode !== 123) || document.pointerLockElement !== canvas) { return; }
     event.preventDefault();
     event.stopImmediatePropagation();
+    pointerLockReleasedByShell = false;
     document.exitPointerLock();
     showMouseTip('Mouse released. Click inside DOOM to capture it again.');
   }, true);
@@ -164,10 +464,40 @@
     if (document.visibilityState === 'visible') { restoreGameFocus(); }
   });
   document.addEventListener('pointerlockchange', function () {
-    if (document.pointerLockElement === canvas) {
+    var locked = document.pointerLockElement === canvas;
+    canvas.setAttribute('data-pointer-locked', locked ? 'true' : 'false');
+    if (locked) {
+      pointerLockWasActive = true;
+      pointerLockAfterUserExit = false;
+      pointerLockRequestPending = false;
+      pointerLockAttempt = null;
       restoreGameFocus();
       if (started) { showMouseTip('Mouse captured. Press F12 to release it.'); }
+    } else if (pointerLockWasActive) {
+      pointerLockWasActive = false;
+      pointerLockRequestPending = false;
+      pointerLockAfterUserExit = !pointerLockReleasedByShell;
+      pointerLockAttempt = null;
+      console.info('[DOOM] Pointer Lock released.', { shellRequested: pointerLockReleasedByShell, retryRequiresCanvasClick:true });
     }
+    pointerLockReleasedByShell = false;
+  });
+  document.addEventListener('pointerlockerror', function (event) {
+    var attempt = pointerLockAttempt;
+    if (!attempt) {
+      var unexpected = event && (event.error || event.reason) || new Error('The browser rejected a Pointer Lock request without an active attempt.');
+      console.error('[DOOM] Pointer Lock error without a tracked request:', unexpected);
+      reportRuntimeError(unexpected.message || unexpected, 'pointerlock');
+      return;
+    }
+    if (attempt.afterUserExit && attempt.promiseBased) {
+      // Promise based browsers provide the actual rejection below; defer
+      // classification to that result instead of suppressing an opaque event.
+      console.info('[DOOM] Pointer Lock error event received after an exit; waiting for the request promise to report its cause.');
+      return;
+    }
+    var failure = event && (event.error || event.reason) || new Error('The browser rejected the Pointer Lock request.');
+    handlePointerLockFailure(failure, attempt);
   });
 
   var lines = 0;
@@ -198,27 +528,24 @@
   function info(m) { log(m, 'i'); }
   function err(m) { log(m, 'e'); }
 
-  window.addEventListener('message', function (event) {
-    if (event.source !== window.parent || event.origin !== window.location.origin) { return; }
-    if (!event.data || event.data.type !== 'bliss-doom-touch-controls') { return; }
-    touchControlsEnabled = event.data.enabled === true;
-    pad.classList.toggle('hidden', !touchControlsEnabled || !started);
-  });
-
   if (window.location.protocol === 'file:') {
     document.getElementById('bootHint').textContent = 'Open BLISS through Run BLISS locally.bat, then visit http://127.0.0.1:4173/';
     bootBtn.disabled = true;
     bootBtn.textContent = 'LOCAL SERVER REQUIRED';
     err('WebAssembly cannot load from file://. Start the local BLISS server and open its localhost address.');
+    reportRuntimeError('WebAssembly requires the local BLISS server.', 'initialization');
     return;
   }
 
   window.onerror = function (message, src, line) {
     err('EXCEPTION: ' + message + ' @' + line);
+    reportRuntimeError(message, runtimeReady ? 'runtime' : 'initialization');
     return false;
   };
   window.addEventListener('unhandledrejection', function (e) {
-    err('UNHANDLED REJECTION: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    var message = e.reason && e.reason.message ? e.reason.message : e.reason;
+    err('UNHANDLED REJECTION: ' + message);
+    reportRuntimeError(message, runtimeReady ? 'runtime' : 'initialization');
   });
 
   // ---- touch controls -------------------------------------------------
@@ -323,8 +650,22 @@
         var found = window.Module.FS.readdir('/').join(' ');
         info('[fs] /: ' + found);
       } catch (e) { err('[fs] readdir failed: ' + e); }
-      bootBtn.disabled = false;
-      bootBtn.textContent = 'TAP TO START';
+      restoreDoomSaves().then(function (restoredCount) {
+        if (runtimeError) return;
+        installDoomSaveSyncHooks();
+        runtimeReady = true;
+        info('[save] restored ' + restoredCount + ' file(s) from persistent storage');
+        bootBtn.disabled = false;
+        bootBtn.textContent = 'TAP TO START';
+        window.setBlissGameVolume(window.blissGameVolume);
+        sendRuntimeState('bliss-game-runtime-ready');
+      }).catch(function (error) {
+        reportRuntimeError(error.message || error, 'initialization');
+      });
+    },
+
+    onAbort: function (reason) {
+      reportRuntimeError(reason || 'DOOM initialization aborted.', 'initialization');
     },
 
     onExit: function (status) {
@@ -362,8 +703,10 @@
       boot.classList.add('hidden');
       pad.classList.toggle('hidden', !touchControlsEnabled);
       showMouseTip('Press F12 to release the mouse. Click inside DOOM to capture it again.');
+      postToBliss('bliss-game-started', { ready:runtimeReady, started:true });
     } catch (e) {
       err('[main] threw: ' + (e && e.message ? e.message : e));
+      reportRuntimeError(e && e.message ? e.message : e, 'start');
       bootBtn.disabled = false;
       bootBtn.textContent = 'RETRY';
       started = false;
@@ -373,7 +716,10 @@
   info('[boot] loading engine…');
   var s = document.createElement('script');
   s.src = 'websockets-doom.js';
-  s.onerror = function () { err('[boot] failed to load websockets-doom.js'); };
+  s.onerror = function () {
+    err('[boot] failed to load websockets-doom.js');
+    reportRuntimeError('Failed to load the DOOM engine script.', 'initialization');
+  };
   document.body.appendChild(s);
 })();
 </script>

@@ -1,18 +1,4 @@
 const AQUA_LAUNCHPAD_STORAGE_KEY = 'bliss98_aqua_launchpad_v1';
-const AQUA_LAUNCHPAD_GAME_ICONS = {
-  snake: './assets/icons/snake.png',
-  doom: './assets/games/doom/doom.png',
-  'vice-city': './assets/games/vc/vc.png',
-  'nz-portable': './assets/games/nzp.png',
-  'dope-skate': './assets/icons/dope-skate.png',
-  'sewer-skater': './assets/flashgames/sewer-skater/skatesewer.jpg',
-  antbuster: './assets/flashgames/Antbuster/Antbuster.png',
-  'bowman-2': './assets/flashgames/Bowman 2/Bowman 2.png',
-  'alien-hominid': './assets/flashgames/Alien Hominid/Alien Hominid.png',
-  'happy-wheels-demo': './assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
-  'line-rider-beta-2': './assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
-  minesweeper: './assets/icons/minesaqua.png',
-};
 let aquaLaunchpadLayout = null;
 let aquaLaunchpadCatalog = [];
 let aquaLaunchpadRoot = null;
@@ -55,23 +41,14 @@ function getAquaLaunchpadText(key){
 }
 
 function getAquaLaunchpadGameIconFile(id){
-  if(id === 'minesweeper') return './assets/icons/minesaqua.png';
-  try{
-    const desktopItem = typeof getFsItem === 'function' ? (getFsItem(id) || getFsItem(`game-shortcut-${id}`)) : null;
-    const app = typeof getAppById === 'function' ? getAppById(id) : null;
-    const registeredIcon = desktopItem?.iconFile || app?.iconFile;
-    const resolvedIcon = typeof registeredIcon === 'function' ? registeredIcon() : registeredIcon;
-    return resolvedIcon || AQUA_LAUNCHPAD_GAME_ICONS[id] || './assets/icons/Games.png';
-  } catch {
-    return AQUA_LAUNCHPAD_GAME_ICONS[id] || './assets/icons/Games.png';
-  }
+  return typeof getRegisteredGameIconFile === 'function' ? getRegisteredGameIconFile(id) : './assets/shared/icons/games.png';
 }
 
 function getAquaLaunchpadCatalog(){
   const entries = [];
   const seen = new Set();
   APPS.forEach(app => {
-    if(!app || !app.id || app.id === 'trash' || app.launchpad === false || seen.has(app.id)) return;
+    if(!app || !app.id || app.id === 'trash' || app.category === 'game' || app.launchpad === false || seen.has(app.id)) return;
     const label = getIconLabel(app);
     entries.push({ id:app.id, kind:'app', label, app });
     seen.add(app.id);
@@ -1241,7 +1218,8 @@ function bindAquaLaunchpadEvents(root){
       if(!entry) return;
       closeAquaLaunchpad();
       if(entry.kind === 'game'){
-        if(entry.id !== 'dope-skate' && getAppById('games')) openApp('games', { sourceEl:itemButton });
+        const runtime = getGameRuntime(entry.id);
+        if(!runtime?.windowShell && runtime?.type !== 'standalone' && getAppById('games')) openApp('games', { sourceEl:itemButton });
         openGameFromHub(entry.id);
       }
       else openApp(entry.id, { sourceEl:itemButton });

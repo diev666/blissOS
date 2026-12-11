@@ -7,18 +7,14 @@
         }
         if(!params) return;
         const autoGame = (params.get('autogame') || '').trim().toLowerCase();
-        if(autoGame !== 'snake' && autoGame !== 'minesweeper') return;
+        if(!getGameById(autoGame)) return;
         const rawUser = (params.get('user') || safeStorage.getItem('bliss98_user') || 'PLAYER').trim();
         const user = rawUser || 'PLAYER';
         setUser(user);
         if($('#username')) $('#username').value = user;
         showDesktop();
-        if(!state.windows.has('games')) openApp('games');
-        state.games.view = autoGame;
-        state.games.selectedId = autoGame;
-        rememberSeekerRecent({ kind:'game', id:autoGame }, { refresh:false });
-        renderGamesWindow();
-        focusWindow('games');
+        openGameFromHub(autoGame);
+        if(state.windows.has('games')) focusWindow('games');
       }
 
       (function init(){
@@ -54,32 +50,11 @@
         state.games.layout = loadGamesLayout();
         state.games.bigIcons = loadGamesBigIcons();
         state.folders = loadFolders();
-        if(!Array.isArray(state.folders.games)) state.folders.games = [];
-        const hadRetiredGames = state.folders.games.some(id => RETIRED_GAME_IDS.has(id));
-        state.folders.games = state.folders.games.filter(id => !RETIRED_GAME_IDS.has(id));
-        if(RETIRED_GAME_IDS.has(state.games.view)){
+        if(state.games.view !== 'list' && !getGameById(state.games.view)){
           state.games.view = 'list';
           state.games.selectedId = null;
         }
-        if(RETIRED_GAME_IDS.has(state.games.selectedId)) state.games.selectedId = null;
-        const hadViceCityInGamesFolder = state.folders.games.includes('vice-city');
-        state.folders.games = state.folders.games.filter(id => id !== 'vice-city');
-        state.viceCityDefaultPlacementPending = hadViceCityInGamesFolder;
-        state.folders.games = state.folders.games.filter(id => id !== 'skate-freestyle');
-        state.folders.games = state.folders.games.filter(id => id !== 'blacksmith-lab');
-        state.folders.games = state.folders.games.filter(id => id !== 'duck-adventure');
-        if(!state.folders.games.includes('snake')) state.folders.games.unshift('snake');
-        if(!state.folders.games.includes('minesweeper')) state.folders.games.splice(Math.min(1, state.folders.games.length), 0, 'minesweeper');
-        if(!state.folders.games.includes('dope-skate')) state.folders.games.push('dope-skate');
-        if(!state.folders.games.includes('sewer-skater')) state.folders.games.push('sewer-skater');
-        if(!state.folders.games.includes('antbuster')) state.folders.games.push('antbuster');
-        if(!state.folders.games.includes('bowman-2')) state.folders.games.push('bowman-2');
-        if(!state.folders.games.includes('alien-hominid')) state.folders.games.push('alien-hominid');
-        if(!state.folders.games.includes('happy-wheels-demo')) state.folders.games.push('happy-wheels-demo');
-        if(!state.folders.games.includes('line-rider-beta-2')) state.folders.games.push('line-rider-beta-2');
-        if(!state.folders.games.includes('doom')) state.folders.games.push('doom');
-        state.folders.games = state.folders.games.filter(id => id !== 'flash-element-td2');
-        if(hadViceCityInGamesFolder || hadRetiredGames) saveFolders();
+        if(state.games.selectedId && !getGameById(state.games.selectedId)) state.games.selectedId = null;
         state.snake.highScore = loadSnakeHighScore();
         state.minesweeper.highScore = loadMinesweeperHighScore();
         state.dopeSkate.highScore = loadDopeSkateHighScore();
@@ -94,12 +69,6 @@
         if(isFirstDesktopStart) safeStorage.setItem(INITIAL_DESKTOP_ARRANGE_KEY, '1');
         state.arrangeDesktopOnFirstStart = isFirstDesktopStart || hasPendingInitialArrange;
         initDesktopFs();
-        const legacyDoomDesktopShortcut = getFsItem('game-shortcut-doom');
-        if(legacyDoomDesktopShortcut && legacyDoomDesktopShortcut.parentId == null && !state.trash.has(legacyDoomDesktopShortcut.id) && legacyDoomDesktopShortcut.hiddenByDefault !== true){
-          upsertFsItem({ ...legacyDoomDesktopShortcut, hiddenByDefault:true }, { save:false, syncIconPos:false });
-          saveDesktopFs();
-          renderIcons();
-        }
         const savedDock = loadDockItems();
         const shouldUpgradeDockDefaults = savedDock == null || isLegacyDefaultDockItems(savedDock);
         state.dockItems = normalizeDockItems(shouldUpgradeDockDefaults ? getDefaultDockItems() : savedDock);
@@ -112,6 +81,8 @@
         }
         applyI18n();
         applyOsTheme();
+        const gameRegistryIssues = getGameRegistryDiagnostics();
+        if(gameRegistryIssues.length) console.error('Games registry configuration:', gameRegistryIssues);
         if(typeof syncLoginOsButtons === 'function') syncLoginOsButtons();
         updateTrashIconUI();
         initSfx();

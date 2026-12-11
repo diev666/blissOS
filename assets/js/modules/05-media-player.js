@@ -1,8 +1,8 @@
       // --- BLISS Media Player ---
       // NOTE: Browsers cannot scan/list a folder on static hosting (GitHub Pages). We use a manifest file.
-      // Create: /assets/music/manifest.json or /assets/audio/tracks.json  Example: ["WOW.mp3","People Change.mp3"]
-      const MP_MANIFEST_URL = './assets/audio/tracks.json';
-      const MP_LIBRARY_URLS = ['./assets/music/manifest.json', MP_MANIFEST_URL];
+      // Create: /assets/media/music/manifest.json or /assets/media/audio/tracks.json.
+      const MP_MANIFEST_URL = './assets/media/audio/tracks.json';
+      const MP_LIBRARY_URLS = ['./assets/media/music/manifest.json', MP_MANIFEST_URL];
       const MP_STATE_KEY = 'bliss98_mp_state';
       const MP_IMPORT_KEY = 'bliss98_mp_imports';
 
@@ -49,11 +49,11 @@
         document.addEventListener('pointerdown', mpUnlockAudioContext, true);
       }
       const MP_FALLBACK_TRACKS = [
-        '6 Years.flac',
-        'Hard Enough.flac',
-        'Sorry For My Rage.flac',
-        'Talking About.flac',
-        'WOW.flac'
+        { file: '6-years.flac', title: '6 Years' },
+        { file: 'hard-enough.flac', title: 'Hard Enough' },
+        { file: 'sorry-for-my-rage.flac', title: 'Sorry For My Rage' },
+        { file: 'talking-about.flac', title: 'Talking About' },
+        { file: 'wow.flac', title: 'WOW' }
       ];
 
       function mpSafeTitleFromFilename(name){
@@ -924,7 +924,7 @@
               if(!res.ok) continue;
               const data = await res.json();
               if(Array.isArray(data) || Array.isArray(data.tracks)){
-                const baseDir = url.includes('./assets/music/') ? './assets/music/' : './assets/audio/';
+                const baseDir = url.slice(0, url.lastIndexOf('/') + 1);
                 const list = Array.isArray(data) ? data : data.tracks;
                 mp.manifestTracks = mpNormalizeManifest(list, baseDir);
                 loaded = true;
@@ -932,10 +932,10 @@
               }
             }
             if(!loaded){
-              mp.manifestTracks = mpNormalizeManifest(MP_FALLBACK_TRACKS, './assets/music/');
+              mp.manifestTracks = mpNormalizeManifest(MP_FALLBACK_TRACKS, './assets/media/music/');
             }
           } catch {
-            mp.manifestTracks = mpNormalizeManifest(MP_FALLBACK_TRACKS, './assets/music/');
+            mp.manifestTracks = mpNormalizeManifest(MP_FALLBACK_TRACKS, './assets/media/music/');
           }
 
           mp.loaded = true;
@@ -1074,11 +1074,11 @@
         }
       });
 
-      // Prevent browser text selection on desktop drags (keep selection inside .content and inputs)
+      // Prevent desktop text selection outside app content, forms and shared floating-dialog bodies.
       document.addEventListener('selectstart', (e)=>{
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if(tag === 'input' || tag === 'textarea') return;
         const target = getEventTargetEl(e);
-        if(target && target.closest && target.closest('.content')) return;
+        if(target && target.closest && target.closest('.content, .bliss-game-floating-dialog-content')) return;
         e.preventDefault();
       });

@@ -1,23 +1,39 @@
+      function renderDopeSkateMarkup(){
+        return CONTENT['dope-skate']();
+      }
+
       const APPS = [
         { id:'trash', titleKey:'app.trash', icon:'trash', iconFile:getTrashIconFile, showInStart:false },
-        { id:'seeker', titleKey:'app.seeker', icon:'folder', iconFile:'./assets/icons/seeker.png' },
-        { id:'poetry', titleKey:'app.poetry', icon:'file', iconFile:'./assets/icons/poetry.png' },
-        { id:'clothes', titleKey:'app.clothes', icon:'folder', iconFile:'./assets/icons/Clothes.png' },
-        { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/icons/Music.png' },
-        { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/icons/BLISS%20mediaplayer.png' },
-        { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/icons/Art.png' },
-        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/icons/Games.png', windowControls:'transparent' },
-        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:'./assets/icons/dope-skate.png', showOnDesktop:false, showInStart:false, windowControls:'transparent' },
-        { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/icons/Videos.png' },
-        { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/icons/About.png' },
+        { id:'seeker', titleKey:'app.seeker', icon:'folder', iconFile:'./assets/themes/bliss98/icons/seeker.png' },
+        { id:'poetry', titleKey:'app.poetry', icon:'file', iconFile:'./assets/themes/bliss98/icons/poetry.png' },
+        { id:'clothes', titleKey:'app.clothes', icon:'folder', iconFile:'./assets/themes/bliss98/icons/clothes.png' },
+        { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/shared/icons/music.png' },
+        { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/themes/bliss98/icons/bliss-mediaplayer.png' },
+        { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/themes/bliss98/icons/art.png' },
+        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/shared/icons/games.png', windowControls:'transparent' },
+        { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:()=>getRegisteredGameIconFile('dope-skate'), category:'game', game:{ icons:{ default:'./assets/shared/icons/dope-skate.png' }, runtime:{ type:'custom', renderer:'dope-skate', windowShell:true, renderMarkup:renderDopeSkateMarkup, mount:mountDopeSkateRuntime, capabilities:{ pause:true, audio:true, fullscreen:true, mobileControls:true }, toolbarActions:['audio','fullscreen',{ id:'menu', labelKey:'skate.action.menu' }], minWidth:1360, minHeight:820, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'dope-skate', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'snake', titleKey:'games.snake', icon:'game', iconFile:()=>getRegisteredGameIconFile('snake'), category:'game', game:{ icons:{ default:'./assets/shared/icons/snake.png', blissos:'./assets/shared/icons/snake.png' }, runtime:{ type:'custom', renderer:'snake', windowShell:true, renderMarkup:renderSnakeMarkup, mount:mountSnakeRuntime, capabilities:{ pause:true, mobileControls:true, fullscreen:true }, minWidth:500, minHeight:620, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'snake', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'minesweeper', titleKey:'games.minesweeper', icon:'game', iconFile:()=>getRegisteredGameIconFile('minesweeper'), category:'game', game:{ icons:{ default:'./assets/shared/icons/minesweeper.png', blissos:'./assets/shared/icons/minesweeper.png', blissaqua:'./assets/themes/aqua/icons/minesaqua.png' }, runtime:{ type:'custom', renderer:'minesweeper', windowShell:true, renderMarkup:renderMinesweeperMarkup, mount:mountMinesweeperRuntime, minWidth:930, minHeight:780, mobileMinWidth:300, mobileMinHeight:340, mobileFullscreen:true, fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        // Keep DOOM on its native controls; the Emscripten loop is also used by Asyncify internally.
+        { id:'doom', titleKey:'games.doom', icon:'game', iconFile:()=>getRegisteredGameIconFile('doom'), category:'game', game:{ icons:{ default:'./assets/games/doom/doom.png' }, credits:{ descriptionKey:'games.credits.doom', sourceUrl:'https://github.com/Saketh-Chandra/doom-wasm-pwa', sourceLabel:'doom-wasm-pwa on GitHub', extraLinks:[{ url:'https://freedoom.github.io/', label:'Freedoom' }] }, runtime:{ type:'iframe', renderer:'iframe', windowShell:true, aspectRatio:4/3, renderMarkup:renderIframeGameMarkup, mount:mountIframeGameRuntime, url:'./assets/games/doom/player/index.html', shellClass:'doom-shell', frameClass:'doom-player-frame', title:'DOOM powered by Freedoom', minWidth:960, minHeight:680, mobileMinWidth:320, mobileMinHeight:420, creditsKey:'games.doom.credits', touchControlsKey:'games.doom.touchControls', allow:'autoplay; fullscreen; gamepad', readyTimeoutMs:45000, capabilities:{ fullscreen:true, audio:true, touchControls:true, mobileControls:true, credits:true }, communication:{ targetOrigin:'frame-origin', directAccess:true, volumeMethod:'setBlissGameVolume', flushBeforeDestroy:true, flushMethod:'flushBlissGameSaves', focusWindow:true, releasePointerLock:true, messageTypes:{ handshake:'bliss-game-runtime-handshake', ready:'bliss-game-runtime-ready', state:'bliss-game-runtime-state', started:'bliss-game-started', error:'bliss-game-runtime-error', focus:'bliss-game-iframe-focus', releasePointerLock:'bliss-game-release-pointer-lock', touchControls:'bliss-doom-touch-controls', audio:'bliss-game-audio' } } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'vice-city', titleKey:'games.viceCity', icon:'game', iconFile:()=>getRegisteredGameIconFile('vice-city'), category:'game', game:{ icons:{ default:'./assets/games/vc/vc.png' }, credits:{ descriptionKey:'games.credits.viceCity', sourceUrl:'https://cinevo.us/playables/vice-city', sourceLabel:'Cinevo' }, runtime:{ type:'iframe', renderer:'iframe', windowShell:true, renderMarkup:renderIframeGameMarkup, mount:mountIframeGameRuntime, readiness:'document-load', url:'https://vc.cinevo.us/vice-city/index.html', shellClass:'doom-shell vice-city-shell', frameClass:'doom-player-frame', title:'GTA Vice City hosted by Cinevo', minWidth:960, minHeight:680, mobileMinWidth:320, mobileMinHeight:420, creditsKey:'games.viceCity.credits', readyTimeoutMs:45000, capabilities:{ fullscreen:true, credits:true }, allow:'autoplay; fullscreen; gamepad' } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'nz-portable', titleKey:'games.nzPortable', icon:'game', iconFile:()=>getRegisteredGameIconFile('nz-portable'), category:'game', game:{ icons:{ default:'./assets/games/nzp.png' }, credits:{ descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' }, runtime:{ type:'iframe', renderer:'iframe', windowShell:true, renderMarkup:renderIframeGameMarkup, mount:mountIframeGameRuntime, readiness:'document-load', url:'https://nzp.gay/', shellClass:'doom-shell nz-portable-shell', frameClass:'doom-player-frame', title:'NZ Portable', minWidth:960, minHeight:680, mobileMinWidth:320, mobileMinHeight:420, creditsKey:'games.nzPortable.credits', readyTimeoutMs:45000, capabilities:{ fullscreen:true, credits:true }, allow:'autoplay; fullscreen; gamepad' } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'sewer-skater', titleKey:'games.sewerSkater', icon:'game', iconFile:()=>getRegisteredGameIconFile('sewer-skater'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/sewer-skater/skatesewer.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/sewer-skater/sewer-skater.swf', nativeWidth:450, nativeHeight:350, aspectRatio:9/7, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'antbuster', titleKey:'games.antbuster', icon:'game', iconFile:()=>getRegisteredGameIconFile('antbuster'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/antbuster/Antbuster.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/antbuster/content/localflash/antbuster-522817f.swf', nativeWidth:500, nativeHeight:500, aspectRatio:1, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'bowman-2', titleKey:'games.bowman2', icon:'game', iconFile:()=>getRegisteredGameIconFile('bowman-2'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/bowman-2/Bowman 2.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/bowman-2/content/localflash/bowman2.swf', nativeWidth:400, nativeHeight:300, aspectRatio:4/3, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'alien-hominid', titleKey:'games.alienHominid', icon:'game', iconFile:()=>getRegisteredGameIconFile('alien-hominid'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/alien-hominid/Alien Hominid.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/alien-hominid/content/uploads.ungrounded.net/59000/59593_alien_booya202c.swf', nativeWidth:550, nativeHeight:400, aspectRatio:1.375, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'happy-wheels-demo', titleKey:'games.happyWheelsDemo', icon:'game', iconFile:()=>getRegisteredGameIconFile('happy-wheels-demo'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/happy-wheels-demo/Happy Wheels Demo.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/happy-wheels-demo/content/uploads.ungrounded.net/547000/547504_hw_demo.swf', nativeWidth:900, nativeHeight:500, aspectRatio:1.8, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'line-rider-beta-2', titleKey:'games.lineRiderBeta2', icon:'game', iconFile:()=>getRegisteredGameIconFile('line-rider-beta-2'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/line-rider-beta-2/Line Rider Beta 2.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/line-rider-beta-2/content/www.andkon.com/arcade/racing/lineriderbeta2/lineriderbeta2.swf', nativeWidth:800, nativeHeight:600, aspectRatio:4/3, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
+        { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/themes/bliss98/icons/videos.png' },
+        { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/themes/bliss98/icons/about.png' },
         { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', iconFile:()=>{
           const osTheme = getCurrentOsThemeChoice();
-          if(osTheme === 'blissaqua') return './assets/al%20images/iCal%20icon.png';
-          return osTheme === 'blissos' ? './assets/BlissOS/iCal.png' : './assets/icons/iCal.png';
+          if(osTheme === 'blissaqua') return './assets/apps/ical/icons/ical-icon.png';
+          return osTheme === 'blissos' ? './assets/themes/blissos/icons/ical.png' : './assets/themes/bliss98/icons/ical.png';
         } },
-        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/icons/Contact.png', windowControls:'transparent' },
-        { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/icons/DIEV.png' },
-        { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/icons/Settings.png' },
+        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/themes/bliss98/icons/contact.png', windowControls:'transparent' },
+        { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/themes/bliss98/icons/diev.png' },
+        { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/themes/bliss98/icons/settings.png' },
       ];
 
       const MUSIC_LINKS = [
@@ -25,51 +41,51 @@
           id: 'spotify',
           label: 'Spotify',
           url: 'https://open.spotify.com/artist/6bjnHKF2yjUlKyYD15cNGq',
-          icon: './assets/icons/spotify.png'
+          icon: './assets/shared/icons/spotify.png'
         },
         {
           id: 'youtubemusic',
           label: 'YouTube Music',
           url: 'https://music.youtube.com/channel/UCSjAU7hceaYUQPZml7HUFgA',
-          icon: './assets/icons/youtubemusic.png'
+          icon: './assets/shared/icons/youtubemusic.png'
         },
         {
           id: 'applemusic',
           label: 'Apple Music',
           url: 'https://music.apple.com/us/artist/diev/1586153318',
-          icon: './assets/icons/applemusic.png'
+          icon: './assets/shared/icons/applemusic.png'
         },
         {
           id: 'amazonmusic',
           label: 'Amazon Music',
           url: 'https://music.amazon.com.br/artists/B00F5I7CC6/diev',
-          icon: './assets/icons/amazonmusic.png'
+          icon: './assets/shared/icons/amazonmusic.png'
         },
         {
           id: 'soundcloud',
           label: 'SoundCloud',
           url: 'https://soundcloud.com/die_v/tracks',
-          icon: './assets/icons/soundcloud.png'
+          icon: './assets/shared/icons/soundcloud.png'
         },
         {
           id: 'deezer',
           label: 'Deezer',
           url: 'https://www.deezer.com/en/artist/5170963',
-          icon: './assets/icons/deezer.png'
+          icon: './assets/shared/icons/deezer.png'
         }
       ];
 
       // Update the fallback list with real Instagram thumbnails when needed.
       const CLOTHES_FALLBACK = [
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
-        { img: './assets/icons/Clothes.png', url: 'https://www.instagram.com/blissworldweb/' }
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' },
+        { img: './assets/themes/bliss98/icons/clothes.png', url: 'https://www.instagram.com/blissworldweb/' }
       ];
       const DIEV_INSTAGRAM_FALLBACK = Array.from({ length:6 }, () => ({
-        img:'./assets/icons/DIEV.png',
+        img:'./assets/themes/bliss98/icons/diev.png',
         url:'https://www.instagram.com/die.verson/'
       }));
 
@@ -467,6 +483,92 @@ Eu sou o buffalo branco extinto`
         }
       ];
 
+      function renderSnakeMarkup(app){
+        const title = t(app?.titleKey || 'games.snake');
+        return `
+          ${GAME_RUNTIME_TOOLBAR_SLOT}
+          <div class="snake-layout">
+            <div class="snake-main">
+              <div class="snake-header">
+                <h2 class="snake-title" data-i18n="games.snake">${escapeHTML(title)}</h2>
+              </div>
+              <div class="bevel-in snake-board-stats">
+                <div class="tiny"><span data-i18n="snake.score">Score:</span> <strong data-snake-score>0</strong></div>
+                <div class="tiny"><span data-i18n="snake.highScore">High Score:</span> <strong data-snake-high>0</strong></div>
+                <div class="tiny"><span data-i18n="snake.length">Length:</span> <strong data-snake-length>3</strong></div>
+                <div class="tiny"><span data-i18n="snake.level">Level:</span> <strong data-snake-level>1</strong></div>
+                <div class="tiny snake-bonus-hidden" aria-hidden="true"><span data-i18n="snake.bonus">Bonus:</span> <strong data-snake-bonus>--</strong></div>
+              </div>
+              <div class="snake-board bevel-in" id="snakeBoard">
+                <canvas id="snakeCanvas" class="pixel" width="320" height="320"></canvas>
+                <div class="snake-overlay hidden" id="snakeOverlay">
+                  <div class="snake-overlay-box bevel">
+                    <strong data-snake-overlay-title data-i18n="snake.gameOver">Game Over</strong>
+                    <div class="tiny" data-snake-overlay-meta><span data-i18n="snake.score">Score:</span> <span data-snake-over-score>0</span></div>
+                    <button class="btn bevel" type="button" data-snake-action="playAgain" data-snake-overlay-btn data-i18n="snake.playAgain">Play again</button>
+                  </div>
+                </div>
+              </div>
+              <div class="snake-action-row">
+                <button class="btn bevel" type="button" data-snake-action="primary" data-i18n="snake.start">Start</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMinesweeperMarkup(){
+        const difficulty = state.minesweeper?.difficulty || 'beginner';
+        return `
+          <div class="mine-shell">
+            <div class="mine-header">
+              <div class="mine-topbar">
+                <div class="mine-title-wrap">
+                  <h2 class="mine-title" data-i18n="games.minesweeper">Minesweeper</h2>
+                  <p class="tiny mine-tagline" data-i18n="minesweeper.tagline">“Watch your step, one wrong move could be your last.”</p>
+                </div>
+                <button class="btn bevel" type="button" data-mine-action="restart" data-i18n="minesweeper.action.restart">Restart</button>
+              </div>
+              <div class="mine-controls">
+                <label class="mine-control">
+                  <span class="tiny" data-i18n="minesweeper.difficulty">Difficulty</span>
+                  <select class="mine-select" name="minesweeper-difficulty" data-mine-setting="difficulty">
+                    <option value="beginner"${difficulty === 'beginner' ? ' selected' : ''} data-i18n="minesweeper.difficulty.beginner">Beginner</option>
+                    <option value="intermediate"${difficulty === 'intermediate' ? ' selected' : ''} data-i18n="minesweeper.difficulty.intermediate">Intermediate</option>
+                    <option value="expert"${difficulty === 'expert' ? ' selected' : ''} data-i18n="minesweeper.difficulty.expert">Expert</option>
+                  </select>
+                </label>
+                <button class="btn bevel" type="button" data-mine-action="new" data-i18n="minesweeper.action.new">New board</button>
+              </div>
+              <div class="mine-stats">
+                <div class="tiny"><span data-i18n="minesweeper.minesLeft">Mines left:</span> <strong data-mine-mines-left>10</strong></div>
+                <div class="tiny"><span data-i18n="minesweeper.timer">Timer:</span> <strong data-mine-timer>0</strong></div>
+                <div class="tiny"><span data-i18n="minesweeper.score">Score:</span> <strong data-mine-score>0</strong></div>
+                <div class="tiny"><span data-i18n="minesweeper.best">Best:</span> <strong data-mine-best>0</strong></div>
+              </div>
+            </div>
+            <div class="mine-board-shell">
+              <div class="mine-board-wrap" id="mineBoardWrap">
+                <div class="mine-board" id="mineBoard" role="grid" aria-label="${escapeHTML(t('games.minesweeper'))}"></div>
+              </div>
+              <div class="mine-status-row">
+                <div class="tiny" data-mine-status data-i18n="minesweeper.status.ready">Ready for the first click.</div>
+                <div class="tiny mine-help" data-i18n="minesweeper.instructions.touch">On touch, tap to reveal or long press to flag.</div>
+              </div>
+            </div>
+            <div class="mine-overlay hidden" id="mineOverlay">
+              <div class="mine-overlay-box bevel">
+                <strong data-mine-overlay-title data-i18n="minesweeper.overlay.win">Board cleared</strong>
+                <div class="tiny"><span data-i18n="minesweeper.overlay.score">Final score:</span> <span data-mine-over-score>0</span></div>
+                <div class="tiny"><span data-i18n="minesweeper.overlay.time">Time:</span> <span data-mine-over-time>0</span></div>
+                <button class="btn bevel" type="button" data-mine-action="viewboard" data-i18n="minesweeper.overlay.viewBoard">View board</button>
+                <button class="btn bevel" type="button" data-mine-action="playAgain" data-i18n="minesweeper.overlay.playAgain">Play again</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       const CONTENT = {
         seeker: () => `
           <div class="seeker-shell" data-seeker-shell="1">
@@ -480,12 +582,12 @@ Eu sou o buffalo branco extinto`
                 <button class="btn bevel seeker-btn" type="button" data-seeker-view="list" aria-label="${escapeHTML(t('seeker.view.list'))}">&#9776;</button>
               </div>
               <div class="seeker-location" data-seeker-location="1">
-                <span class="seeker-location-icon" data-seeker-location-icon="1">${getThemedIconHtml({ id:'seeker-location', icon:'folder', iconFile:'./assets/icons/computer.png' }, t('seeker.section.desktop'), 16)}</span>
+                <span class="seeker-location-icon" data-seeker-location-icon="1">${getThemedIconHtml({ id:'seeker-location', icon:'folder', iconFile:'./assets/themes/bliss98/icons/computer.png' }, t('seeker.section.desktop'), 16)}</span>
                 <strong class="seeker-location-name" data-seeker-location-name="1">${t('seeker.section.desktop')}</strong>
               </div>
               <label class="seeker-search" aria-label="${escapeHTML(t('seeker.search'))}">
                 <span class="seeker-search-icon" aria-hidden="true"></span>
-                <input class="bevel-in" type="search" data-seeker-search="1" placeholder="${escapeHTML(t('seeker.search.placeholder'))}" />
+                <input class="bevel-in" type="search" name="seeker-search" data-seeker-search="1" placeholder="${escapeHTML(t('seeker.search.placeholder'))}" />
               </label>
             </div>
             <div class="seeker-body">
@@ -493,22 +595,22 @@ Eu sou o buffalo branco extinto`
                 <section class="seeker-group">
                   <h3 class="seeker-group-title" data-i18n="seeker.group.devices">${t('seeker.group.devices')}</h3>
 	                  <button class="seeker-side-item" type="button" data-seeker-open="device-macintosh" data-seeker-kind="device">
-	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-device-mac', icon:'app', iconFile:'./assets/icons/computer.png' }, t('seeker.device.macintosh'), 16)}</span>
+	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-device-mac', icon:'app', iconFile:'./assets/themes/bliss98/icons/computer.png' }, t('seeker.device.macintosh'), 16)}</span>
 	                    <span data-seeker-device-mac-label="1">${escapeHTML(getSeekerComputerLabel())}</span>
 	                  </button>
 	                </section>
                 <section class="seeker-group">
                   <h3 class="seeker-group-title" data-i18n="seeker.group.places">${t('seeker.group.places')}</h3>
 	                  <button class="seeker-side-item" type="button" data-seeker-open="desktop">
-	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-desktop', icon:'app', iconFile:'./assets/icons/desktop.png' }, t('seeker.section.desktop'), 16)}</span>
+	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-desktop', icon:'app', iconFile:'./assets/themes/bliss98/icons/desktop.png' }, t('seeker.section.desktop'), 16)}</span>
 	                    <span data-i18n="seeker.section.desktop">${t('seeker.section.desktop')}</span>
 	                  </button>
 	                  <button class="seeker-side-item" type="button" data-seeker-open="applications">
-	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-apps', icon:'app', iconFile:'./assets/icons/applications.png' }, t('seeker.section.applications'), 16)}</span>
+	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-apps', icon:'app', iconFile:'./assets/themes/bliss98/icons/applications.png' }, t('seeker.section.applications'), 16)}</span>
 	                    <span data-i18n="seeker.section.applications">${t('seeker.section.applications')}</span>
 	                  </button>
 	                  <button class="seeker-side-item" type="button" data-seeker-open="documents">
-	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-docs', icon:'file', iconFile:'./assets/icons/documents.png' }, t('seeker.section.documents'), 16)}</span>
+	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-docs', icon:'file', iconFile:'./assets/themes/bliss98/icons/documents.png' }, t('seeker.section.documents'), 16)}</span>
 	                    <span data-i18n="seeker.section.documents">${t('seeker.section.documents')}</span>
 	                  </button>
                   <button class="seeker-side-item" type="button" data-seeker-open="trash">
@@ -519,7 +621,7 @@ Eu sou o buffalo branco extinto`
 	                <section class="seeker-group">
 	                  <h3 class="seeker-group-title" data-i18n="seeker.group.searchFor">${t('seeker.group.searchFor')}</h3>
 	                  <button class="seeker-side-item" type="button" data-seeker-open="recent">
-	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-recent', icon:'settings', iconFile:'./assets/icons/recents.png' }, t('seeker.section.recent'), 16)}</span>
+	                    <span class="seeker-side-icon">${getThemedIconHtml({ id:'seeker-place-recent', icon:'settings', iconFile:'./assets/themes/bliss98/icons/recents.png' }, t('seeker.section.recent'), 16)}</span>
 	                    <span data-i18n="seeker.section.recent">${t('seeker.section.recent')}</span>
 	                  </button>
 	                </section>
@@ -549,7 +651,7 @@ Eu sou o buffalo branco extinto`
               <p>And we tell the truth... even when we lie!</p>
             </div>
             <div class="about-gif-wrap">
-              <img class="pixel about-gif" src="./assets/gifs/3Drotate.gif" alt="BLISS 3D rotate" loading="lazy" />
+              <img class="pixel about-gif" src="./assets/shared/animations/3drotate.gif" alt="BLISS 3D rotate" loading="lazy" />
             </div>
           </div>
         `,
@@ -585,7 +687,7 @@ Eu sou o buffalo branco extinto`
                 <div class="wctl bevel" title="${t('win.maximize')}" data-action="max">&#x25A1;</div>
               </div>
               <div class="title-left">
-                <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml((APPS.find(app => app.id === 'mediaplayer') || { id:'mediaplayer', icon:'music', iconFile:'./assets/icons/BLISS%20mediaplayer.png' }), t('app.mediaplayer'), 16)}</span>
+                <span class="win-title-icon" data-win-title-icon="1" style="width:16px;height:16px;display:inline-flex;">${getThemedIconHtml((APPS.find(app => app.id === 'mediaplayer') || { id:'mediaplayer', icon:'music', iconFile:'./assets/themes/bliss98/icons/bliss-mediaplayer.png' }), t('app.mediaplayer'), 16)}</span>
                 <strong data-i18n="app.mediaplayer">${t('app.mediaplayer')}</strong>
               </div>
             </div>
@@ -716,7 +818,7 @@ Eu sou o buffalo branco extinto`
         art: () => `
           <section class="artists-scene" aria-label="${t('app.art')}">
             <div class="artists-dim" aria-hidden="true"></div>
-            <img class="artists-center-gif pixel" src="./assets/gifs/bliss.gif" alt="" />
+            <img class="artists-center-gif pixel" src="./assets/shared/animations/bliss.gif" alt="" />
             <div class="artists-content">
               <div class="artists-list">
                 <a class="artists-item" href="https://www.instagram.com/die.verson/" target="_blank" rel="noopener noreferrer">
@@ -743,20 +845,18 @@ Eu sou o buffalo branco extinto`
             </div>
           </section>
         `,
-        games: () => {
-          if(state.games.view === 'dope-skate'){
+        games: (skipRegisteredRuntimeRenderer = false) => {
+          const gameApp = getGameById(state.games.view);
+          const runtime = gameApp?.game?.runtime;
+          if(!skipRegisteredRuntimeRenderer && typeof runtime?.renderMarkup === 'function'){
+            const customMarkup = runtime.renderMarkup(gameApp);
+            if(typeof customMarkup === 'string') return composeGameRuntimeMarkup(gameApp, customMarkup);
+          }
+          if(runtime?.renderer === 'dope-skate'){
             return `
               <div class="skate-shell">
-                <div class="skate-topbar">
-                  <button class="skate-btn ghost" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 class="skate-title" data-i18n="games.dopeSkate">Dope Skate</h2>
-                  ${gameAudioControlsHtml()}
-                  <div class="skate-topbar-actions">
-                    <button class="skate-btn subtle" type="button" data-skate-action="menu" data-i18n="skate.action.menu">Menu</button>
-                  </div>
-                </div>
-                <div class="skate-body">
-                  <div class="skate-screen" id="skateScreen">
+                ${GAME_RUNTIME_TOOLBAR_SLOT}
+                <div class="skate-screen" id="skateScreen">
                     <div class="skate-canvas-wrap">
                       <canvas id="skateCanvas" class="pixel" width="640" height="360"></canvas>
                     </div>
@@ -842,7 +942,7 @@ Eu sou o buffalo branco extinto`
                             <div class="skate-shop-grid">
                               <div class="skate-shop-item">
                                 <strong data-i18n="skate.settings.difficulty">Difficulty</strong>
-                                <select class="skate-select" data-skate-setting="difficulty">
+                                <select class="skate-select" data-skate-setting="difficulty" name="dope-skate-difficulty">
                                   <option value="easy" data-i18n="skate.settings.difficultyEasy">Easy</option>
                                   <option value="medium" data-i18n="skate.settings.difficultyMedium">Medium</option>
                                   <option value="hard" data-i18n="skate.settings.difficultyHard">Hard</option>
@@ -954,154 +1054,29 @@ Eu sou o buffalo branco extinto`
                         <button class="skate-btn ghost" type="button" data-skate-action="menu" data-i18n="skate.action.menu">Menu</button>
                       </div>
                     </div>
-                  </div>
                 </div>
               </div>
             `;
           }
-          if(state.games.view === 'snake'){
+          if(runtime?.type === 'iframe'){
+            const title = t(gameApp.titleKey);
+            const touchControls = runtime.capabilities?.touchControls === true
+              ? `<button class="btn bevel doom-touch-controls" type="button" data-doom-touch-controls aria-pressed="false" data-i18n="games.doom.touchControls">${escapeHTML(t('games.doom.touchControls'))}</button>`
+              : '';
+            const gameAudio = runtime.capabilities?.audio === true ? gameAudioControlsHtml(createGameAudioInstanceSettings()) : '';
+            const actions = [];
+            if(runtime.capabilities?.fullscreen === true) actions.push(`<button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">${escapeHTML(t('games.fullscreen'))}</button>`);
+            if(runtime.capabilities?.credits === true && gameApp.game?.credits) actions.push(`<button class="btn bevel doom-open-link" type="button" data-game-credits="${escapeHTML(gameApp.id)}" data-i18n="${escapeHTML(runtime.creditsKey || 'games.credits.title')}">${escapeHTML(t(runtime.creditsKey || 'games.credits.title'))}</button>`);
             return `
-              <div class="snake-layout">
-                <div class="snake-main">
-                  <div class="snake-header">
-                    <div class="snake-topbar">
-                      <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                      ${gameAudioControlsHtml()}
-                    </div>
-                    <h2 class="snake-title">${t('games.snake')}</h2>
-                  </div>
-                  <div class="bevel-in snake-board-stats">
-                    <div class="tiny"><span data-i18n="snake.score">Score:</span> <strong data-snake-score>0</strong></div>
-                    <div class="tiny"><span data-i18n="snake.highScore">High Score:</span> <strong data-snake-high>0</strong></div>
-                    <div class="tiny"><span data-i18n="snake.length">Length:</span> <strong data-snake-length>3</strong></div>
-                    <div class="tiny"><span data-i18n="snake.level">Level:</span> <strong data-snake-level>1</strong></div>
-                    <div class="tiny snake-bonus-hidden" aria-hidden="true"><span data-i18n="snake.bonus">Bonus:</span> <strong data-snake-bonus>--</strong></div>
-                  </div>
-                  <div class="snake-board bevel-in" id="snakeBoard">
-                    <canvas id="snakeCanvas" class="pixel" width="320" height="320"></canvas>
-                    <div class="snake-overlay hidden" id="snakeOverlay">
-                      <div class="snake-overlay-box bevel">
-                        <strong data-snake-overlay-title data-i18n="snake.gameOver">Game Over</strong>
-                        <div class="tiny" data-snake-overlay-meta><span data-i18n="snake.score">Score:</span> <span data-snake-over-score>0</span></div>
-                        <button class="btn bevel" type="button" data-snake-action="playAgain" data-snake-overlay-btn data-i18n="snake.playAgain">Play again</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="snake-action-row">
-                    <button class="btn bevel" type="button" data-snake-action="primary" data-i18n="snake.start">Start</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }
-          if(state.games.view === 'minesweeper'){
-            const difficulty = state.minesweeper && state.minesweeper.difficulty ? state.minesweeper.difficulty : 'beginner';
-            return `
-              <div class="mine-shell">
-                <div class="mine-header">
-                  <div class="mine-topbar">
-                    <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                    <div class="mine-title-wrap">
-                      <h2 class="mine-title" data-i18n="games.minesweeper">Minesweeper</h2>
-                      <p class="tiny mine-tagline" data-i18n="minesweeper.tagline">“Watch your step, one wrong move could be your last.”</p>
-                    </div>
-                    <button class="btn bevel" type="button" data-mine-action="restart" data-i18n="minesweeper.action.restart">Restart</button>
-                    ${gameAudioControlsHtml()}
-                  </div>
-                  <div class="mine-controls">
-                    <label class="mine-control">
-                      <span class="tiny" data-i18n="minesweeper.difficulty">Difficulty</span>
-                      <select class="mine-select" data-mine-setting="difficulty">
-                        <option value="beginner"${difficulty === 'beginner' ? ' selected' : ''} data-i18n="minesweeper.difficulty.beginner">Beginner</option>
-                        <option value="intermediate"${difficulty === 'intermediate' ? ' selected' : ''} data-i18n="minesweeper.difficulty.intermediate">Intermediate</option>
-                        <option value="expert"${difficulty === 'expert' ? ' selected' : ''} data-i18n="minesweeper.difficulty.expert">Expert</option>
-                      </select>
-                    </label>
-                    <button class="btn bevel" type="button" data-mine-action="new" data-i18n="minesweeper.action.new">New board</button>
-                  </div>
-                  <div class="mine-stats">
-                    <div class="tiny"><span data-i18n="minesweeper.minesLeft">Mines left:</span> <strong data-mine-mines-left>10</strong></div>
-                    <div class="tiny"><span data-i18n="minesweeper.timer">Timer:</span> <strong data-mine-timer>0</strong></div>
-                    <div class="tiny"><span data-i18n="minesweeper.score">Score:</span> <strong data-mine-score>0</strong></div>
-                    <div class="tiny"><span data-i18n="minesweeper.best">Best:</span> <strong data-mine-best>0</strong></div>
-                  </div>
-                </div>
-                <div class="mine-board-shell">
-                  <div class="mine-board-wrap" id="mineBoardWrap">
-                    <div class="mine-board" id="mineBoard" role="grid" aria-label="${t('games.minesweeper')}"></div>
-                  </div>
-                  <div class="mine-status-row">
-                    <div class="tiny" data-mine-status data-i18n="minesweeper.status.ready">Ready for the first click.</div>
-                    <div class="tiny mine-help" data-i18n="minesweeper.instructions.touch">On touch, tap to reveal or long press to flag.</div>
-                  </div>
-                </div>
-                <div class="mine-overlay hidden" id="mineOverlay">
-                  <div class="mine-overlay-box bevel">
-                    <strong data-mine-overlay-title data-i18n="minesweeper.overlay.win">Board cleared</strong>
-                    <div class="tiny"><span data-i18n="minesweeper.overlay.score">Final score:</span> <span data-mine-over-score>0</span></div>
-                    <div class="tiny"><span data-i18n="minesweeper.overlay.time">Time:</span> <span data-mine-over-time>0</span></div>
-                    <button class="btn bevel" type="button" data-mine-action="viewboard" data-i18n="minesweeper.overlay.viewBoard">View board</button>
-                    <button class="btn bevel" type="button" data-mine-action="playAgain" data-i18n="minesweeper.overlay.playAgain">Play again</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }
-          if(state.games.view === 'sewer-skater' || state.games.view === 'antbuster' || state.games.view === 'bowman-2' || state.games.view === 'alien-hominid' || state.games.view === 'happy-wheels-demo' || state.games.view === 'line-rider-beta-2'){
-            const isAntbuster = state.games.view === 'antbuster';
-            const isBowman2 = state.games.view === 'bowman-2';
-            const isAlienHominid = state.games.view === 'alien-hominid';
-            const isHappyWheelsDemo = state.games.view === 'happy-wheels-demo';
-            const isLineRiderBeta2 = state.games.view === 'line-rider-beta-2';
-            const titleKey = isAntbuster ? 'games.antbuster' : isBowman2 ? 'games.bowman2' : isAlienHominid ? 'games.alienHominid' : isHappyWheelsDemo ? 'games.happyWheelsDemo' : isLineRiderBeta2 ? 'games.lineRiderBeta2' : 'games.sewerSkater';
-            const title = isAntbuster ? 'Antbuster' : isBowman2 ? 'Bowman 2' : isAlienHominid ? 'Alien Hominid' : isHappyWheelsDemo ? 'Happy Wheels Demo' : isLineRiderBeta2 ? 'Line Rider Beta 2' : 'Sewer Skater';
-            const playerAttribute = isAntbuster ? 'data-antbuster-player' : isBowman2 ? 'data-bowman-2-player' : isAlienHominid ? 'data-alien-hominid-player' : isHappyWheelsDemo ? 'data-happy-wheels-demo-player' : isLineRiderBeta2 ? 'data-line-rider-beta-2-player' : 'data-sewer-skater-player';
-            return `
-              <div class="sewer-skater-shell">
+              <div class="${escapeHTML(runtime.shellClass || 'doom-shell')}">
                 <div class="sewer-skater-toolbar">
                   <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="${titleKey}">${title}</h2>
-                  ${gameAudioControlsHtml()}
+                  <h2 data-i18n="${escapeHTML(gameApp.titleKey)}">${escapeHTML(title)}</h2>
+                  ${touchControls}
+                  ${gameAudio}
+                  ${actions.length ? `<div class="game-player-actions">${actions.join('')}</div>` : ''}
                 </div>
-                <div class="sewer-skater-stage" ${playerAttribute} aria-live="polite"></div>
-              </div>
-            `;
-          }
-          if(state.games.view === 'doom'){
-            return `
-              <div class="doom-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.doom">DOOM</h2>
-                  <button class="btn bevel doom-touch-controls" type="button" data-doom-touch-controls aria-pressed="false" data-i18n="games.doom.touchControls">Touch Controls</button>
-                  ${gameAudioControlsHtml()}
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="doom" data-i18n="games.doom.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" data-game-audio-frame src="./assets/games/doom/player/index.html" title="DOOM powered by Freedoom" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'vice-city'){
-            return `
-              <div class="doom-shell vice-city-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.viceCity">GTA Vice City</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="vice-city" data-i18n="games.viceCity.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://vc.cinevo.us/vice-city/index.html" title="GTA Vice City hosted by Cinevo" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
-              </div>
-            `;
-          }
-          if(state.games.view === 'nz-portable'){
-            return `
-              <div class="doom-shell nz-portable-shell">
-                <div class="sewer-skater-toolbar">
-                  <button class="btn bevel" type="button" data-games-action="back" data-i18n="games.back">Back</button>
-                  <h2 data-i18n="games.nzPortable">NZ Portable</h2>
-                  <div class="game-player-actions"><button class="btn bevel game-fullscreen-toggle" type="button" data-game-fullscreen data-i18n="games.fullscreen">Fullscreen</button><button class="btn bevel doom-open-link" type="button" data-game-credits="nz-portable" data-i18n="games.nzPortable.credits">Credits &amp; Sources</button></div>
-                </div>
-                <iframe class="doom-player-frame" src="https://nzp.gay/" title="NZ Portable" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+                <iframe class="${escapeHTML(runtime.frameClass || 'doom-player-frame')}"${runtime.capabilities?.audio === true ? ` data-game-audio-frame data-game-audio-message="${escapeHTML(runtime.communication?.messageTypes?.audio || 'bliss-game-audio')}"${runtime.communication?.volumeMethod ? ` data-game-audio-method="${escapeHTML(runtime.communication.volumeMethod)}"` : ''}` : ''} src="${escapeHTML(runtime.url)}" title="${escapeHTML(runtime.title || title)}" allow="${escapeHTML(runtime.allow || 'autoplay; fullscreen') }"></iframe>
               </div>
             `;
           }
@@ -1144,9 +1119,11 @@ Eu sou o buffalo branco extinto`
         'dope-skate': () => {
           const prevView = state.games.view;
           state.games.view = 'dope-skate';
-          const html = CONTENT.games();
-          state.games.view = prevView;
-          return html;
+          try{
+            return CONTENT.games(true);
+          } finally {
+            state.games.view = prevView;
+          }
         },
         videos: () => `
           <div class="videos-shell">
@@ -1179,7 +1156,7 @@ Eu sou o buffalo branco extinto`
           const grid = POEMS.map(poem => `
             <button class="poetry-item" type="button" data-poem-id="${poem.id}">
               <div class="pixel" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-                ${getThemedIconHtml({ icon: 'file', id: poem.id, iconFile: './assets/icons/poetry2.png' }, getPoemTitle(poem), 40)}
+                ${getThemedIconHtml({ icon: 'file', id: poem.id, iconFile: './assets/themes/bliss98/icons/poetry2.png' }, getPoemTitle(poem), 40)}
               </div>
               <span>${escapeHTML(getPoemTitle(poem))}</span>
             </button>
@@ -1217,7 +1194,7 @@ Eu sou o buffalo branco extinto`
             <div><strong>${t('contact.label.instagramBLISS')}</strong> <a href="https://www.instagram.com/blissworldweb/" target="_blank" rel="noopener noreferrer">@blissworldweb</a></div>
           </div>
           <div style="display:flex; justify-content:center; margin:10px 0 6px 0;">
-            <img class="pixel" src="./assets/gifs/smilehue.gif" alt="smile hue gif" style="display:block; width:min(100%, 280px); height:auto;" loading="lazy" />
+            <img class="pixel" src="./assets/shared/animations/smilehue.gif" alt="smile hue gif" style="display:block; width:min(100%, 280px); height:auto;" loading="lazy" />
           </div>
         `,
         ical: () => renderICalApp(),
@@ -1241,7 +1218,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="general" id="settingsPanel_general">
                 <div class="settings-general">
                   <div class="settings-logo">
-                    <img class="pixel" src="./assets/icons/computer.png" data-settings-icon="computer.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/bliss98/icons/computer.png" data-settings-icon="computer.png" width="48" height="48" alt="" />
                   </div>
                   <div class="settings-summary">
                     <strong data-i18n="settings.general.title">BLISS 98</strong>
@@ -1265,7 +1242,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="language" id="settingsPanel_language">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/icons/language.png" data-settings-icon="language.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/bliss98/icons/language.png" data-settings-icon="language.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.languageTab">Language</strong>
@@ -1280,7 +1257,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/icons/appearance.png" data-settings-icon="appearance.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/bliss98/icons/appearance.png" data-settings-icon="appearance.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.appearanceTab">Appearance</strong>
@@ -1368,21 +1345,21 @@ Eu sou o buffalo branco extinto`
                     <button class="theme-thumb bevel" type="button" data-set-theme="xp98" data-theme-thumb="xp98">
                       <div class="theme-preview theme-preview-xp98">
                         <div class="theme-preview-bar"></div>
-                        <div class="theme-preview-body" style="background:url('./assets/wallpapers/BlissXP.png') center/cover no-repeat;"></div>
+                        <div class="theme-preview-body" style="background:url('./assets/shared/wallpapers/blissxp.png') center/cover no-repeat;"></div>
                       </div>
                       <span data-i18n="theme.xp98">XP98</span>
                     </button>
                     <button class="theme-thumb bevel" type="button" data-set-theme="scarbliss" data-theme-thumb="scarbliss">
                       <div class="theme-preview theme-preview-scarbliss">
                         <div class="theme-preview-bar"></div>
-                        <div class="theme-preview-body" style="background:url('./assets/wallpapers/scarbliss.png') center/cover no-repeat;"></div>
+                        <div class="theme-preview-body" style="background:url('./assets/shared/wallpapers/scarbliss.png') center/cover no-repeat;"></div>
                       </div>
                       <span data-i18n="theme.scarbliss">ScarBliss</span>
                     </button>
                     <button class="theme-thumb bevel" type="button" data-set-theme="diev" data-theme-thumb="diev">
                       <div class="theme-preview theme-preview-diev">
                         <div class="theme-preview-bar"></div>
-                        <div class="theme-preview-body" style="background:url('./assets/wallpapers/clouds.png') center/cover no-repeat;"></div>
+                        <div class="theme-preview-body" style="background:url('./assets/shared/wallpapers/clouds.png') center/cover no-repeat;"></div>
                       </div>
                       <span data-i18n="theme.diev">DIEV</span>
                     </button>
@@ -1557,15 +1534,15 @@ Eu sou o buffalo branco extinto`
                           <span class="wallpaper-card-label" data-i18n="wallpaper.classic">Classic Teal</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissos">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/BlissOS.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissos.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">BlissOS</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bigcat">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/bigcat.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/bigcat.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.bigcat">Big Cat</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="aqua">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/Aqua.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/aqua.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.aqua">Aqua</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bliss">
@@ -1573,15 +1550,15 @@ Eu sou o buffalo branco extinto`
                           <span class="wallpaper-card-label" data-i18n="wallpaper.bliss">Sunrise</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="clouds">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/clouds.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/clouds.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.clouds">Clouds</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/galaxy.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.galaxy">Galaxy</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy-blue">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/galaxy%20blue.jpg') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy-blue.jpg') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.galaxyBlue">Galaxy Blue</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="diev">
@@ -1597,11 +1574,11 @@ Eu sou o buffalo branco extinto`
                           <span class="wallpaper-card-label" data-i18n="wallpaper.matrix">Matrix</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissxp">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/BlissXP.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissxp.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.blissxp">BlissXP</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="scarbliss">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/wallpapers/scarbliss.png') center/cover no-repeat;"></span>
+                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/scarbliss.png') center/cover no-repeat;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.scarbliss">ScarBliss</span>
                         </button>
                       </div>
@@ -1614,7 +1591,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="dock" id="settingsPanel_dock">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/BlissOS/dock.png" data-settings-icon="dock.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/blissos/icons/dock.png" data-settings-icon="dock.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.tab.dock">Dock</strong>
@@ -1673,7 +1650,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="sound" id="settingsPanel_sound">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/icons/Sound.png" data-settings-icon="Sound.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/bliss98/icons/sound.png" data-settings-icon="Sound.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.soundTab">Sounds</strong>
@@ -1706,7 +1683,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="system" id="settingsPanel_system">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/icons/system.png" data-settings-icon="system.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/themes/bliss98/icons/system.png" data-settings-icon="system.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.systemTab">System</strong>
@@ -1773,7 +1750,7 @@ Eu sou o buffalo branco extinto`
               <div class="settings-panel" role="tabpanel" data-tab="performance" id="settingsPanel_performance">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
-                    <img class="pixel" src="./assets/icons/performance.png" data-settings-icon="performance.png" width="48" height="48" alt="" />
+                    <img class="pixel" src="./assets/shared/icons/performance.png" data-settings-icon="performance.png" width="48" height="48" alt="" />
                   </div>
                   <div>
                     <strong data-i18n="settings.animationsTab">Animations</strong>

@@ -1,4 +1,0 @@
-Total messages: 2 (Errors: 2, Warnings: 0)
-
-[ERROR] Failed to load resource: net::ERR_CONTENT_LENGTH_MISMATCH @ http://127.0.0.1:4173/assets/icons/applemusic.png:0
-[ERROR] Failed to load resource: net::ERR_CONTENT_LENGTH_MISMATCH @ http://127.0.0.1:4173/assets/icons/deezer.png:0

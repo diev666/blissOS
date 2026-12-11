@@ -19,9 +19,33 @@ const mimeTypes = new Map([
   ['.jpeg', 'image/jpeg'],
   ['.svg', 'image/svg+xml'],
   ['.mp3', 'audio/mpeg'],
+  ['.flac', 'audio/flac'],
   ['.wav', 'audio/wav'],
   ['.mp4', 'video/mp4'],
 ]);
+
+function parseByteRange(header, size){
+  if(typeof header !== 'string' || !/^bytes=/i.test(header.trim())) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if(!match) return null;
+  if(!match[1] && !match[2]) return { unsatisfiable: true };
+  if(size <= 0) return { unsatisfiable: true };
+
+  if(!match[1]){
+    const suffixLength = Number(match[2]);
+    if(!Number.isSafeInteger(suffixLength) || suffixLength <= 0){
+      return { unsatisfiable: true };
+    }
+    return { start: Math.max(0, size - suffixLength), end: size - 1 };
+  }
+
+  const start = Number(match[1]);
+  const requestedEnd = match[2] ? Number(match[2]) : size - 1;
+  if(!Number.isSafeInteger(start) || !Number.isSafeInteger(requestedEnd) || start >= size || requestedEnd < start){
+    return { unsatisfiable: true };
+  }
+  return { start, end: Math.min(requestedEnd, size - 1) };
+}
 
 const server = createServer((request, response) => {
   let pathname;
@@ -43,17 +67,43 @@ const server = createServer((request, response) => {
     return;
   }
 
-  response.writeHead(200, {
-    'Content-Type': mimeTypes.get(extname(filePath).toLowerCase()) || 'application/octet-stream',
-    'Content-Length': statSync(filePath).size,
+  const fileSize = statSync(filePath).size;
+  const range = parseByteRange(request.headers.range, fileSize);
+  const contentType = mimeTypes.get(extname(filePath).toLowerCase()) || 'application/octet-stream';
+  if(range?.unsatisfiable){
+    response.writeHead(416, {
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes */${fileSize}`,
+      'Content-Length': 0,
+      'Content-Type': contentType,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    }).end();
+    return;
+  }
+
+  const partial = !!range;
+  const contentLength = partial ? range.end - range.start + 1 : fileSize;
+  const headers = {
+    'Accept-Ranges': 'bytes',
+    'Content-Type': contentType,
+    'Content-Length': contentLength,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+  if(partial){
+    headers['Content-Range'] = `bytes ${range.start}-${range.end}/${fileSize}`;
+  }
+  response.writeHead(partial ? 206 : 200, headers);
   if(request.method === 'HEAD'){
     response.end();
     return;
   }
-  createReadStream(filePath).pipe(response);
+  const stream = partial
+    ? createReadStream(filePath, { start: range.start, end: range.end })
+    : createReadStream(filePath);
+  stream.on('error', () => response.destroy());
+  stream.pipe(response);
 });
 
 server.listen(port, '127.0.0.1', () => {

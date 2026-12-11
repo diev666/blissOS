@@ -1,4 +1,4 @@
-let sewerSkaterRufflePromise = null;
+let sharedRuffleLibraryPromise = null;
 const INITIAL_DESKTOP_ARRANGE_KEY = 'bliss98_initial_desktop_arrange_pending';
 const GAME_FAVORITES_KEY = 'bliss98_games_favorites';
 function loadGameFavorites(){
@@ -22,20 +22,177 @@ function toggleGameFavorite(id){
 }
 
 const GAME_AUDIO_KEY = 'bliss98_game_audio_settings';
+const DEFAULT_GAME_AUDIO_VOLUME = 0.5;
+const GAME_FLOATING_DIALOGS = new Map();
+let gameFloatingDialogSequence = 0;
+
+function createGameFloatingDialog({ key, type, title, role = 'dialog', showCloseButton = false, buildContent, actions = [] }){
+  const activeDialog = GAME_FLOATING_DIALOGS.get(key);
+  if(activeDialog?.isConnected){
+    activeDialog.querySelector('[data-game-dialog-primary]')?.focus({ preventScroll:true });
+    return activeDialog;
+  }
+  if(activeDialog) GAME_FLOATING_DIALOGS.delete(key);
+
+  const sequence = ++gameFloatingDialogSequence;
+  const titleId = 'bliss-game-dialog-title-' + sequence;
+  const descriptionId = 'bliss-game-dialog-description-' + sequence;
+  const dialog = document.createElement('section');
+  dialog.className = 'bliss-game-runtime-error-dialog bliss-game-floating-dialog bliss-game-floating-dialog--' + type;
+  dialog.dataset.dialogType = type;
+  dialog.setAttribute('role', role);
+  dialog.setAttribute('aria-modal', 'false');
+  dialog.setAttribute('aria-labelledby', titleId);
+  dialog.setAttribute('aria-describedby', descriptionId);
+
+  const titlebar = document.createElement('div');
+  titlebar.className = 'bliss-game-runtime-error-titlebar aqua-ui-titlebar-chrome';
+  titlebar.dataset.drag = '1';
+  const titleNode = document.createElement('strong');
+  titleNode.id = titleId;
+  titleNode.textContent = String(title || '');
+  titlebar.append(titleNode);
+  if(showCloseButton){
+    const close = document.createElement('button');
+    close.className = 'btn bevel bliss-game-floating-close';
+    close.type = 'button';
+    close.dataset.windowNoDrag = 'true';
+    close.setAttribute('aria-label', t('aria.close'));
+    close.title = t('aria.close');
+    close.textContent = '×';
+    titlebar.append(close);
+  }
+
+  const content = document.createElement('div');
+  content.className = 'bliss-game-runtime-error-content bliss-game-floating-dialog-content bliss-game-floating-dialog-content--' + type;
+  if(typeof buildContent === 'function') buildContent(content, descriptionId);
+
+  const actionsNode = document.createElement('div');
+  actionsNode.className = 'bliss-game-runtime-error-actions bliss-game-floating-dialog-actions';
+  let stopDialogDragging = ()=>{};
+  const onDialogKeyDown = event=>{
+    if(event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeDialog();
+  };
+  const closeDialog = ()=>{
+    stopDialogDragging();
+    stopDialogDragging = ()=>{};
+    dialog.removeEventListener('keydown', onDialogKeyDown);
+    if(GAME_FLOATING_DIALOGS.get(key) === dialog) GAME_FLOATING_DIALOGS.delete(key);
+    dialog.remove();
+  };
+  dialog.addEventListener('keydown', onDialogKeyDown);
+  titlebar.querySelector('.bliss-game-floating-close')?.addEventListener('click', closeDialog);
+  actions.forEach(action=>{
+    const button = document.createElement('button');
+    button.className = 'btn bevel';
+    button.type = 'button';
+    button.textContent = action.label;
+    if(action.primary){
+      button.dataset.gameDialogPrimary = 'true';
+      button.style.fontWeight = '700';
+    }
+    button.addEventListener('click', ()=>{
+      if(typeof action.onClick === 'function') action.onClick();
+      if(action.closeOnClick !== false) closeDialog();
+    });
+    actionsNode.append(button);
+  });
+
+  dialog.append(titlebar, content, actionsNode);
+  dialog.tabIndex = -1;
+  GAME_FLOATING_DIALOGS.set(key, dialog);
+  document.body.append(dialog);
+  if(typeof window.makeBlissRuntimeErrorDialogDraggable === 'function'){
+    stopDialogDragging = window.makeBlissRuntimeErrorDialogDraggable(dialog) || stopDialogDragging;
+  }
+  dialog.querySelector('[data-game-dialog-primary]')?.focus({ preventScroll:true });
+  return dialog;
+}
+
+function showGameRuntimeErrorDialog(appId, titleKey, message){
+  const detail = String(message || t('games.runtime.failed')).trim().slice(0, 4000);
+  const key = 'error\u0000' + (appId || 'game') + '\u0000' + detail;
+  const appName = t(titleKey || APPS.find(app=>app.id === appId)?.titleKey || 'app.games');
+  return createGameFloatingDialog({
+    key,
+    type:'error',
+    title:t('games.runtime.errorTitle'),
+    role:'alertdialog',
+    buildContent(content, descriptionId){
+      const heading = document.createElement('div');
+      heading.className = 'bliss-game-runtime-error-heading';
+      const alertIcon = document.createElement('img');
+      alertIcon.className = 'bliss-game-runtime-error-icon';
+      alertIcon.src = './assets/shared/ui/alert.png';
+      alertIcon.alt = '';
+      alertIcon.setAttribute('aria-hidden', 'true');
+      const headingText = document.createElement('div');
+      const appLabel = document.createElement('strong');
+      appLabel.textContent = appName;
+      const summary = document.createElement('p');
+      summary.id = descriptionId;
+      summary.textContent = t('games.runtime.errorSummary').replace('{app}', appName);
+      headingText.append(appLabel, summary);
+      heading.append(alertIcon, headingText);
+
+      const detailLabel = document.createElement('div');
+      detailLabel.className = 'bliss-game-runtime-error-detail-label';
+      detailLabel.textContent = t('games.runtime.errorDetails');
+      const details = document.createElement('pre');
+      details.className = 'bliss-game-runtime-error-details';
+      details.textContent = detail;
+      content.append(heading, detailLabel, details);
+    },
+    actions:[{ label:t('common.ok'), primary:true }],
+  });
+}
+function showGameRuntimeErrorDialogForDebug(){
+  const app = getGameById(state.activeWindowId) || getRegisteredGames()[0] || null;
+  return showGameRuntimeErrorDialog(
+    app?.id || 'games',
+    app?.titleKey || 'app.games',
+    t('games.runtime.debugTestDetail')
+  );
+}
+
+// Shift+G opens the shared runtime error dialog without changing game state.
+document.addEventListener('keydown', event=>{
+  if(!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.repeat || String(event.key || '').toLowerCase() !== 'g') return;
+  if(event.target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  showGameRuntimeErrorDialogForDebug();
+}, true);
+
 function loadGameAudioSettings(){
   try{
     const raw = safeStorage.getItem(GAME_AUDIO_KEY);
-    if(!raw) return { volume:0.8, muted:false };
+    if(!raw) return { volume:DEFAULT_GAME_AUDIO_VOLUME, lastNonZeroVolume:DEFAULT_GAME_AUDIO_VOLUME, muted:false };
     const parsed = JSON.parse(raw);
+    const volume = Number.isFinite(parsed.volume) ? clamp(parsed.volume, 0, 1) : DEFAULT_GAME_AUDIO_VOLUME;
     return {
-      volume: Number.isFinite(parsed.volume) ? clamp(parsed.volume, 0, 1) : 0.8,
+      volume,
+      lastNonZeroVolume:Number.isFinite(parsed.lastNonZeroVolume) && parsed.lastNonZeroVolume > 0
+        ? clamp(parsed.lastNonZeroVolume, 0, 1)
+        : (volume > 0 ? volume : DEFAULT_GAME_AUDIO_VOLUME),
       muted: !!parsed.muted,
     };
   } catch {
-    return { volume:0.8, muted:false };
+    return { volume:DEFAULT_GAME_AUDIO_VOLUME, lastNonZeroVolume:DEFAULT_GAME_AUDIO_VOLUME, muted:false };
   }
 }
 let gameAudioSettings = loadGameAudioSettings();
+
+function createGameAudioInstanceSettings(){
+  return {
+    volume:DEFAULT_GAME_AUDIO_VOLUME,
+    lastNonZeroVolume:DEFAULT_GAME_AUDIO_VOLUME,
+    muted:false,
+  };
+}
 
 function getEffectiveGameVolume(){
   return gameAudioSettings.muted ? 0 : gameAudioSettings.volume;
@@ -45,218 +202,1377 @@ function saveGameAudioSettings(){
   try{ safeStorage.setItem(GAME_AUDIO_KEY, JSON.stringify(gameAudioSettings)); } catch {}
 }
 
-function gameAudioControlsHtml(){
+function gameAudioControlsHtml(settings=createGameAudioInstanceSettings()){
+  const initialVolume = Math.round(clamp(Number(settings?.volume) || 0, 0, 1) * 100);
+  const initiallyMuted = !!settings?.muted || initialVolume === 0;
   return `
     <div class="game-audio-controls" role="group" aria-label="${t('games.audio')}" data-game-audio-controls>
-      <button class="btn bevel flash-audio-button" type="button" data-game-audio-mute aria-pressed="false">
+      <button class="btn bevel flash-audio-button" type="button" data-game-audio-mute aria-pressed="${initiallyMuted}">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>
       </button>
       <label class="game-audio-slider-wrap">
-        <input type="range" min="0" max="100" step="1" data-game-audio-slider aria-label="${t('games.volume')}" title="${t('games.volume')}" />
+        <input type="range" min="0" max="100" step="1" value="${initialVolume}" data-game-audio-slider aria-valuetext="${initialVolume}%" aria-label="${t('games.volume')}" title="${t('games.volume')}" />
       </label>
-      <span class="tiny game-audio-value" data-game-audio-value>80%</span>
+      <span class="tiny game-audio-value" data-game-audio-value>${initialVolume}%</span>
     </div>
   `;
 }
 
-function updateGameAudioControls(root=document){
+const GAME_RUNTIME_TOOLBAR_SLOT = '<!--BLISS_GAME_RUNTIME_TOOLBAR_SLOT-->';
+const GAME_FULLSCREEN_ICON_HTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2h6v6l-2-2-4 4-2-2 4-4zM8 18H2v-6l2 2 4-4 2 2-4 4z"/></svg>';
+
+function setGameFullscreenButtonState(button, active){
+  if(!button) return;
+  const key = active ? 'games.fullscreen.exit' : 'games.fullscreen';
+  button.setAttribute('data-i18n-aria', key);
+  const label = button.querySelector('[data-game-fullscreen-label]');
+  if(label){
+    label.dataset.i18n = key;
+    label.textContent = t(key);
+  } else {
+    button.textContent = t(key);
+  }
+  button.setAttribute('aria-label', t(key));
+  button.setAttribute('aria-pressed', String(!!active));
+}
+
+function getGameRuntimeToolbarActions(runtime){
+  if(Array.isArray(runtime?.toolbarActions)) return runtime.toolbarActions;
+  if(runtime?.type === 'flash') return ['fullscreen','credits','audio'];
+  if(runtime?.type === 'iframe') return ['touchControls','audio','fullscreen','credits'];
+  if(runtime?.capabilities?.fullscreen === true) return ['fullscreen'];
+  return [];
+}
+
+function renderGameRuntimeToolbar(app){
+  const runtime = app?.game?.runtime || {};
+  const capabilities = runtime.capabilities || {};
+  const actions = getGameRuntimeToolbarActions(runtime);
+  let audio = '';
+  let touchControls = '';
+  const actionButtons = [];
+
+  actions.forEach(action=>{
+    if(action === 'audio'){
+      if(capabilities.audio === true) audio = gameAudioControlsHtml();
+      return;
+    }
+    if(action === 'touchControls'){
+      if(capabilities.touchControls !== true) return;
+      const key = runtime.touchControlsKey || 'games.touchControls';
+      touchControls = `<button class="btn bevel game-touch-controls doom-touch-controls" type="button" data-game-runtime-action="touchControls" aria-pressed="false" data-i18n="${escapeHTML(key)}">${escapeHTML(t(key))}</button>`;
+      return;
+    }
+    if(action === 'fullscreen'){
+      if(capabilities.fullscreen !== true) return;
+      const aquaOnlyAction = runtime.type === 'custom' && !Array.isArray(runtime.toolbarActions);
+      actionButtons.push(`<button class="btn bevel game-fullscreen-toggle" type="button" data-game-runtime-action="fullscreen" aria-label="${escapeHTML(t('games.fullscreen'))}" data-i18n-aria="games.fullscreen" aria-pressed="false"${aquaOnlyAction ? ' data-game-aqua-titlebar-action="fullscreen"' : ''}>${GAME_FULLSCREEN_ICON_HTML}<span data-game-fullscreen-label data-i18n="games.fullscreen">${escapeHTML(t('games.fullscreen'))}</span></button>`);
+      return;
+    }
+    if(action === 'credits'){
+      if(capabilities.credits !== true || !app?.game?.credits) return;
+      const key = runtime.creditsKey || 'games.credits.title';
+      actionButtons.push(`<button class="btn bevel game-credits-button doom-open-link" type="button" data-game-runtime-action="credits" data-i18n="${escapeHTML(key)}">${escapeHTML(t(key))}</button>`);
+      return;
+    }
+    if(action && typeof action === 'object' && action.id && action.labelKey){
+      const id = String(action.id);
+      const key = String(action.labelKey);
+      actionButtons.push(`<button class="btn bevel" type="button" data-game-runtime-action="${escapeHTML(id)}" data-i18n="${escapeHTML(key)}">${escapeHTML(t(key))}</button>`);
+    }
+  });
+
+  const actionsMarkup = actionButtons.length ? `<div class="game-player-actions">${actionButtons.join('')}</div>` : '';
+  if(!audio && !touchControls && !actionsMarkup) return '';
+  const toolbarClass = runtime.type === 'flash' ? 'ruffle-game-toolbar' : 'sewer-skater-toolbar';
+  const aquaOnlyToolbar = runtime.type === 'custom' && !Array.isArray(runtime.toolbarActions) && actions.includes('fullscreen');
+  const contents = runtime.type === 'flash'
+    ? `${actionsMarkup}${audio}`
+    : runtime.type === 'iframe'
+      ? `${touchControls}${audio}${actionsMarkup}`
+      : `${audio}${touchControls}${actionsMarkup}`;
+  return `<div class="${toolbarClass} game-runtime-toolbar" data-game-runtime-toolbar${aquaOnlyToolbar ? ' data-game-aqua-titlebar-only="true"' : ''}>${contents}</div>`;
+}
+
+function composeGameRuntimeMarkup(app, markup){
+  if(typeof markup !== 'string' || !markup.includes(GAME_RUNTIME_TOOLBAR_SLOT)) return markup;
+  return markup.replace(GAME_RUNTIME_TOOLBAR_SLOT, renderGameRuntimeToolbar(app));
+}
+
+function rememberAquaToolbarPosition(node){
+  if(!node || node._aquaGameToolbarAnchor || !node.parentNode) return;
+  const anchor = document.createComment('BLISS_AQUA_GAME_TOOLBAR_POSITION');
+  node.parentNode.insertBefore(anchor, node);
+  node._aquaGameToolbarAnchor = anchor;
+}
+
+function moveAquaToolbarNode(node, destination){
+  if(!node || !destination) return;
+  rememberAquaToolbarPosition(node);
+  destination.appendChild(node);
+}
+
+function restoreAquaToolbarNode(node){
+  if(!node || node.nodeType !== Node.ELEMENT_NODE) return false;
+  const anchor = node._aquaGameToolbarAnchor;
+  if(anchor?.parentNode){
+    anchor.parentNode.insertBefore(node, anchor.nextSibling);
+    anchor.remove();
+    delete node._aquaGameToolbarAnchor;
+  }
+  if(node.dataset?.aquaOriginalClass !== undefined){
+    node.className = node.dataset.aquaOriginalClass;
+    delete node.dataset.aquaOriginalClass;
+  }
+  if(node.dataset?.aquaOriginalInputClass !== undefined){
+    const input = node.matches?.('[data-game-audio-slider]') ? node : node.querySelector?.('[data-game-audio-slider]');
+    if(input) input.className = node.dataset.aquaOriginalInputClass;
+    delete node.dataset.aquaOriginalInputClass;
+  }
+  if(node.dataset?.gameRuntimeAction === 'touchControls' && node.hasAttribute('aria-checked')){
+    node.setAttribute('aria-pressed', node.getAttribute('aria-checked'));
+    node.removeAttribute('aria-checked');
+  }
+  if(node.dataset?.aquaOriginalRole !== undefined){
+    if(node.dataset.aquaOriginalRole) node.setAttribute('role', node.dataset.aquaOriginalRole);
+    else node.removeAttribute('role');
+    delete node.dataset.aquaOriginalRole;
+  }
+  return true;
+}
+
+function createAquaGameSettingsControl(winEl, titlebar){
+  let controls = titlebar.querySelector(':scope > .aqua-game-titlebar-right');
+  if(controls) return controls;
+  controls = document.createElement('div');
+  controls.className = 'aqua-game-titlebar-right';
+  controls.dataset.windowNoDrag = 'true';
+  controls.innerHTML = `
+    <div class="aqua-ui-settings-gear aqua-ui-titlebar-chrome" data-aqua-game-settings hidden>
+      <button class="aqua-game-settings-trigger" type="button" aria-label="${escapeHTML(t('games.settings'))}" data-i18n-aria="games.settings" aria-haspopup="menu" aria-expanded="false" aria-controls="${escapeHTML(winEl.id)}-game-settings-menu">
+        <span aria-hidden="true">⚙</span><svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="m2 3.5 3 3 3-3"/></svg>
+      </button>
+      <div class="menu-panel" id="${escapeHTML(winEl.id)}-game-settings-menu" role="menu" hidden></div>
+    </div>
+  `;
+  titlebar.appendChild(controls);
+  return controls;
+}
+
+function appendAquaGameMenuAction(panel, button){
+  if(!button) return;
+  if(button.dataset.aquaOriginalClass === undefined) button.dataset.aquaOriginalClass = button.className;
+  if(button.dataset.aquaOriginalRole === undefined) button.dataset.aquaOriginalRole = button.getAttribute('role') || '';
+  button.classList.remove('btn','bevel');
+  button.classList.add('menu-item');
+  if(button.dataset.gameRuntimeAction === 'touchControls'){
+    const checked = button.getAttribute('aria-checked') === 'true' || button.getAttribute('aria-pressed') === 'true';
+    button.classList.add('aqua-game-touch-controls');
+    button.removeAttribute('aria-pressed');
+    button.setAttribute('aria-checked', String(checked));
+    button.setAttribute('role','menuitemcheckbox');
+  } else {
+    button.setAttribute('role','menuitem');
+  }
+  moveAquaToolbarNode(button, panel);
+}
+
+function setAquaGameNodeHidden(node, hidden){
+  if(!node) return;
+  if(node.dataset.aquaOriginalHidden === undefined) node.dataset.aquaOriginalHidden = String(node.hidden);
+  node.hidden = hidden;
+}
+
+function restoreAquaGameNodeHidden(node){
+  if(!node || node.dataset.aquaOriginalHidden === undefined) return;
+  node.hidden = node.dataset.aquaOriginalHidden === 'true';
+  delete node.dataset.aquaOriginalHidden;
+}
+
+function buildAquaMinesweeperSettingsMenu(winEl, panel){
+  if(winEl.id !== 'win_minesweeper') return false;
+  const select = winEl.querySelector('[data-mine-setting="difficulty"]');
+  const difficultyControl = select?.closest('.mine-control');
+  const restartButton = winEl.querySelector('[data-mine-action="restart"]');
+  const newBoardButton = winEl.querySelector('[data-mine-action="new"]');
+  const controlsContainer = newBoardButton?.closest('.mine-controls');
+  if(!select || !difficultyControl || !restartButton || !newBoardButton || !controlsContainer) return false;
+
+  const group = document.createElement('div');
+  group.className = 'aqua-game-minesweeper-difficulty';
+  group.setAttribute('role','group');
+  const heading = document.createElement('div');
+  heading.className = 'aqua-game-menu-heading';
+  heading.id = winEl.id + '-game-difficulty-label';
+  heading.dataset.i18n = 'minesweeper.difficulty';
+  heading.textContent = t('minesweeper.difficulty');
+  group.setAttribute('aria-labelledby', heading.id);
+  group.append(heading);
+
+  winEl._aquaGameMinesweeperSettingsController?.abort();
+  const controller = new AbortController();
+  winEl._aquaGameMinesweeperSettingsController = controller;
+  const syncSelection = ()=>{
+    group.querySelectorAll('[data-aqua-mine-difficulty]').forEach(button=>{
+      button.setAttribute('aria-checked', String(button.dataset.aquaMineDifficulty === select.value));
+    });
+  };
+  Array.from(select.options).forEach(option=>{
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu-item aqua-game-minesweeper-option';
+    button.setAttribute('role','menuitemradio');
+    button.dataset.aquaMineDifficulty = option.value;
+    if(option.dataset.i18n){
+      button.dataset.i18n = option.dataset.i18n;
+      button.textContent = t(option.dataset.i18n);
+    } else {
+      button.textContent = option.textContent;
+    }
+    button.addEventListener('click', event=>{
+      event.preventDefault();
+      if(select.value !== option.value){
+        select.value = option.value;
+        select.dispatchEvent(new Event('change',{ bubbles:true }));
+      }
+      syncSelection();
+    }, { signal:controller.signal });
+    group.append(button);
+  });
+  select.addEventListener('change', syncSelection, { signal:controller.signal });
+  syncSelection();
+  panel.append(group);
+
+  const separator = document.createElement('hr');
+  separator.setAttribute('aria-hidden','true');
+  panel.append(separator);
+  appendAquaGameMenuAction(panel, newBoardButton);
+  setAquaGameNodeHidden(difficultyControl, true);
+  setAquaGameNodeHidden(restartButton, true);
+  controlsContainer.classList.add('aqua-game-controls-empty');
+  winEl._aquaGameMinesweeperPresentation = {
+    select,
+    difficultyControl,
+    restartButton,
+    newBoardButton,
+    controlsContainer,
+  };
+  return true;
+}
+
+function restoreAquaMinesweeperSettingsPresentation(winEl){
+  const presentation = winEl?._aquaGameMinesweeperPresentation;
+  if(!presentation) return false;
+  winEl._aquaGameMinesweeperSettingsController?.abort();
+  delete winEl._aquaGameMinesweeperSettingsController;
+  restoreAquaToolbarNode(presentation.newBoardButton);
+  restoreAquaGameNodeHidden(presentation.difficultyControl);
+  restoreAquaGameNodeHidden(presentation.restartButton);
+  presentation.controlsContainer.classList.remove('aqua-game-controls-empty');
+  delete winEl._aquaGameMinesweeperPresentation;
+  return true;
+}
+
+function buildAquaGameSettingsMenu(winEl, toolbar, panel, muteButton){
+  panel.replaceChildren();
+  let hasAudio = false;
+  const audioGroup = toolbar?.querySelector('[data-game-audio-controls]');
+  const sliderWrap = audioGroup?.querySelector('.game-audio-slider-wrap');
+  const slider = sliderWrap?.querySelector('[data-game-audio-slider]');
+  const value = audioGroup?.querySelector('[data-game-audio-value]');
+  if(audioGroup && sliderWrap && slider && value && muteButton){
+    hasAudio = true;
+    const volumeRow = document.createElement('div');
+    volumeRow.className = 'lab-menu-volume aqua-game-volume-row';
+    const label = document.createElement('label');
+    const sliderId = `${winEl.id}-game-volume`;
+    if(slider.dataset.aquaOriginalId === undefined) slider.dataset.aquaOriginalId = slider.id || '';
+    slider.id = sliderId;
+    if(slider.dataset.aquaOriginalClass === undefined) slider.dataset.aquaOriginalClass = slider.className;
+    slider.classList.add('aqua-ui-volume');
+    label.htmlFor = sliderId;
+    label.dataset.i18n = 'games.volume.short';
+    label.textContent = t('games.volume.short');
+    value.setAttribute('aria-hidden','true');
+    if(value.dataset.aquaOriginalClass === undefined) value.dataset.aquaOriginalClass = value.className;
+    value.classList.add('aqua-game-volume-value');
+    volumeRow.append(label);
+    moveAquaToolbarNode(sliderWrap, volumeRow);
+    moveAquaToolbarNode(value, volumeRow);
+    panel.append(volumeRow);
+
+    if(muteButton.dataset.aquaOriginalClass === undefined) muteButton.dataset.aquaOriginalClass = muteButton.className;
+    muteButton.classList.remove('btn','bevel','flash-audio-button');
+    muteButton.classList.add('menu-item','aqua-game-audio-mute');
+    muteButton.dataset.gameAquaMenuMute = 'true';
+    muteButton.setAttribute('role','menuitemcheckbox');
+    moveAquaToolbarNode(muteButton, panel);
+    setFlashAudioButtonState(muteButton, muteButton.getAttribute('aria-pressed') === 'true');
+  }
+
+  const hasMinesweeperMenu = buildAquaMinesweeperSettingsMenu(winEl, panel);
+  const actions = Array.from(toolbar?.querySelectorAll('[data-game-runtime-action]') || [])
+    .filter(button => button.dataset.gameRuntimeAction !== 'fullscreen');
+  if(actions.length){
+    if(hasAudio || hasMinesweeperMenu){
+      const separator = document.createElement('hr');
+      separator.setAttribute('aria-hidden','true');
+      panel.append(separator);
+    }
+    actions.forEach(button=>appendAquaGameMenuAction(panel, button));
+  }
+  return panel.childElementCount > 0;
+}
+
+function installAquaFullscreenChromeController(winEl){
+  if(winEl?._aquaFullscreenChromeController) return;
+  const titlebar = winEl?.querySelector(':scope > .frame > .titlebar');
+  if(!titlebar) return;
+  let hideTimer = 0;
+  let revealFrame = 0;
+  let lastPointerY = null;
+  const isFullscreen = ()=>document.fullscreenElement === winEl;
+  const hasOpenMenu = ()=>Array.from(titlebar.querySelectorAll('.menu-panel')).some(panel=>!panel.hidden);
+  const hasKeyboardFocus = ()=>{
+    const active = document.activeElement;
+    return document.body.dataset.aquaInputModality === 'keyboard'
+      && !!active && titlebar.contains(active);
+  };
+  const keepVisible = ()=>hasOpenMenu() || hasKeyboardFocus() || titlebar.matches(':hover');
+  const setVisible = visible=>{
+    if(!isFullscreen()) return;
+    winEl.dataset.aquaFullscreenChrome = visible ? 'visible' : 'hidden';
+  };
+  const clearRevealFrame = ()=>{
+    if(!revealFrame) return;
+    window.cancelAnimationFrame(revealFrame);
+    revealFrame = 0;
+  };
+  const getAutoHideDelay = ()=>{
+    const value = window.getComputedStyle(winEl).getPropertyValue('--aqua-game-fullscreen-auto-hide-delay').trim();
+    const match = value.match(/^(-?(?:\d+\.?\d*|\.\d+))(ms|s)$/i);
+    if(!match) return 0;
+    const delay = Number(match[1]);
+    return Math.max(0, delay * (match[2].toLowerCase() === 's' ? 1000 : 1));
+  };
+  const hide = ()=>{
+    window.clearTimeout(hideTimer);
+    clearRevealFrame();
+    if(isFullscreen() && !keepVisible()) setVisible(false);
+  };
+  const scheduleHide = ()=>{
+    window.clearTimeout(hideTimer);
+    if(!isFullscreen() || keepVisible()) return;
+    hideTimer = window.setTimeout(hide, getAutoHideDelay());
+  };
+  const reveal = ()=>{
+    clearRevealFrame();
+    if(!isFullscreen()) return;
+    setVisible(true);
+    scheduleHide();
+  };
+  const onPointerMove = event=>{
+    if(document.pointerLockElement) return;
+    lastPointerY = Number.isFinite(event.clientY) ? event.clientY : lastPointerY;
+    if(!isFullscreen()) return;
+    if(lastPointerY <= 36 || titlebar.matches(':hover')) reveal();
+    else scheduleHide();
+  };
+  const onPointerDown = event=>{
+    if(!isFullscreen()) return;
+    if(event.pointerType === 'touch' && event.clientY <= 48 && winEl.dataset.aquaFullscreenChrome !== 'visible'){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      reveal();
+    }
+  };
+  const onKeyDown = event=>{
+    if(event.key !== 'Escape' || !isFullscreen() || document.pointerLockElement || hasOpenMenu()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    document.exitFullscreen().catch(()=>{});
+  };
+  const onPointerEnter = ()=>reveal();
+  const onPointerLeave = ()=>scheduleHide();
+  const onFocusIn = ()=>{
+    window.requestAnimationFrame(()=>{
+      if(titlebar.querySelector(':focus-visible') || hasKeyboardFocus()) reveal();
+    });
+  };
+  const onFocusOut = ()=>window.setTimeout(()=>scheduleHide(), 0);
+  const onFullscreenChange = ()=>{
+    window.clearTimeout(hideTimer);
+    clearRevealFrame();
+    if(!isFullscreen()){
+      delete winEl.dataset.aquaFullscreenChrome;
+      return;
+    }
+    setVisible(false);
+    if((lastPointerY !== null && lastPointerY <= 36) || hasKeyboardFocus()){
+      // Commit the hidden transform before revealing so the first fullscreen
+      // frame can transition instead of collapsing both states into one paint.
+      titlebar.getBoundingClientRect();
+      window.getComputedStyle(titlebar).transform;
+      revealFrame = window.requestAnimationFrame(()=>{
+        revealFrame = 0;
+        reveal();
+      });
+    }
+  };
+  document.addEventListener('pointermove', onPointerMove, { passive:true });
+  document.addEventListener('pointerdown', onPointerDown, true);
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  titlebar.addEventListener('pointerenter', onPointerEnter);
+  titlebar.addEventListener('pointerleave', onPointerLeave);
+  titlebar.addEventListener('focusin', onFocusIn);
+  titlebar.addEventListener('focusout', onFocusOut);
+  winEl._aquaFullscreenChromeController = ()=>{
+    window.clearTimeout(hideTimer);
+    clearRevealFrame();
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('keydown', onKeyDown, true);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    titlebar.removeEventListener('pointerenter', onPointerEnter);
+    titlebar.removeEventListener('pointerleave', onPointerLeave);
+    titlebar.removeEventListener('focusin', onFocusIn);
+    titlebar.removeEventListener('focusout', onFocusOut);
+    delete winEl.dataset.aquaFullscreenChrome;
+    delete winEl._aquaFullscreenChromeController;
+  };
+  onFullscreenChange();
+}
+
+function refreshAquaGameWindowShellPresentation(winEl){
+  if(!winEl?.classList?.contains('game-window-independent')) return false;
+  const titlebar = winEl.querySelector(':scope > .frame > .titlebar');
+  if(!titlebar) return false;
+  const isAqua = document.body.dataset.theme === 'blissos' && document.body.dataset.blissosStyle === 'aqua';
+  const isApplied = winEl.classList.contains('aqua-game-window-v2');
+  if(isAqua === isApplied) return false;
+
+  const toolbar = winEl.querySelector('[data-game-runtime-toolbar]');
+  if(isAqua){
+    winEl.classList.add('aqua-game-window-v2');
+    titlebar.classList.add('aqua-game-titlebar');
+    titlebar.querySelector('.title-controls')?.setAttribute('data-window-no-drag','true');
+    const right = createAquaGameSettingsControl(winEl, titlebar);
+    installAquaFullscreenChromeController(winEl);
+    const panel = right.querySelector('.menu-panel');
+    const gear = right.querySelector('[data-aqua-game-settings]');
+    const muteButton = toolbar?.querySelector('[data-game-audio-mute]');
+    const hasMenu = buildAquaGameSettingsMenu(winEl, toolbar, panel, muteButton);
+    if(gear) gear.hidden = !hasMenu;
+    const fullscreen = toolbar?.querySelector('[data-game-runtime-action="fullscreen"]');
+    if(fullscreen){
+      fullscreen.classList.add('aqua-ui-icon','aqua-game-fullscreen');
+      fullscreen.dataset.windowNoDrag = 'true';
+      moveAquaToolbarNode(fullscreen, right);
+    }
+    if(toolbar) toolbar.dataset.aquaRelocated = 'true';
+    const centerInset = Math.ceil(Math.max(
+      titlebar.querySelector('.title-controls')?.getBoundingClientRect().width || 0,
+      right.getBoundingClientRect().width || 0
+    ) + 18);
+    titlebar.style.setProperty('--aqua-game-title-safe-inset', `${centerInset}px`);
+    return true;
+  }
+
+  const gear = titlebar.querySelector('[data-aqua-game-settings]');
+  winEl._aquaFullscreenChromeController?.();
+  const trigger = gear?.querySelector(':scope > button');
+  const panel = gear?.querySelector(':scope > .menu-panel');
+  if(panel && !panel.hidden && panel.contains(document.activeElement)) trigger?.focus({ preventScroll:true });
+  if(trigger) trigger.setAttribute('aria-expanded','false');
+  if(panel) panel.hidden = true;
+  restoreAquaMinesweeperSettingsPresentation(winEl);
+  winEl.querySelectorAll('[data-game-runtime-action], .game-audio-slider-wrap, [data-game-audio-slider], [data-game-audio-value]').forEach(restoreAquaToolbarNode);
+  const muteButton = winEl.querySelector('[data-game-audio-mute]');
+  if(muteButton){
+    restoreAquaToolbarNode(muteButton);
+    delete muteButton.dataset.gameAquaMenuMute;
+    muteButton.removeAttribute('role');
+    setFlashAudioButtonState(muteButton, muteButton.getAttribute('aria-pressed') === 'true');
+  }
+  winEl.querySelectorAll('[data-game-runtime-action="fullscreen"]').forEach(button=>{
+    button.classList.remove('aqua-ui-icon','aqua-game-fullscreen');
+    delete button.dataset.windowNoDrag;
+  });
+  const volumeInput = winEl.querySelector('[data-game-audio-slider]');
+  if(volumeInput?.dataset.aquaOriginalId !== undefined){
+    if(volumeInput.dataset.aquaOriginalId) volumeInput.id = volumeInput.dataset.aquaOriginalId;
+    else volumeInput.removeAttribute('id');
+    delete volumeInput.dataset.aquaOriginalId;
+  }
+  winEl.querySelectorAll('[data-game-audio-value]').forEach(value=>{
+    value.removeAttribute('aria-hidden');
+    value.className = value.dataset.aquaOriginalClass || value.className;
+    delete value.dataset.aquaOriginalClass;
+  });
+  if(toolbar) delete toolbar.dataset.aquaRelocated;
+  titlebar.querySelector(':scope > .aqua-game-titlebar-right')?.remove();
+  titlebar.querySelector('.title-controls')?.removeAttribute('data-window-no-drag');
+  titlebar.classList.remove('aqua-game-titlebar');
+  titlebar.style.removeProperty('--aqua-game-title-safe-inset');
+  winEl.classList.remove('aqua-game-window-v2');
+  return true;
+}
+
+function refreshOpenAquaGameWindowShells(){
+  document.querySelectorAll('.window.game-window-independent').forEach(refreshAquaGameWindowShellPresentation);
+}
+
+function updateGameAudioControls(root=document, settings=gameAudioSettings){
   if(!root || !root.querySelectorAll) return;
-  const muted = gameAudioSettings.muted || gameAudioSettings.volume <= 0;
+  const volume = clamp(Number(settings?.volume) || 0, 0, 1);
+  const muted = !!settings?.muted || volume <= 0;
   root.querySelectorAll('[data-game-audio-mute]').forEach(button=>setFlashAudioButtonState(button, muted));
-  const value = Math.round(gameAudioSettings.volume * 100);
-  root.querySelectorAll('[data-game-audio-slider]').forEach(slider=>{ slider.value = String(value); });
+  const value = Math.round(volume * 100);
+  root.querySelectorAll('[data-game-audio-slider]').forEach(slider=>{
+    const nextValue = String(value);
+    if(slider.value !== nextValue) slider.value = nextValue;
+    slider.setAttribute('aria-valuetext', `${value}%`);
+  });
   root.querySelectorAll('[data-game-audio-value]').forEach(label=>{ label.textContent = `${value}%`; });
 }
 
-function sendGameAudioToFrame(frame){
+function sendGameAudioToFrame(frame, settings=gameAudioSettings){
   if(!frame || !frame.contentWindow) return;
-  const volume = getEffectiveGameVolume();
+  const volume = settings?.muted ? 0 : clamp(Number(settings?.volume) || 0, 0, 1);
   try{
     const frameOrigin = new URL(frame.src, document.baseURI).origin;
-    frame.contentWindow.postMessage({ type:'bliss-game-audio', volume }, frameOrigin);
-    if(frameOrigin === window.location.origin && typeof frame.contentWindow.setBlissGameVolume === 'function'){
-      frame.contentWindow.setBlissGameVolume(volume);
+    const messageType = frame.dataset.gameAudioMessage || 'bliss-game-audio';
+    frame.contentWindow.postMessage({ type:messageType, volume }, frameOrigin === 'null' ? '*' : frameOrigin);
+    const directMethod = frame.dataset.gameAudioMethod || 'setBlissGameVolume';
+    if(frameOrigin !== 'null' && frameOrigin === window.location.origin && typeof frame.contentWindow[directMethod] === 'function'){
+      frame.contentWindow[directMethod](volume);
     }
   } catch {}
 }
 
-function applyGameAudioToWindow(root){
+function applyGameAudioToWindow(root, settings=gameAudioSettings){
   if(!root) return;
-  const volume = getEffectiveGameVolume();
+  const volume = settings?.muted ? 0 : clamp(Number(settings?.volume) || 0, 0, 1);
   if(typeof root._gameAudioApply === 'function') root._gameAudioApply(volume);
-  root.querySelectorAll('[data-game-audio-frame]').forEach(frame=>sendGameAudioToFrame(frame));
+  root.querySelectorAll('[data-game-audio-frame]').forEach(frame=>sendGameAudioToFrame(frame, settings));
 }
 
-function bindGameAudioControls(root){
-  if(!root) return;
+function bindGameAudioControls(root, options={}){
+  if(!root) return ()=>{};
+  const settings = options.settings || gameAudioSettings;
+  const persistSettings = options.persist !== false;
   if(root.dataset.gameAudioBound !== '1'){
-    root.dataset.gameAudioBound = '1';
-    root.addEventListener('click', e=>{
+    const binding = { frames:new Map(), sliders:new Map(), onClick:null };
+    binding.onClick = e=>{
       const button = e.target.closest && e.target.closest('[data-game-audio-mute]');
       if(!button || !root.contains(button)) return;
-      if(gameAudioSettings.muted || gameAudioSettings.volume <= 0){
-        gameAudioSettings.volume = 0.8;
-        gameAudioSettings.muted = false;
+      if(settings.muted || settings.volume <= 0){
+        settings.volume = settings.lastNonZeroVolume || DEFAULT_GAME_AUDIO_VOLUME;
+        settings.muted = false;
       } else {
-        gameAudioSettings.muted = true;
+        settings.muted = true;
       }
-      saveGameAudioSettings();
-      updateGameAudioControls(root);
-      applyGameAudioToWindow(root);
-    });
-    root.addEventListener('input', e=>{
-      if(!e.target.matches || !e.target.matches('[data-game-audio-slider]')) return;
-      gameAudioSettings.volume = clamp((Number(e.target.value) || 0) / 100, 0, 1);
-      gameAudioSettings.muted = gameAudioSettings.volume <= 0;
-      saveGameAudioSettings();
-      updateGameAudioControls(document);
-      applyGameAudioToWindow(root);
-    });
+      if(persistSettings && settings === gameAudioSettings) saveGameAudioSettings();
+      updateGameAudioControls(root, settings);
+      applyGameAudioToWindow(root, settings);
+    };
+    root._gameAudioControlBinding = binding;
+    root.dataset.gameAudioBound = '1';
+    root.addEventListener('click', binding.onClick);
+  }
+  const binding = root._gameAudioControlBinding;
+  for(const [frame, handler] of binding.frames){
+    if(!root.contains(frame)){
+      frame.removeEventListener('load', handler);
+      binding.frames.delete(frame);
+      delete frame.dataset.gameAudioLoadBound;
+    }
   }
   root.querySelectorAll('[data-game-audio-frame]').forEach(frame=>{
-    if(frame.dataset.gameAudioLoadBound === '1') return;
+    if(binding.frames.has(frame)) return;
     frame.dataset.gameAudioLoadBound = '1';
-    frame.addEventListener('load', ()=>sendGameAudioToFrame(frame));
+    const handler = ()=>sendGameAudioToFrame(frame, settings);
+    binding.frames.set(frame, handler);
+    frame.addEventListener('load', handler);
   });
-  updateGameAudioControls(root);
-  applyGameAudioToWindow(root);
+  for(const [slider, handlers] of binding.sliders){
+    if(!root.contains(slider)){
+      slider.removeEventListener('pointerdown', handlers.stopWindowGesture, true);
+      slider.removeEventListener('input', handlers.onInput);
+      slider.removeEventListener('change', handlers.onInput);
+      binding.sliders.delete(slider);
+    }
+  }
+  root.querySelectorAll('[data-game-audio-slider]').forEach(slider=>{
+    if(binding.sliders.has(slider)) return;
+    const onInput = event=>{
+      const percent = Number.isFinite(event.currentTarget.valueAsNumber)
+        ? event.currentTarget.valueAsNumber
+        : Number(event.currentTarget.value);
+      if(!Number.isFinite(percent)) return;
+      settings.volume = clamp(percent / 100, 0, 1);
+      if(settings.volume > 0) settings.lastNonZeroVolume = settings.volume;
+      settings.muted = settings.volume <= 0;
+      if(persistSettings && settings === gameAudioSettings) saveGameAudioSettings();
+      updateGameAudioControls(settings === gameAudioSettings ? document : root, settings);
+      applyGameAudioToWindow(root, settings);
+    };
+    const stopWindowGesture = event=>event.stopPropagation();
+    // Stop the window manager before its bubbling resize handler sees this
+    // gesture, while preserving the range input's native default behavior.
+    slider.addEventListener('pointerdown', stopWindowGesture, true);
+    slider.addEventListener('input', onInput);
+    slider.addEventListener('change', onInput);
+    binding.sliders.set(slider, { onInput, stopWindowGesture });
+  });
+  updateGameAudioControls(root, settings);
+  applyGameAudioToWindow(root, settings);
+  return ()=>{
+    if(root._gameAudioControlBinding !== binding) return;
+    root.removeEventListener('click', binding.onClick);
+    for(const [frame, handler] of binding.frames){
+      frame.removeEventListener('load', handler);
+      delete frame.dataset.gameAudioLoadBound;
+    }
+    binding.frames.clear();
+    for(const [slider, handlers] of binding.sliders){
+      slider.removeEventListener('pointerdown', handlers.stopWindowGesture, true);
+      slider.removeEventListener('input', handlers.onInput);
+      slider.removeEventListener('change', handlers.onInput);
+    }
+    binding.sliders.clear();
+    delete root._gameAudioControlBinding;
+    delete root.dataset.gameAudioBound;
+  };
 }
 
 function setFlashAudioButtonState(button, muted){
   if(!button) return;
-  const label = t(muted ? 'games.flash.unmute' : 'games.flash.mute');
+  const labelKey = muted ? 'games.flash.unmute' : 'games.flash.mute';
+  const label = t(labelKey);
   button.dataset.muted = muted ? 'true' : 'false';
-  button.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  if(button.dataset.gameAquaMenuMute === 'true'){
+    button.removeAttribute('aria-pressed');
+    button.setAttribute('aria-checked', muted ? 'true' : 'false');
+  } else {
+    button.removeAttribute('aria-checked');
+    button.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
   button.setAttribute('aria-label', label);
+  button.setAttribute('data-i18n-aria', labelKey);
   button.title = label;
-  button.innerHTML = muted
+  button.setAttribute('data-i18n-title', labelKey);
+  const icon = muted
     ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="m16 9 5 6m0-6-5 6" class="flash-audio-slash"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/></svg>';
+  button.innerHTML = button.dataset.gameAquaMenuMute === 'true'
+    ? `${icon}<span data-game-audio-menu-label data-i18n="${labelKey}">${escapeHTML(label)}</span><span data-game-audio-menu-check aria-hidden="true">${muted ? '✓' : ''}</span>`
+    : icon;
 }
 
-function constrainFlashWindowToMovie(win, container, metadata){
-  const movieWidth = Number(metadata && metadata.width);
-  const movieHeight = Number(metadata && metadata.height);
-  if(!win || !container || !container.isConnected || !Number.isFinite(movieWidth) || !Number.isFinite(movieHeight) || movieWidth <= 0 || movieHeight <= 0) return;
-  const content = win.querySelector('.content');
-  if(!content) return;
-
-  const frameRect = win.getBoundingClientRect();
-  const stageRect = container.getBoundingClientRect();
-  const maxWidth = Math.ceil(movieWidth + Math.max(0, frameRect.width - stageRect.width));
-  const maxHeight = Math.ceil(movieHeight + Math.max(0, frameRect.height - stageRect.height));
-  content.dataset.fitMaxW = String(maxWidth);
-  content.dataset.fitMaxH = String(maxHeight);
-  content.dataset.fitMinW = String(Math.min(Number(content.dataset.fitMinW) || maxWidth, maxWidth));
-  content.dataset.fitMinH = String(Math.min(Number(content.dataset.fitMinH) || maxHeight, maxHeight));
-
-  const area = document.getElementById('desktopArea');
-  const wstate = state.windows.get('games');
-  if(!area || !wstate) return;
-  const areaRect = area.getBoundingClientRect();
-  const margin = 16;
-  const width = Math.min(Math.round(frameRect.width), maxWidth, Math.max(120, Math.floor(areaRect.width - margin * 2)));
-  const height = Math.min(Math.round(frameRect.height), maxHeight, Math.max(110, Math.floor(areaRect.height - margin * 2)));
-  const left = clamp(frameRect.left - areaRect.left, margin, Math.max(margin, areaRect.width - width - margin));
-  const top = clamp(frameRect.top - areaRect.top, margin, Math.max(margin, areaRect.height - height - margin));
-  if(width >= frameRect.width - 1 && height >= frameRect.height - 1) return;
-
-  wstate.width = width;
-  wstate.height = height;
-  wstate.left = left;
-  wstate.top = top;
-  win.style.width = `${width}px`;
-  win.style.height = `${height}px`;
-  win.style.left = `${left}px`;
-  win.style.top = `${top}px`;
-}
-
-function initRuffleGameInWindow(win, playerSelector, swfPath, gameName, loadOptions = {}){
-  const container = win && win.querySelector(playerSelector);
-  if(!container) return;
-  const showError = () => {
-    if(container.isConnected) container.textContent = t('games.flash.loadError');
+function createGameRuntimeInputShield(host, context, shell, options={}){
+  const inputShield = host?.querySelector('[data-game-runtime-input-shield]');
+  if(!inputShield) throw new Error('Windowed game runtime requires the shared input shield.');
+  const focusPolicy = options.focusPolicy === 'window' ? 'window' : 'runtime';
+  let blockedPointerSequence = false;
+  let blockedPointerSequenceTimer = 0;
+  let runtimeState = { focused:context.isFocused(), ready:false, closing:false, destroyed:false };
+  const sync = ()=>{
+    const focusAuthorized = focusPolicy === 'window' ? context.isFocused() : runtimeState.focused;
+    const authorized = focusAuthorized && runtimeState.ready && !runtimeState.closing && !runtimeState.destroyed && !blockedPointerSequence;
+    inputShield.hidden = authorized;
+    shell.dataset.inputAuthorized = String(authorized);
   };
-  if(!sewerSkaterRufflePromise){
-    sewerSkaterRufflePromise = new Promise((resolve, reject)=>{
+  const finishBlockedPointerSequence = ()=>{
+    window.clearTimeout(blockedPointerSequenceTimer);
+    blockedPointerSequenceTimer = 0;
+    if(!blockedPointerSequence) return;
+    blockedPointerSequence = false;
+    sync();
+  };
+  const scheduleBlockedPointerFallback = ()=>{
+    window.clearTimeout(blockedPointerSequenceTimer);
+    blockedPointerSequenceTimer = window.setTimeout(finishBlockedPointerSequence, 0);
+  };
+  const onBlockedDocumentGesture = event=>{
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    const hitShield = path.includes(inputShield) || event.target === inputShield || inputShield.contains(event.target);
+    const startsGesture = event.type === 'pointerdown' || event.type === 'touchstart' || event.type === 'mousedown';
+    if(!blockedPointerSequence && !hitShield) return;
+
+    // Let the initial down reach the window manager's focus handler, but keep
+    // the shield up until the complete pointer/touch sequence has ended.
+    if(hitShield && startsGesture && !blockedPointerSequence){
+      window.clearTimeout(blockedPointerSequenceTimer);
+      blockedPointerSequenceTimer = 0;
+      blockedPointerSequence = true;
+      sync();
+      if(event.type === 'pointerdown' && Number.isFinite(event.pointerId)){
+        try{ inputShield.setPointerCapture(event.pointerId); }catch{}
+      }
+      if(!runtimeState.focused && !runtimeState.closing && !runtimeState.destroyed) context.focus();
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(event.type === 'pointerup' || event.type === 'mouseup' || event.type === 'touchend') scheduleBlockedPointerFallback();
+    if(event.type === 'pointercancel' || event.type === 'touchcancel' || event.type === 'click') finishBlockedPointerSequence();
+  };
+  const onWindowFocusChange = ()=>sync();
+  document.addEventListener('bliss:game-window-focus-change', onWindowFocusChange);
+  const gestureTypes = ['pointerdown','pointermove','pointerup','pointercancel','mousemove','mousedown','mouseup','touchstart','touchmove','touchend','touchcancel','click','contextmenu','wheel'];
+  gestureTypes.forEach(type=>document.addEventListener(type, onBlockedDocumentGesture, { capture:true, passive:false }));
+  sync();
+  return {
+    update:next=>{ runtimeState = { ...runtimeState, ...(next || {}) }; sync(); },
+    resetGesture:()=>{
+      window.clearTimeout(blockedPointerSequenceTimer);
+      blockedPointerSequenceTimer = 0;
+      blockedPointerSequence = false;
+      sync();
+    },
+    destroy:()=>{
+      window.clearTimeout(blockedPointerSequenceTimer);
+      blockedPointerSequenceTimer = 0;
+      document.removeEventListener('bliss:game-window-focus-change', onWindowFocusChange);
+      gestureTypes.forEach(type=>document.removeEventListener(type, onBlockedDocumentGesture, true));
+    },
+  };
+}
+
+function mountNativeGameRuntimeInputShield(host, context, shell){
+  if(!host || !context || !shell) throw new Error('Native game runtime input shield requires its host, context, and game surface.');
+  const element = document.createElement('div');
+  element.className = 'game-runtime-input-shield';
+  element.dataset.gameRuntimeInputShield = '';
+  element.setAttribute('aria-hidden', 'true');
+  element.hidden = true;
+  host.classList.add('native-game-runtime-host');
+  host.appendChild(element);
+  let controller = null;
+  try{
+    controller = createGameRuntimeInputShield(host, context, shell, { focusPolicy:'window' });
+    controller.update({ ready:true, focused:context.isFocused() });
+  } catch(error){
+    element.remove();
+    host.classList.remove('native-game-runtime-host');
+    throw error;
+  }
+  return {
+    update:next=>controller?.update(next),
+    resetGesture:()=>controller?.resetGesture(),
+    destroy:()=>{
+      controller?.update({ closing:true, destroyed:true });
+      controller?.destroy();
+      controller = null;
+      element.remove();
+      host.classList.remove('native-game-runtime-host');
+    },
+  };
+}
+
+function renderRuffleGameMarkup(app){
+  const runtime = app?.game?.runtime || {};
+  const title = t(app?.titleKey || 'app.games');
+  return `
+    <section class="ruffle-game-shell ruffle-game-runtime" data-ruffle-runtime="${escapeHTML(app.id)}" aria-label="${escapeHTML(title)}">
+      ${GAME_RUNTIME_TOOLBAR_SLOT}
+      <div class="ruffle-game-stage" data-runtime-playable-area>
+        <div class="ruffle-game-player-host" data-ruffle-player-host></div>
+        <div class="game-runtime-input-shield" data-game-runtime-input-shield aria-hidden="true" hidden></div>
+      </div>
+    </section>
+  `;
+}
+
+function loadSharedRuffleLibrary(){
+  const loadedSource = typeof window.RufflePlayer?.newest === 'function' ? window.RufflePlayer.newest() : null;
+  if(loadedSource) return Promise.resolve(loadedSource);
+  if(!sharedRuffleLibraryPromise){
+    sharedRuffleLibraryPromise = new Promise((resolve, reject)=>{
       const script = document.createElement('script');
       script.src = './assets/js/ruffle/ruffle.js';
-      script.onload = resolve;
-      script.onerror = reject;
+      script.dataset.sharedRuffleRuntime = '1';
+      script.onload = ()=>{
+        const source = window.RufflePlayer?.newest?.();
+        if(source) resolve(source);
+        else reject(new Error('Ruffle loaded without exposing its player API.'));
+      };
+      script.onerror = ()=>reject(new Error('The local Ruffle library could not be loaded.'));
       document.head.appendChild(script);
+    }).catch(error=>{
+      sharedRuffleLibraryPromise = null;
+      document.querySelector('script[data-shared-ruffle-runtime]')?.remove();
+      throw error;
     });
   }
-  sewerSkaterRufflePromise.then(()=>{
-    if(!container.isConnected) return;
-    const ruffle = window.RufflePlayer && window.RufflePlayer.newest();
-    if(!ruffle) throw new Error('Ruffle did not initialize');
-    const player = ruffle.createPlayer();
-    player.className = 'sewer-skater-player';
-    player.setAttribute('aria-label', gameName);
-    container.replaceChildren(player);
-    const playerApi = player.ruffle();
-    win._gameAudioApply = volume=>{ playerApi.volume = volume; };
-    playerApi.volume = getEffectiveGameVolume();
-    updateGameAudioControls(win);
-    return playerApi.load({
-      url: new URL(swfPath, document.baseURI).href,
-      ...loadOptions
-    }).then(()=>{
-      constrainFlashWindowToMovie(win, container, playerApi.metadata);
-    });
-  }).catch((error)=>{
-    console.error(`Could not load ${gameName}:`, error);
-    showError();
+  return sharedRuffleLibraryPromise;
+}
+
+function mountRuffleGameRuntime(host, context){
+  const app = context?.app;
+  const runtime = app?.game?.runtime;
+  const win = context?.windowElement;
+  const shell = host?.querySelector('.ruffle-game-runtime');
+  const stage = host?.querySelector('[data-runtime-playable-area]');
+  const playerHost = host?.querySelector('[data-ruffle-player-host]');
+  if(!runtime) throw new Error('Ruffle game runtime configuration is missing.');
+  if(!runtime.windowShell) throw new Error('Ruffle runtime requires the Game Window Shell (`runtime.windowShell: true`).');
+  if(runtime.type !== 'flash' || runtime.renderer !== 'ruffle') throw new Error('Ruffle game runtime configuration must use `type: flash` and `renderer: ruffle`.');
+  if(!runtime.asset) throw new Error('Ruffle SWF asset is not configured (`runtime.asset`).');
+  if(!host || !win) throw new Error('Ruffle runtime host or Game Window Shell window is missing.');
+  if(!shell) throw new Error('Ruffle markup is missing the `.ruffle-game-runtime` runtime host.');
+  if(!stage) throw new Error('Ruffle markup is missing the `[data-runtime-playable-area]` stage.');
+  if(!playerHost) throw new Error('Ruffle markup is missing the `[data-ruffle-player-host]` mount point.');
+  if(!host.querySelector('[data-game-runtime-input-shield]')) throw new Error('Ruffle markup is missing the shared input shield (`data-game-runtime-input-shield`).');
+  host.classList.add('ruffle-game-runtime-host');
+  shell.dataset.runtimeState = 'loading';
+  // Ruffle can transiently drop DOM focus during a mouse press. Keep mouse
+  // authorization tied to the Window Manager's active-window state so the
+  // shield cannot cover the player's pointerup midway through an authorized gesture.
+  const inputShield = createGameRuntimeInputShield(host, context, shell, { focusPolicy:'window' });
+  const audioSettings = context.audioSettings || createGameAudioInstanceSettings();
+  if(runtime.capabilities?.audio) win._gameAudioApply = null;
+  let player = null;
+  let playerApi = null;
+  let focused = context.isFocused();
+  let readyResolved = false;
+  let destroyed = false;
+  let closing = false;
+  let runtimeErrorReported = false;
+  let readyTimer = 0;
+  let viewportResizeObserver = null;
+  let maximizedStateObserver = null;
+  let resizeViewportOnWindowResize = false;
+  let readyResolve = null;
+  let readyReject = null;
+  const ready = new Promise((resolve, reject)=>{ readyResolve = resolve; readyReject = reject; });
+  const setRuntimeState = value=>{ shell.dataset.runtimeState = value; };
+  const rejectReady = error=>{
+    if(readyResolved || destroyed) return;
+    window.clearTimeout(readyTimer);
+    readyReject(error instanceof Error ? error : new Error(String(error || 'Ruffle did not finish loading this game.')));
+  };
+  const reportRuntimeError = error=>{
+    if(destroyed || runtimeErrorReported) return null;
+    runtimeErrorReported = true;
+    const wstate = state.windows.get(app.id);
+    if(wstate){
+      wstate.gameRuntimeFailed = true;
+      wstate.gameRuntimeReady = false;
+    }
+    const detail = error instanceof Error ? error.message : (error?.detail || error?.message || String(error || 'Ruffle reported a runtime error.'));
+    setRuntimeState('error');
+    if(!readyResolved) rejectReady(new Error(detail));
+    else {
+      inputShield.update({ ready:false });
+      showGameRuntimeErrorDialog(app.id, app.titleKey, detail);
+    }
+  };
+  const onPlayerError = event=>{
+    const detail = event?.detail;
+    const message = typeof detail === 'string'
+      ? detail
+      : (detail?.message || event?.error?.message || event?.message || (typeof event === 'string' ? event : 'Ruffle reported a runtime error.'));
+    reportRuntimeError(new Error(message));
+  };
+  const onFullscreenClick = async()=>{
+    if(destroyed) return;
+    await context.requestFullscreen(shell);
+  };
+  const updateInputState = ()=>inputShield.update({ focused, ready:readyResolved, closing, destroyed });
+  const fitWindowToMovieAspect = ()=>{
+    const aspect = Number(runtime.aspectRatio);
+    const area = document.getElementById('desktopArea')?.getBoundingClientRect();
+    const frameRect = win.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const wstate = state.windows.get(app.id);
+    if(!Number.isFinite(aspect) || aspect <= 0 || !area || !wstate || wstate.userSized || !stageRect.width || !stageRect.height) return;
+    const margin = state.isMobile ? 12 : 16;
+    const chromeWidth = Math.max(0, frameRect.width - stageRect.width);
+    const chromeHeight = Math.max(0, frameRect.height - stageRect.height);
+    const maxOuterWidth = Math.max(1, area.width - margin * 2);
+    const maxOuterHeight = Math.max(1, area.height - margin * 2);
+    const maxPlayableWidth = Math.max(1, Math.min(maxOuterWidth - chromeWidth, (maxOuterHeight - chromeHeight) * aspect));
+    const minOuterWidth = Number(state.isMobile ? (runtime.mobileMinWidth || runtime.minWidth) : runtime.minWidth);
+    const minOuterHeight = Number(state.isMobile ? (runtime.mobileMinHeight || runtime.minHeight) : runtime.minHeight);
+    const configuredMinPlayableWidth = Math.max(1,
+      (Number.isFinite(minOuterWidth) ? minOuterWidth - chromeWidth : 1),
+      (Number.isFinite(minOuterHeight) ? (minOuterHeight - chromeHeight) * aspect : 1));
+    const minPlayableWidth = Math.min(maxPlayableWidth, configuredMinPlayableWidth);
+    const playableWidth = clamp(stageRect.width, minPlayableWidth, maxPlayableWidth);
+    const width = playableWidth + chromeWidth;
+    const height = playableWidth / aspect + chromeHeight;
+    const centerX = frameRect.left - area.left + frameRect.width / 2;
+    const centerY = frameRect.top - area.top + frameRect.height / 2;
+    const left = clamp(centerX - width / 2, margin, Math.max(margin, area.width - width - margin));
+    const top = clamp(centerY - height / 2, margin, Math.max(margin, area.height - height - margin));
+    win.style.width = `${width}px`;
+    win.style.height = `${height}px`;
+    win.style.left = `${left}px`;
+    win.style.top = `${top}px`;
+    Object.assign(wstate, { width, height, left, top });
+  };
+  // Reuse the registry aspect for a contained viewport in maximized windows and fullscreen.
+  // The same player node remains mounted through both transitions.
+  const clearMaximizedViewport = ()=>{
+    ['position','inset','left','top','width','height','transform','overflow'].forEach(property=>playerHost.style.removeProperty(property));
+    stage.style.removeProperty('background-color');
+  };
+  const fitMaximizedViewport = ()=>{
+    const aspect = Number(runtime.aspectRatio);
+    const wstate = state.windows.get(app.id);
+    const fullscreenElement = document.fullscreenElement;
+    const isFullscreen = !!fullscreenElement && (win.contains(fullscreenElement) || fullscreenElement.contains(win));
+    if((!wstate?.fit && !isFullscreen) || !Number.isFinite(aspect) || aspect <= 0){
+      clearMaximizedViewport();
+      return;
+    }
+
+    const availableWidth = stage.clientWidth;
+    const availableHeight = stage.clientHeight;
+    if(availableWidth <= 0 || availableHeight <= 0) return;
+    const viewportWidth = Math.min(availableWidth, availableHeight * aspect);
+    const viewportHeight = viewportWidth / aspect;
+    playerHost.style.position = 'absolute';
+    playerHost.style.inset = 'auto';
+    playerHost.style.left = `${(availableWidth - viewportWidth) / 2}px`;
+    playerHost.style.top = `${(availableHeight - viewportHeight) / 2}px`;
+    playerHost.style.width = `${viewportWidth}px`;
+    playerHost.style.height = `${viewportHeight}px`;
+    playerHost.style.transform = 'none';
+    playerHost.style.overflow = 'hidden';
+    stage.style.backgroundColor = '#000';
+  };
+  const onRuntimeFullscreenChange = ()=>fitMaximizedViewport();
+  const onMaximizedWindowClassChange = ()=>fitMaximizedViewport();
+  document.addEventListener('fullscreenchange', onRuntimeFullscreenChange);
+  if(typeof ResizeObserver === 'function'){
+    viewportResizeObserver = new ResizeObserver(fitMaximizedViewport);
+    viewportResizeObserver.observe(stage);
+  } else {
+    resizeViewportOnWindowResize = true;
+    window.addEventListener('resize', fitMaximizedViewport);
+  }
+  if(typeof MutationObserver === 'function'){
+    maximizedStateObserver = new MutationObserver(onMaximizedWindowClassChange);
+    maximizedStateObserver.observe(win, { attributes:true, attributeFilter:['class'] });
+  }
+  fitMaximizedViewport();
+
+  const timeoutMs = Math.max(1000, Number(runtime.readyTimeoutMs) || 45000);
+  readyTimer = window.setTimeout(()=>reportRuntimeError(new Error('Ruffle timed out while loading the SWF.')), timeoutMs);
+
+  loadSharedRuffleLibrary().then(ruffle=>{
+    if(destroyed) return null;
+    if(!ruffle || typeof ruffle.createPlayer !== 'function') throw new Error('The Ruffle player factory is unavailable.');
+    player = ruffle.createPlayer();
+    player.className = 'ruffle-game-player';
+    player.tabIndex = 0;
+    player.setAttribute('aria-label', t(app.titleKey));
+    playerHost.replaceChildren(player);
+    if(typeof player.ruffle !== 'function') throw new Error('The Ruffle player API is unavailable.');
+    playerApi = player.ruffle();
+    if(!playerApi || typeof playerApi.load !== 'function') throw new Error('The Ruffle movie loading API is unavailable.');
+    player.addEventListener('error', onPlayerError);
+    if(runtime.capabilities?.audio){
+      win._gameAudioApply = volume=>{ if(playerApi) playerApi.volume = clamp(Number(volume) || 0, 0, 1); };
+      applyGameAudioToWindow(win, audioSettings);
+    }
+    const assetUrl = new URL(runtime.asset, document.baseURI).href;
+    return Promise.resolve(playerApi.load({ ...(runtime.loadOptions || {}), url:assetUrl }));
+  }).then(()=>{
+    if(destroyed || readyResolved) return;
+    // Ruffle may not have created its per-movie instance when the initial
+    // volume is assigned before load; apply the selected value again now.
+    if(runtime.capabilities?.audio) applyGameAudioToWindow(win, audioSettings);
+    fitWindowToMovieAspect();
+    readyResolved = true;
+    window.clearTimeout(readyTimer);
+    setRuntimeState('ready');
+    updateInputState();
+    if(focused) player?.focus?.({ preventScroll:true });
+    readyResolve();
+  }).catch(error=>{
+    if(!destroyed) reportRuntimeError(error);
   });
+
+  return {
+    ready,
+    toolbarActions:{ fullscreen:onFullscreenClick },
+    focus:()=>{
+      if(destroyed || closing) return;
+      focused = true;
+      updateInputState();
+      if(readyResolved) player?.focus?.({ preventScroll:true });
+    },
+    blur:()=>{
+      if(destroyed) return;
+      focused = false;
+      try{ player?.blur?.(); }catch{}
+      updateInputState();
+    },
+    minimize:()=>{
+      focused = false;
+      try{ player?.blur?.(); }catch{}
+      updateInputState();
+    },
+    restore:()=>{
+      focused = context.isFocused();
+      updateInputState();
+      if(focused && readyResolved) player?.focus?.({ preventScroll:true });
+    },
+    beforeDestroy:()=>{
+      if(destroyed) return true;
+      closing = true;
+      updateInputState();
+      return true;
+    },
+    cancelDestroy:()=>{
+      if(destroyed) return;
+      closing = false;
+      focused = context.isFocused();
+      inputShield.resetGesture();
+      updateInputState();
+    },
+    reportError:reportRuntimeError,
+    destroy:()=>{
+      if(destroyed) return;
+      closing = true;
+      destroyed = true;
+      window.clearTimeout(readyTimer);
+      setRuntimeState('destroyed');
+      updateInputState();
+      if(!readyResolved) readyReject(new Error('Ruffle runtime closed before initialization.'));
+      document.removeEventListener('fullscreenchange', onRuntimeFullscreenChange);
+      viewportResizeObserver?.disconnect();
+      maximizedStateObserver?.disconnect();
+      if(resizeViewportOnWindowResize) window.removeEventListener('resize', fitMaximizedViewport);
+      player?.removeEventListener('error', onPlayerError);
+      if(playerApi && runtime.capabilities?.audio){
+        try{ playerApi.volume = 0; }catch{}
+      }
+      win._gameAudioApply = null;
+      player?.remove();
+      player = null;
+      playerApi = null;
+      inputShield.destroy();
+    },
+  };
 }
 
-function initSewerSkaterInWindow(win){
-  initRuffleGameInWindow(win, '[data-sewer-skater-player]', './assets/flashgames/sewer-skater/sewer-skater.swf', 'Sewer Skater');
+function renderIframeGameMarkup(app){
+  const runtime = app?.game?.runtime || {};
+  const title = t(app?.titleKey || 'app.games');
+  const shellClass = runtime.shellClass || 'game-iframe-shell';
+  const frameClass = runtime.frameClass || 'game-iframe-frame';
+  const communication = runtime.communication || {};
+  const messageTypes = communication.messageTypes || {};
+  const frameSrc = escapeHTML(runtime.url || 'about:blank');
+  const allow = runtime.allow ? ` allow="${escapeHTML(runtime.allow)}"` : '';
+  const sandbox = runtime.sandbox ? ` sandbox="${escapeHTML(runtime.sandbox)}"` : '';
+  const audioAttributes = runtime.capabilities?.audio === true
+    ? ` data-game-audio-frame data-game-audio-message="${escapeHTML(messageTypes.audio || 'bliss-game-audio')}"${communication.volumeMethod ? ` data-game-audio-method="${escapeHTML(communication.volumeMethod)}"` : ''}`
+    : '';
+  return `
+    <section class="${escapeHTML(shellClass)} game-iframe-runtime" data-iframe-runtime="${escapeHTML(app.id)}">
+      ${GAME_RUNTIME_TOOLBAR_SLOT}
+      <div class="game-iframe-stage" data-runtime-playable-area>
+        <iframe class="${escapeHTML(frameClass)}" data-iframe-runtime-frame${audioAttributes}
+          src="${frameSrc}" title="${escapeHTML(runtime.title || title)}"${allow}${sandbox} loading="eager"></iframe>
+        <div class="game-runtime-input-shield" data-game-runtime-input-shield aria-hidden="true" hidden></div>
+      </div>
+    </section>
+  `;
 }
 
-function initAntbusterInWindow(win){
-  initRuffleGameInWindow(
-    win,
-    '[data-antbuster-player]',
-    './assets/flashgames/Antbuster/content/localflash/antbuster-522817f.swf',
-    'Antbuster'
-  );
-}
+function mountIframeGameRuntime(host, context){
+  const app = context?.app;
+  const runtime = app?.game?.runtime;
+  const win = context?.windowElement;
+  const frame = host?.querySelector('[data-iframe-runtime-frame]');
+  const shell = host?.querySelector('.game-iframe-runtime');
+  if(!runtime?.windowShell || !host || !win || !frame || !shell) throw new Error('Iframe game runtime requires a registered window shell and frame.');
+  host.classList.add('iframe-game-runtime-host');
 
-function initBowman2InWindow(win){
-  initRuffleGameInWindow(
-    win,
-    '[data-bowman-2-player]',
-    './assets/flashgames/Bowman%202/content/localflash/bowman2.swf',
-    'Bowman 2'
-  );
-}
+  const communication = runtime.communication || {};
+  const messageTypes = communication.messageTypes || {};
+  const frameOrigin = new URL(frame.src, document.baseURI).origin;
+  const targetOrigin = communication.targetOrigin === 'frame-origin' || !communication.targetOrigin
+    ? (frameOrigin === 'null' ? '*' : frameOrigin)
+    : new URL(communication.targetOrigin).origin;
+  if(targetOrigin !== '*' && targetOrigin !== frameOrigin) throw new Error('Iframe runtime target origin must match its registered URL.');
+  const canAccessFrame = communication.directAccess === true && frameOrigin !== 'null' && frameOrigin === window.location.origin;
+  if(runtime.capabilities?.pause === true && !(canAccessFrame && communication.nativeAutoPauseMethod) && !messageTypes.autoPause){
+    throw new Error('An iframe runtime may declare pause capability only with a verified native auto-pause method or message.');
+  }
+  const inputShield = createGameRuntimeInputShield(host, context, shell);
+  const touchButton = host.querySelector('[data-game-runtime-action="touchControls"]');
+  const fullscreenButton = host.querySelector('[data-game-runtime-action="fullscreen"]');
+  let readyResolved = false;
+  let destroyed = false;
+  let started = false;
+  let paused = false;
+  let touchControlsEnabled = false;
+  let focused = context.isFocused();
+  let closing = false;
+  let runtimeState = 'loading';
+  let readyTimer = 0;
+  let fallbackFullscreen = false;
+  let pendingReadyReject = null;
+  let readyResolve = null;
+  const ready = new Promise((resolve, reject)=>{
+    readyResolve = resolve;
+    pendingReadyReject = reject;
+  });
 
-function initAlienHominidInWindow(win){
-  initRuffleGameInWindow(
-    win,
-    '[data-alien-hominid-player]',
-    './assets/flashgames/Alien%20Hominid/content/uploads.ungrounded.net/59000/59593_alien_booya202c.swf',
-    'Alien Hominid'
-  );
-}
+  const setRuntimeState = nextState=>{
+    runtimeState = nextState;
+    shell.dataset.runtimeState = nextState;
+  };
+  const syncInputShield = ()=>{
+    inputShield.update({ focused, ready:readyResolved, closing, destroyed });
+  };
+  const showRuntimeError = message=>{
+    showGameRuntimeErrorDialog(app.id, app.titleKey, message);
+  };
+  const syncTouchControlsButton = ()=>{
+    if(!touchButton) return;
+    const aquaMenuItem = touchButton.getAttribute('role') === 'menuitemcheckbox';
+    const stateAttribute = aquaMenuItem ? 'aria-checked' : 'aria-pressed';
+    const oppositeAttribute = aquaMenuItem ? 'aria-pressed' : 'aria-checked';
+    touchButton.setAttribute(stateAttribute, String(touchControlsEnabled));
+    touchButton.removeAttribute(oppositeAttribute);
+  };
+  const post = (key, payload={})=>{
+    const type = messageTypes[key];
+    if(destroyed || !type || !frame.contentWindow) return false;
+    try{
+      frame.contentWindow.postMessage({ type, ...payload }, targetOrigin);
+      return true;
+    } catch { return false; }
+  };
+  const resolveReady = (readyState='ready')=>{
+    if(readyResolved || destroyed) return;
+    readyResolved = true;
+    window.clearTimeout(readyTimer);
+    pendingReadyReject = null;
+    setRuntimeState(started ? (paused ? 'paused' : 'running') : readyState);
+    syncInputShield();
+    readyResolve();
+  };
+  const rejectReady = message=>{
+    if(readyResolved || destroyed) return;
+    window.clearTimeout(readyTimer);
+    const error = new Error(message || 'Iframe game did not report successful initialization.');
+    const reject = pendingReadyReject;
+    pendingReadyReject = null;
+    if(reject) reject(error);
+  };
+  const receiveMessage = event=>{
+    if(destroyed || closing || event.source !== frame.contentWindow || event.origin !== frameOrigin || !event.data || typeof event.data.type !== 'string') return;
+    const data = event.data;
+    if(data.type === messageTypes.ready || data.type === messageTypes.state){
+      if(data.error){
+        const runtimeError = typeof data.error === 'string' ? data.error : data.error.message;
+        const runtimeErrorStage = typeof data.error === 'object' ? data.error.stage : data.errorStage;
+        if(!readyResolved && runtimeErrorStage !== 'start') rejectReady(runtimeError);
+        else { setRuntimeState('error'); showRuntimeError(runtimeError); }
+        return;
+      }
+      if(data.ready === true || data.type === messageTypes.ready) resolveReady();
+      if(data.started === true) started = true;
+      if(typeof data.touchControlsEnabled === 'boolean'){
+        touchControlsEnabled = data.touchControlsEnabled;
+        syncTouchControlsButton();
+      }
+      if(typeof data.paused === 'boolean'){
+        paused = data.paused;
+        setRuntimeState(paused ? 'paused' : (started ? 'running' : 'ready'));
+        syncInputShield();
+      }
+      return;
+    }
+    if(data.type === messageTypes.started){
+      started = true;
+      paused = false;
+      setRuntimeState('running');
+      syncInputShield();
+      return;
+    }
+    if(data.type === messageTypes.pauseState && typeof data.paused === 'boolean'){
+      paused = data.paused;
+      setRuntimeState(paused ? 'paused' : (started ? 'running' : 'ready'));
+      syncInputShield();
+      return;
+    }
+    if(data.type === messageTypes.error){
+      if(!readyResolved && data.stage !== 'start') rejectReady(data.message);
+      else { setRuntimeState('error'); showRuntimeError(data.message); }
+    }
+    if(data.type === messageTypes.focus && communication.focusWindow === true) context.focus();
+  };
+  const sendHandshake = ()=>post('handshake');
+  const onFrameLoad = ()=>{
+    if(destroyed) return;
+    sendHandshake();
+    if(touchButton) post('touchControls', { enabled:touchControlsEnabled });
+    if(runtime.readiness === 'document-load') resolveReady('document-loaded');
+  };
+  const onFrameError = ()=>{
+    if(runtime.readiness === 'document-load') rejectReady('The browser reported that the game document could not be loaded.');
+  };
+  const onTouchClick = ()=>{
+    if(!touchButton) return;
+    post('touchControls', { toggle:true });
+  };
+  const releasePointerLock = ()=>{
+    if(document.pointerLockElement === frame && typeof document.exitPointerLock === 'function'){
+      try{ document.exitPointerLock(); }catch{}
+    }
+    if(!communication.releasePointerLock) return;
+    if(canAccessFrame){
+      try{
+        const childDocument = frame.contentDocument;
+        if(childDocument?.pointerLockElement && typeof childDocument.exitPointerLock === 'function') childDocument.exitPointerLock();
+      } catch {}
+    }
+    post('releasePointerLock');
+  };
+  const onFullscreenClick = async ()=>{
+    if(!fullscreenButton) return;
+    if(fallbackFullscreen){
+      fallbackFullscreen = false;
+      document.body.classList.remove('doom-mobile-fullscreen');
+      unlockGameOrientation();
+      setGameFullscreenButtonState(fullscreenButton, false);
+      return;
+    }
+    if(document.fullscreenElement === shell){
+      await context.requestFullscreen(shell);
+      return;
+    }
+    const entered = await context.requestFullscreen(shell);
+    if(destroyed){
+      if(document.fullscreenElement === shell){
+        try{ Promise.resolve(document.exitFullscreen?.()).catch(()=>{}); }catch{}
+      }
+      return;
+    }
+    if(entered){
+      if(isMobileGameMode()){
+        await lockGameOrientationPortrait();
+        if(destroyed) unlockGameOrientation();
+      }
+      return;
+    }
+    if(isMobileGameMode() && !document.fullscreenElement){
+      fallbackFullscreen = true;
+      document.body.classList.add('doom-mobile-fullscreen');
+      setGameFullscreenButtonState(fullscreenButton, true);
+      await lockGameOrientationPortrait();
+      if(destroyed) unlockGameOrientation();
+    }
+  };
+  const onNativeFullscreenChange = ()=>{
+    if(destroyed || fallbackFullscreen || !fullscreenButton) return;
+    const fullscreenElement = document.fullscreenElement;
+    const active = fullscreenElement === shell || shell.contains(fullscreenElement) || fullscreenElement === win || win.contains(fullscreenElement);
+    if(!active) unlockGameOrientation();
+  };
+  window.addEventListener('message', receiveMessage);
+  frame.addEventListener('load', onFrameLoad);
+  frame.addEventListener('error', onFrameError);
+  document.addEventListener('fullscreenchange', onNativeFullscreenChange);
+  syncInputShield();
+  if(runtime.capabilities?.audio === true) win._gameAudioApply = null;
+  readyTimer = window.setTimeout(()=>rejectReady(), Math.max(1000, Number(runtime.readyTimeoutMs) || 45000));
+  if(readyResolved) window.clearTimeout(readyTimer);
+  sendHandshake();
+  try{
+    if(frame.contentDocument?.readyState === 'complete'){
+      sendHandshake();
+      if(runtime.readiness === 'document-load') resolveReady('document-loaded');
+    }
+  } catch {}
 
-function initHappyWheelsDemoInWindow(win){
-  initRuffleGameInWindow(
-    win,
-    '[data-happy-wheels-demo-player]',
-    './assets/flashgames/Happy%20Wheels%20Demo/content/uploads.ungrounded.net/547000/547504_hw_demo.swf',
-    'Happy Wheels Demo'
-  );
-}
-
-function initLineRiderBeta2InWindow(win){
-  initRuffleGameInWindow(
-    win,
-    '[data-line-rider-beta-2-player]',
-    './assets/flashgames/Line%20Rider%20Beta%202/content/www.andkon.com/arcade/racing/lineriderbeta2/lineriderbeta2.swf',
-    'Line Rider Beta 2'
-  );
+  return {
+    ready,
+    toolbarActions:{ fullscreen:onFullscreenClick, touchControls:onTouchClick },
+    focus:()=>{
+      if(destroyed || closing) return;
+      focused = true;
+      syncInputShield();
+    },
+    blur:()=>{
+      if(destroyed) return;
+      focused = false;
+      try{ frame.blur(); }catch{}
+      releasePointerLock();
+      syncInputShield();
+    },
+    autoPause:reason=>{
+      if(destroyed || !started || !runtime.capabilities?.pause) return false;
+      const methodName = communication.nativeAutoPauseMethod;
+      if(canAccessFrame && methodName && typeof frame.contentWindow[methodName] === 'function'){
+        try{ return frame.contentWindow[methodName](reason || 'shell') !== false; }
+        catch(error){ console.error(`Iframe game native auto-pause failed (${app.id}):`, error); return false; }
+      }
+      return messageTypes.autoPause ? post('autoPause', { reason:reason || 'shell' }) : false;
+    },
+    fullscreen:(_runtimeContext, active)=>{ if(!active) unlockGameOrientation(); },
+    beforeDestroy:async()=>{
+      if(destroyed) return true;
+      closing = true;
+      syncInputShield();
+      const flushMethod = communication.flushMethod;
+      if(!communication.flushBeforeDestroy || !flushMethod) return true;
+      if(!canAccessFrame || typeof frame.contentWindow[flushMethod] !== 'function'){
+        throw new Error('The game could not expose its save synchronization method.');
+      }
+      let flushTimeout = 0;
+      const flushPromise = Promise.resolve().then(()=>frame.contentWindow[flushMethod]());
+      const timeoutPromise = new Promise((_, reject)=>{
+        flushTimeout = window.setTimeout(()=>reject(new Error('Saving is taking too long. The game window was kept open.')), 10000);
+      });
+      let flushed;
+      try{ flushed = await Promise.race([flushPromise, timeoutPromise]); }
+      finally{ window.clearTimeout(flushTimeout); }
+      if(flushed === false) throw new Error('The game save synchronization did not complete.');
+      return true;
+    },
+    cancelDestroy:()=>{
+      if(destroyed) return;
+      closing = false;
+      inputShield.resetGesture();
+      focused = context.isFocused();
+      syncInputShield();
+    },
+    reportError:message=>showRuntimeError(message),
+    destroy:()=>{
+      if(destroyed) return;
+      window.clearTimeout(readyTimer);
+      releasePointerLock();
+      if(!readyResolved) rejectReady('Iframe runtime closed before initialization.');
+      destroyed = true;
+      setRuntimeState('destroyed');
+      syncInputShield();
+      window.removeEventListener('message', receiveMessage);
+      frame.removeEventListener('load', onFrameLoad);
+      frame.removeEventListener('error', onFrameError);
+      inputShield.destroy();
+      document.removeEventListener('fullscreenchange', onNativeFullscreenChange);
+      if(document.fullscreenElement === shell || shell.contains(document.fullscreenElement)){
+        try{ Promise.resolve(document.exitFullscreen?.()).catch(()=>{}); }catch{}
+      }
+      if(fallbackFullscreen) document.body.classList.remove('doom-mobile-fullscreen');
+      fallbackFullscreen = false;
+      unlockGameOrientation();
+      frame.remove();
+      win._gameAudioApply = null;
+    },
+  };
 }
 
 let activeGamesContextMenu = null;
@@ -435,9 +1751,9 @@ function renderGamesLibraryMarkup(ids, kind, emptyKey=null){
   const mode = kind === 'search' ? 'search' : kind;
   const entries = safeIds.map(id=>{
     const name = getGameNameForSort(id);
-    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const titleKey = getGameById(id)?.titleKey || '';
     const iconSpec = getGameLibraryIconSpec(id);
-    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, name, 64);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game' }, name, 64);
     return `<button class="games-library-item" type="button" data-game-id="${id}" data-games-library-entry="${mode}" aria-label="${name}">
       <span class="games-library-icon" aria-hidden="true">${iconHtml}</span>
       <span class="games-library-copy">
@@ -471,7 +1787,7 @@ function getGamesHomeSnapshot(){
   const lastPlayedId = gameIds
     .filter(id=>Number(stats[id]?.count) > 0 && Number.isFinite(Date.parse(stats[id]?.lastPlayedAt || '')))
     .sort((a,b)=>Date.parse(stats[b].lastPlayedAt) - Date.parse(stats[a].lastPlayedAt))[0] || null;
-  const playedEntries = Object.values(stats).filter(entry=>Number(entry?.count) > 0);
+  const playedEntries = gameIds.map(id=>stats[id]).filter(entry=>Number(entry?.count) > 0);
   const rawUser = String(state.user || '').trim();
   const playerName = rawUser && rawUser.toLocaleLowerCase('en-US') !== 'anonymous' ? rawUser : t('games.home.player');
   return {
@@ -488,16 +1804,16 @@ function renderGamesHomeIconGroup(groupIndex, ids){
   if(!ids.length) return '';
   const icons = ids.map((id,index)=>{
     const name = getGameNameForSort(id);
-    const titleKey = GAME_TITLE_KEYS[id] || getAppById(id)?.titleKey || '';
+    const titleKey = getGameById(id)?.titleKey || '';
     const iconSpec = getGameLibraryIconSpec(id);
-    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game', iconFile:iconSpec.iconFile || GAME_LIBRARY_ICON_FILES[id] }, escapeHTML(name), 68);
+    const iconHtml = getThemedIconHtml({ ...iconSpec, id, icon:'game' }, escapeHTML(name), 68);
     const labelAttrs = titleKey
       ? `data-i18n-aria="${escapeHTML(titleKey)}" data-i18n-title="${escapeHTML(titleKey)}"`
       : `aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"`;
     return `<button class="games-home-game-icon games-home-game-icon--${index ? 'second' : 'first'}" type="button" data-game-id="${escapeHTML(id)}" data-games-home-game ${labelAttrs}><span>${iconHtml}</span></button>`;
   }).join('');
   return `<div class="games-home-icon-group games-home-icon-group--${groupIndex + 1}">
-    <img class="games-home-icon-frame" src="./assets/al%20images/games-icon-frame.svg" alt="" aria-hidden="true">
+    <img class="games-home-icon-frame" src="./assets/apps/game-center/frames/games-icon-frame.svg" alt="" aria-hidden="true">
     ${icons}
   </div>`;
 }
@@ -513,11 +1829,11 @@ function renderGamesHomeRibbon(position, leftOrnament, rightOrnament){
   const rightRotation = isBottom ? -2 : 2;
   return `<div class="games-home-ribbon games-home-ribbon--${position}" aria-hidden="false">
     <svg class="games-home-ribbon-svg" viewBox="0 0 1000 240" aria-hidden="true" focusable="false">
-      <image class="games-home-ribbon-art" href="./assets/al%20images/games-ribbon-top.svg" xlink:href="./assets/al%20images/games-ribbon-top.svg" x="0" y="0" width="1000" height="240" preserveAspectRatio="none"${isBottom ? ' transform="translate(0 240) scale(1 -1)"' : ''}></image>
+      <image class="games-home-ribbon-art" href="./assets/apps/game-center/ribbons/games-ribbon-top.svg" xlink:href="./assets/apps/game-center/ribbons/games-ribbon-top.svg" x="0" y="0" width="1000" height="240" preserveAspectRatio="none"${isBottom ? ' transform="translate(0 240) scale(1 -1)"' : ''}></image>
       <defs><path id="${curveId}" d="${curvePath}"></path></defs>
       <text class="games-home-ribbon-title"><textPath href="#${curveId}" xlink:href="#${curveId}" startOffset="50%" text-anchor="middle" textLength="580" lengthAdjust="spacingAndGlyphs" data-i18n="games.home.ribbonTitle">${escapeHTML(t('games.home.ribbonTitle'))}</textPath></text>
-      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${leftOrnament}.svg" x="68" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${leftRotation} 108 ${ornamentY + 40})"></image>
-      <image class="games-home-ribbon-symbol" href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" xlink:href="./assets/al%20images/games-ornaments/games-ornament-${rightOrnament}.svg" x="852" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${rightRotation} 892 ${ornamentY + 40})"></image>
+      <image class="games-home-ribbon-symbol" href="./assets/apps/game-center/ornaments/games-ornament-${leftOrnament}.svg" xlink:href="./assets/apps/game-center/ornaments/games-ornament-${leftOrnament}.svg" x="68" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${leftRotation} 108 ${ornamentY + 40})"></image>
+      <image class="games-home-ribbon-symbol" href="./assets/apps/game-center/ornaments/games-ornament-${rightOrnament}.svg" xlink:href="./assets/apps/game-center/ornaments/games-ornament-${rightOrnament}.svg" x="852" y="${ornamentY}" width="80" height="80" preserveAspectRatio="xMidYMid meet" transform="rotate(${rightRotation} 892 ${ornamentY + 40})"></image>
     </svg>
   </div>`;
 }
@@ -531,8 +1847,8 @@ function renderGamesHomeBanner(label, variant, translationKey=null){
   const face = ribbon.face;
   return `<span class="games-home-banner games-home-banner--${variant}">
     <svg class="games-home-banner-art" viewBox="${ribbon.viewBox}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <image href="./assets/al%20images/games-felt-gold.png" xlink:href="./assets/al%20images/games-felt-gold.png" x="${face.x}" y="${face.y}" width="${face.width}" height="${face.height}" preserveAspectRatio="none"></image>
-      <image href="./assets/al%20images/${ribbon.asset}" xlink:href="./assets/al%20images/${ribbon.asset}" x="0" y="0" width="${ribbon.width}" height="${ribbon.height}" preserveAspectRatio="none"></image>
+      <image href="./assets/apps/game-center/textures/games-felt-gold.png" xlink:href="./assets/apps/game-center/textures/games-felt-gold.png" x="${face.x}" y="${face.y}" width="${face.width}" height="${face.height}" preserveAspectRatio="none"></image>
+      <image href="./assets/apps/game-center/ribbons/${ribbon.asset}" xlink:href="./assets/apps/game-center/ribbons/${ribbon.asset}" x="0" y="0" width="${ribbon.width}" height="${ribbon.height}" preserveAspectRatio="none"></image>
     </svg>
     <span class="games-home-banner-text"${dataI18n}>${escapeHTML(label)}</span>
   </span>`;
@@ -548,7 +1864,7 @@ function renderGamesHomeMarkup(){
   const lastIcon = home.lastPlayedId
     ? getThemedIconHtml({ ...getGameLibraryIconSpec(home.lastPlayedId), id:home.lastPlayedId }, escapeHTML(lastName), 28)
     : '';
-  const lastTitleKey = home.lastPlayedId ? (GAME_TITLE_KEYS[home.lastPlayedId] || getAppById(home.lastPlayedId)?.titleKey || '') : '';
+  const lastTitleKey = home.lastPlayedId ? (getGameById(home.lastPlayedId)?.titleKey || '') : '';
   const lastButton = home.lastPlayedId
     ? `<button class="games-home-last-game" type="button" data-game-id="${escapeHTML(home.lastPlayedId)}" data-games-home-game><span class="games-home-last-icon" aria-hidden="true">${lastIcon}</span><span class="games-home-last-copy"><span data-i18n="games.home.lastPlayedPrefix">${escapeHTML(t('games.home.lastPlayedPrefix'))}</span>: <span${lastTitleKey ? ` data-i18n="${escapeHTML(lastTitleKey)}"` : ''}>${escapeHTML(lastName)}</span></span></button>`
     : `<div class="games-home-last-game games-home-last-game--empty" aria-live="polite" data-i18n="games.home.noHistory">${escapeHTML(t('games.home.noHistory'))}</div>`;
@@ -561,8 +1877,8 @@ function renderGamesHomeMarkup(){
         <section class="games-home-panel" data-i18n-aria="games.home.welcomeBack" aria-label="${escapeHTML(t('games.home.welcomeBack'))}">
           <svg class="games-home-panel-surface" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs><clipPath id="games-home-panel-clip" clipPathUnits="userSpaceOnUse"><path d="M12 28 H72 V20 Q200 -6 328 20 V28 H388 Q392 28 392 32 V408 Q392 412 388 412 H328 V420 Q200 446 72 420 V412 H12 Q8 412 8 408 V32 Q8 28 12 28 Z"></path></clipPath></defs>
-            <image href="./assets/al%20images/games-felt-burgundy.png" x="0" y="0" width="400" height="440" preserveAspectRatio="xMidYMid slice" clip-path="url(#games-home-panel-clip)"></image>
-            <image href="./assets/al%20images/games-panel-frame.svg" x="0" y="0" width="400" height="440" preserveAspectRatio="none"></image>
+            <image href="./assets/apps/game-center/textures/games-felt-burgundy.png" x="0" y="0" width="400" height="440" preserveAspectRatio="xMidYMid slice" clip-path="url(#games-home-panel-clip)"></image>
+            <image href="./assets/apps/game-center/frames/games-panel-frame.svg" x="0" y="0" width="400" height="440" preserveAspectRatio="none"></image>
           </svg>
           <div class="games-home-panel-content">
             <p class="games-home-welcome" data-i18n="games.home.welcomeBack">${escapeHTML(t('games.home.welcomeBack'))}</p>
@@ -586,14 +1902,14 @@ function renderGamesHomeMarkup(){
 
 function isGameOnDesktop(gameId){
   const shortcut = getFsItem(`game-shortcut-${gameId}`);
-  if(shortcut && shortcut.hiddenByDefault !== true && shortcut.parentId == null && !state.trash.has(shortcut.id)) return true;
+  if(shortcut && isDesktopVisibleItem(shortcut)) return true;
   const item = getFsItem(gameId);
-  if(item?.type === 'virtual' && getVirtualIconById(item.appId || item.id)?.showOnDesktop === false) return false;
-  return !!item && item.parentId == null && !state.trash.has(item.id) && (item.type === 'app' || item.type === 'virtual');
+  return !!item && isDesktopVisibleItem(item) && (item.type === 'app' || item.type === 'virtual');
 }
 
 function addGameToDesktop(gameId){
-  if(!gameId || isGameOnDesktop(gameId)) return;
+  const game = getGameById(gameId);
+  if(!game || isGameOnDesktop(gameId)) return;
   const shortcutId = `game-shortcut-${gameId}`;
   if(state.trash.has(shortcutId)){
     restoreFromTrash([shortcutId]);
@@ -605,25 +1921,13 @@ function addGameToDesktop(gameId){
     }
     return;
   }
-  const iconFiles = {
-    snake:'./assets/icons/snake.png', doom:'./assets/games/doom/doom.png',
-    'vice-city':'./assets/games/vc/vc.png', 'nz-portable':'./assets/games/nzp.png',
-    'dope-skate':'./assets/icons/dope-skate.png',
-    'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
-    antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
-    'bowman-2':'./assets/flashgames/Bowman 2/Bowman 2.png',
-    'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
-    'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
-    'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
-    minesweeper:'./assets/icons/minesweeper.png',
-  };
   const placed = getFreeIconPlacement(null, { x:0, y:0 }, null, [shortcutId]);
   upsertFsItem({
     id:shortcutId,
     type:'game-shortcut',
     gameId,
     name:getGameNameForSort(gameId),
-    iconFile:iconFiles[gameId] || './assets/icons/Games.png',
+    iconFile:getRegisteredGameIconFile(gameId),
     parentId:null,
     hiddenByDefault:false,
     x:placed.x,
@@ -704,9 +2008,10 @@ function renderGamesWindow({ fitWindow=true }={}){
   const win = document.getElementById('win_games');
   if(!win) return;
   closeGamesContextMenu();
-  if(state.games.view === 'dope-skate'){
-    // Dope Skate now runs as a standalone app window.
+  if(getGameRuntime(state.games.view)?.type === 'standalone' || getGameRuntime(state.games.view)?.windowShell){
+    // Independent game windows do not render inside the Games library.
     state.games.view = 'list';
+    state.games.selectedId = null;
   }
   if(!win.dataset.ctxGuard){
     win.addEventListener('contextmenu', (e)=>{
@@ -770,7 +2075,7 @@ function renderGamesWindow({ fitWindow=true }={}){
   syncGamesLibraryGrid(win);
   bindGamesLibraryScrollBehavior(win);
   updateGamesNavigationControls(win);
-  const sourceGame = GAME_CREDIT_INFO[state.games.view];
+  const sourceGame = getGameById(state.games.view)?.game?.credits;
   if(sourceGame?.sourceLabel === 'Cinevo'){
     const openLink = document.createElement('a');
     openLink.className = 'btn bevel doom-open-link game-source-link';
@@ -820,8 +2125,9 @@ function renderGamesWindow({ fitWindow=true }={}){
       await lockGameOrientationPortrait();
     }
   });
-  const mobileGameView = isMobileGameMode() && (state.games.view === 'snake' || state.games.view === 'minesweeper');
-  if(state.games.view === 'snake' || state.games.view === 'minesweeper'){
+  const runtime = getGameRuntime(state.games.view);
+  const mobileGameView = !!runtime?.mobileFullscreen && isMobileGameMode();
+  if(runtime?.mobileFullscreen){
     enterMobileFullscreen(state.games.view, win);
   } else {
     win.classList.remove('mobile-game');
@@ -860,123 +2166,41 @@ function renderGamesWindow({ fitWindow=true }={}){
     return;
   }
 
-  if(state.games.view === 'doom'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '960';
-    content.dataset.fitMinH = state.isMobile ? '420' : '680';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
+  if(!runtime || runtime.type === 'standalone'){
+    state.games.view = 'list';
+    state.games.selectedId = null;
+    renderGamesWindow({ fitWindow:false });
+    return;
+  }
+  content.dataset.fitMinW = String(state.isMobile ? (runtime.mobileMinWidth || runtime.minWidth || 320) : (runtime.minWidth || 640));
+  content.dataset.fitMinH = String(state.isMobile ? (runtime.mobileMinHeight || runtime.minHeight || 360) : (runtime.minHeight || 480));
+  const backButton = win.querySelector('[data-games-action="back"]');
+  if(backButton) backButton.addEventListener('click', backToGamesHub);
+  if(typeof runtime.initialize === 'function'){
+    runtime.initialize(win);
+  }
+  if(runtime.mobileDock) mountMobileGameDock(runtime.mobileDock, win);
+  if(runtime.capabilities?.touchControls === true){
     const touchControlsButton = win.querySelector('[data-doom-touch-controls]');
-    const doomFrame = win.querySelector('.doom-player-frame');
-    if(touchControlsButton && doomFrame){
-      const sendTouchControlsState = enabled => {
-        if(doomFrame.contentWindow){
-          doomFrame.contentWindow.postMessage({ type:'bliss-doom-touch-controls', enabled }, window.location.origin);
-        }
+    const frame = win.querySelector(`.${runtime.frameClass || 'doom-player-frame'}`);
+    if(touchControlsButton && frame){
+      const sendTouchControlsState = enabled=>{
+        if(frame.contentWindow) frame.contentWindow.postMessage({ type:runtime.touchControlsMessage || 'bliss-doom-touch-controls', enabled }, window.location.origin);
       };
       touchControlsButton.addEventListener('click', ()=>{
         const enabled = touchControlsButton.getAttribute('aria-pressed') !== 'true';
         touchControlsButton.setAttribute('aria-pressed', String(enabled));
         sendTouchControlsState(enabled);
       });
-      doomFrame.addEventListener('load', ()=>{
-        sendTouchControlsState(touchControlsButton.getAttribute('aria-pressed') === 'true');
-      }, { once:true });
+      frame.addEventListener('load', ()=>sendTouchControlsState(touchControlsButton.getAttribute('aria-pressed') === 'true'), { once:true });
     }
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
   }
-  if(state.games.view === 'vice-city'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '960';
-    content.dataset.fitMinH = state.isMobile ? '420' : '680';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'snake'){
-    content.dataset.fitMinW = state.isMobile ? '280' : '500';
-    content.dataset.fitMinH = state.isMobile ? '280' : '620';
-    initSnakeInWindow(win);
-    mountMobileGameDock('snake', win);
-    if(!mobileGameView){
-      const wstate = state.windows.get('games');
-      const prevUserSized = wstate ? wstate.userSized : false;
-      if(wstate) wstate.userSized = false;
-      smartFitWindow(win, 'tabChange').finally(()=>{
-        if(wstate) wstate.userSized = prevUserSized;
-      });
-    }
-    return;
-  }
-  if(state.games.view === 'minesweeper'){
-    content.dataset.fitMinW = state.isMobile ? '300' : '930';
-    content.dataset.fitMinH = state.isMobile ? '340' : '780';
-    initMinesweeperInWindow(win);
-    if(!mobileGameView){
-      const wstate = state.windows.get('games');
-      const prevUserSized = wstate ? wstate.userSized : false;
-      if(wstate) wstate.userSized = false;
-      smartFitWindow(win, 'tabChange').finally(()=>{
-        if(wstate) wstate.userSized = prevUserSized;
-      });
-    }
-    return;
-  }
-  if(state.games.view === 'sewer-skater'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initSewerSkaterInWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'antbuster'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initAntbusterInWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'bowman-2'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initBowman2InWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'alien-hominid'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initAlienHominidInWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'happy-wheels-demo'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initHappyWheelsDemoInWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(state.games.view === 'line-rider-beta-2'){
-    content.dataset.fitMinW = state.isMobile ? '320' : '640';
-    content.dataset.fitMinH = state.isMobile ? '360' : '480';
-    const backButton = win.querySelector('[data-games-action="back"]');
-    if(backButton) backButton.addEventListener('click', backToGamesHub);
-    initLineRiderBeta2InWindow(win);
-    if(!mobileGameView) smartFitWindow(win, 'tabChange');
-    return;
-  }
-  if(!mobileGameView){
+  if(!mobileGameView && runtime.fitOnOpen){
+    const wstate = state.windows.get('games');
+    const prevUserSized = wstate ? wstate.userSized : false;
+    if(wstate) wstate.userSized = false;
+    smartFitWindow(win, 'tabChange').finally(()=>{ if(wstate) wstate.userSized = prevUserSized; });
+  } else if(!mobileGameView){
     smartFitWindow(win, 'tabChange');
   }
 }
@@ -991,80 +2215,109 @@ function initGamesWindow(){
   renderGamesWindow();
 }
 
-function renderDopeSkateWindow(){
-  const win = document.getElementById('win_dope-skate');
-  if(!win) return;
-  if(!win.dataset.ctxGuard){
-    win.addEventListener('contextmenu', (e)=>{
-      e.preventDefault();
-      e.stopPropagation();
+function getRegisteredGames(){
+  return Array.isArray(APPS) ? APPS.filter(app=>app?.category === 'game' && app.game?.enabled !== false && app.enabled !== false) : [];
+}
+
+function getGameById(id){
+  return getRegisteredGames().find(app=>app.id === id) || null;
+}
+
+function getGameRuntime(id){
+  return getGameById(id)?.game?.runtime || null;
+}
+
+function getRegisteredGameIconFile(id, themeChoice){
+  const app = getGameById(id);
+  const icons = app?.game?.icons || {};
+  const theme = themeChoice || (
+    typeof getCurrentOsThemeChoice === 'function'
+      ? getCurrentOsThemeChoice()
+      : (state.settings.theme || 'bliss98')
+  );
+  return icons[theme] || icons.default || './assets/shared/icons/games.png';
+}
+
+function getGameRegistryDiagnostics(){
+  const errors = [];
+  const seen = new Set();
+  const appIds = new Set();
+  const gameTypes = new Set(['iframe','flash','custom','standalone']);
+  const knownCapabilities = new Set(['pause','audio','fullscreen','touchControls','mobileControls','credits']);
+  const standardToolbarActions = new Set(['audio','fullscreen','touchControls','credits']);
+  const checkTranslationKey = (key, source)=>{
+    if(typeof key !== 'string' || !key) return;
+    Object.entries(typeof I18N === 'object' ? I18N : {}).forEach(([locale, dictionary])=>{
+      if(typeof dictionary?.[key] !== 'string') errors.push(`Missing ${locale} translation ${key} (${source})`);
     });
-    win.dataset.ctxGuard = '1';
-  }
-  const content = win.querySelector('.content');
-  if(!content) return;
-  content.innerHTML = CONTENT['dope-skate'] ? CONTENT['dope-skate']() : '';
-  content.dataset.fitKey = 'dope-skate:standalone';
-  content.dataset.fitMinW = state.isMobile ? '280' : '1360';
-  content.dataset.fitMinH = state.isMobile ? '280' : '820';
-  content.dataset.gamesView = 'dope-skate';
-  applyI18nTo(win);
-  win._gameAudioApply = volume=>{
-    if(dopeSkate.audio.ctx && dopeSkate.audio.masterGain){
-      dopeSkate.audio.masterGain.gain.setTargetAtTime(volume, dopeSkate.audio.ctx.currentTime, 0.02);
-    }
   };
-  bindGameAudioControls(win);
-  const mobileGameView = isMobileGameMode();
-  if(mobileGameView){
-    enterMobileFullscreen('dope-skate', win);
-    requestAnimationFrame(()=> enterMobileFullscreen('dope-skate', win));
-  } else {
-    win.classList.remove('mobile-game');
-  }
-  DopeSkateGame.mount(win);
-  mountMobileGameDock('dope-skate', win);
-  if(mobileGameView){
-    // Guard against delayed window-fit writes overriding full-screen on first open.
-    setTimeout(()=> enterMobileFullscreen('dope-skate', win), 120);
-  } else {
-    smartFitWindow(win, 'maximize');
-  }
+  (Array.isArray(APPS) ? APPS : []).forEach(app=>{
+    if(!app?.id || appIds.has(app.id)) errors.push(`Duplicate or missing app ID: ${app?.id || '(empty)'}`);
+    appIds.add(app?.id);
+    if(app?.category !== 'game') return;
+    if(!app.id || seen.has(app.id)) errors.push(`Duplicate or missing game ID: ${app.id || '(empty)'}`);
+    seen.add(app.id);
+    if(!app.titleKey) errors.push(`Missing titleKey: ${app.id}`);
+    else checkTranslationKey(app.titleKey, `${app.id}.titleKey`);
+    const runtime = app.game?.runtime;
+    const capabilities = runtime?.capabilities || {};
+    if(!runtime?.type || !gameTypes.has(runtime.type)) errors.push(`Unsupported or missing runtime type: ${app.id}`);
+    if(runtime?.type === 'iframe' && !runtime.url) errors.push(`Missing iframe URL: ${app.id}`);
+    Object.entries(capabilities).forEach(([capability, enabled])=>{
+      if(!knownCapabilities.has(capability)) errors.push(`Unknown runtime capability ${capability}: ${app.id}`);
+      if(typeof enabled !== 'boolean') errors.push(`Runtime capability ${capability} must be boolean: ${app.id}`);
+    });
+    ['audio','audioFrame','fullscreen','touchControls','credits'].forEach(legacyFlag=>{
+      if(Object.prototype.hasOwnProperty.call(runtime || {}, legacyFlag)) errors.push(`Remove legacy runtime.${legacyFlag}; declare it in runtime.capabilities: ${app.id}`);
+    });
+    if(capabilities.audio === true && !['iframe','flash','custom'].includes(runtime?.type)) errors.push(`Audio capability is not supported by runtime type ${runtime?.type}: ${app.id}`);
+    if(capabilities.audio === true && runtime?.type === 'iframe' && !(runtime.communication?.volumeMethod || runtime.communication?.messageTypes?.audio)){
+      errors.push(`Iframe audio capability has no volume method or audio message contract: ${app.id}`);
+    }
+    if(capabilities.touchControls === true && runtime?.type === 'iframe' && !runtime.communication?.messageTypes?.touchControls){
+      errors.push(`Iframe touch-controls capability has no message contract: ${app.id}`);
+    }
+    if(capabilities.credits === true && !app.game?.credits) errors.push(`Credits capability has no game.credits metadata: ${app.id}`);
+    if(capabilities.fullscreen === true && runtime?.type === 'iframe' && !/\bfullscreen\b/i.test(runtime.allow || '')){
+      errors.push(`Iframe fullscreen capability is missing fullscreen permission in runtime.allow: ${app.id}`);
+    }
+    checkTranslationKey(runtime?.creditsKey, `${app.id}.runtime.creditsKey`);
+    checkTranslationKey(runtime?.touchControlsKey, `${app.id}.runtime.touchControlsKey`);
+    if(Array.isArray(runtime?.toolbarActions)){
+      const actionIds = new Set();
+      runtime.toolbarActions.forEach(action=>{
+        const actionId = typeof action === 'string' ? action : action?.id;
+        if(!actionId || actionIds.has(actionId)) errors.push(`Missing or duplicate toolbar action: ${app.id}/${actionId || '(empty)'}`);
+        actionIds.add(actionId);
+        if(typeof action === 'string' && knownCapabilities.has(action) && capabilities[action] !== true){
+          errors.push(`Toolbar action ${action} has no matching runtime capability: ${app.id}`);
+        }
+        if(typeof action === 'string' && !standardToolbarActions.has(action)) errors.push(`Unsupported standard toolbar action ${action}: ${app.id}`);
+        if(action && typeof action === 'object'){
+          if(typeof action.labelKey !== 'string' || !action.labelKey) errors.push(`Custom toolbar action is missing labelKey: ${app.id}/${actionId || '(empty)'}`);
+          else checkTranslationKey(action.labelKey, `${app.id}.toolbarActions.${actionId}`);
+          if(runtime.type !== 'custom' || !runtime.windowShell) errors.push(`Custom toolbar actions require a window-shell custom runtime: ${app.id}/${actionId || '(empty)'}`);
+        }
+      });
+    }
+    if(runtime?.type === 'flash'){
+      const ratio = Number(runtime.aspectRatio);
+      const dimensionsAreValid = Number(runtime.nativeWidth) > 0 && Number(runtime.nativeHeight) > 0;
+      if(!runtime.asset || !runtime.windowShell || runtime.renderer !== 'ruffle') errors.push(`Incomplete windowed Ruffle runtime configuration: ${app.id}`);
+      if(!dimensionsAreValid || !Number.isFinite(ratio) || Math.abs(ratio - Number(runtime.nativeWidth) / Number(runtime.nativeHeight)) > 0.001){
+        errors.push(`Invalid native dimensions or aspect ratio for Ruffle runtime: ${app.id}`);
+      }
+      if(typeof runtime.renderMarkup !== 'function' || typeof runtime.mount !== 'function') errors.push(`Missing shared Ruffle runtime adapter: ${app.id}`);
+    }
+    if(runtime?.type === 'custom' && typeof runtime.renderMarkup !== 'function') errors.push(`Missing custom game renderer: ${app.id}`);
+    if(runtime?.windowShell && typeof runtime.mount !== 'function') errors.push(`Missing windowed game runtime mount: ${app.id}`);
+    if(runtime?.windowShell && typeof runtime.renderMarkup !== 'function') errors.push(`Missing windowed game content renderer: ${app.id}`);
+    if(runtime?.type === 'standalone' && typeof runtime.windowInit !== 'function') errors.push(`Missing standalone window initializer: ${app.id}`);
+    if(runtime?.type === 'standalone' && typeof CONTENT?.[app.id] !== 'function') errors.push(`Missing standalone content renderer: ${app.id}`);
+    if(!app.game?.icons?.default) errors.push(`Missing default icon: ${app.id}`);
+  });
+  return errors;
 }
-
-function initDopeSkateWindow(){
-  renderDopeSkateWindow();
-}
-
-const GAME_TITLE_KEYS = {
-  'vice-city': 'games.viceCity',
-  'nz-portable': 'games.nzPortable',
-  snake: 'games.snake',
-  minesweeper: 'games.minesweeper',
-  doom: 'games.doom',
-  'dope-skate': 'games.dopeSkate',
-  'sewer-skater': 'games.sewerSkater',
-  antbuster: 'games.antbuster',
-  'bowman-2': 'games.bowman2',
-  'alien-hominid': 'games.alienHominid',
-  'happy-wheels-demo': 'games.happyWheelsDemo',
-  'line-rider-beta-2': 'games.lineRiderBeta2',
-};
-
-const GAME_LIBRARY_ICON_FILES = {
-  snake:'./assets/icons/snake.png',
-  minesweeper:'./assets/icons/minesweeper.png',
-  doom:'./assets/games/doom/doom.png',
-  'dope-skate':'./assets/icons/dope-skate.png',
-  'sewer-skater':'./assets/flashgames/sewer-skater/skatesewer.jpg',
-  antbuster:'./assets/flashgames/Antbuster/Antbuster.png',
-  'bowman-2':'./assets/flashgames/Bowman 2/Bowman 2.png',
-  'alien-hominid':'./assets/flashgames/Alien Hominid/Alien Hominid.png',
-  'happy-wheels-demo':'./assets/flashgames/Happy Wheels Demo/Happy Wheels Demo.png',
-  'line-rider-beta-2':'./assets/flashgames/Line Rider Beta 2/Line Rider Beta 2.png',
-  'vice-city':'./assets/games/vc/vc.png',
-  'nz-portable':'./assets/games/nzp.png',
-};
 
 const GAMES_PLAY_STATS_KEY = 'bliss98_games_play_stats_v1';
 
@@ -1136,27 +2389,37 @@ function formatGamePlayDate(value){
 }
 
 function getGameNameForSort(id){
-  if(GAME_TITLE_KEYS[id]) return t(GAME_TITLE_KEYS[id]);
-  const app = getAppById(id);
+  const app = getGameById(id);
   return app ? t(app.titleKey) : String(id || '');
 }
 
 function getGameLibraryIconSpec(id){
-  if(id === 'minesweeper'){
-    return {
-      id,
-      icon:'game',
-      iconFile:()=>isAquaIconThemeActive(state.settings.theme) ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png',
-    };
-  }
-  const app = getAppById(id);
+  const app = getGameById(id);
   if(app) return app;
-  if(typeof getVirtualIconById === 'function'){
-    const virtual = getVirtualIconById(id);
-    if(virtual) return virtual;
-  }
-  const fsItem = getFsItem(id);
-  return { id, icon:'game', iconFile:GAME_LIBRARY_ICON_FILES[id] || fsItem?.iconFile || './assets/icons/Games.png' };
+  const shortcut = getFsItem(`game-shortcut-${id}`);
+  return { id, icon:'game', iconFile:shortcut?.iconFile || './assets/shared/icons/games.png' };
+}
+
+function refreshOpenGamesThemeIcons(){
+  const win = document.getElementById('win_games');
+  if(!win || !state.windows.has('games')) return 0;
+  let refreshed = 0;
+  win.querySelectorAll('img[data-app-id]').forEach(currentIcon=>{
+    const gameId = currentIcon.dataset.appId;
+    if(!getGameById(gameId)) return;
+    const game = getGameLibraryIconSpec(gameId);
+    const label = currentIcon.alt || getGameNameForSort(gameId);
+    const size = Number(currentIcon.getAttribute('width')) || 64;
+    const template = document.createElement('template');
+    template.innerHTML = getThemedIconHtml({ ...game, id:gameId, icon:'game' }, label, size);
+    const nextIcon = template.content.firstElementChild;
+    if(!nextIcon) return;
+    const iconAttributes = ['class','src','data-fallback-src','data-app-id','width','height','alt','style'];
+    if(iconAttributes.every(attribute=>currentIcon.getAttribute(attribute) === nextIcon.getAttribute(attribute))) return;
+    currentIcon.replaceWith(nextIcon);
+    refreshed++;
+  });
+  return refreshed;
 }
 
 function sortGameIdsAlphabetically(ids){
@@ -1166,63 +2429,46 @@ function sortGameIdsAlphabetically(ids){
   );
 }
 
-const RETIRED_GAME_IDS = new Set([
-  '8-ball-pool',
-  'age-of-war',
-  'age-of-war-2',
-  'american-racing',
-  'animator-vs-animation-game',
-  'apple-shooter',
-  'bad-piggies',
-  'ducklife5',
-  'ed-edd-n-eddys-candy-machine-deluxe',
-  'papas-burgeria',
-  'papas-cheeseria',
-  'papas-sushiria',
-  'papas-pastaria',
-]);
-
 function getGamesHubIds(){
-  const savedIds = (state.folders.games || []).filter(id => !RETIRED_GAME_IDS.has(id));
-  return Array.from(new Set([...savedIds, 'vice-city', 'nz-portable']));
+  return Array.from(new Set(getRegisteredGames().map(app=>app.id)));
 }
 
 // Keep source notes beside the game IDs for this in-app credits window.
-const GAME_CREDIT_INFO = {
-  'nz-portable': { descriptionKey:'games.credits.nzPortable', sourceUrl:'https://nzp.gay/', sourceLabel:'NZ Portable' },
-  'vice-city': {
-    descriptionKey:'games.credits.viceCity',
-    sourceUrl:'https://cinevo.us/playables/vice-city',
-    sourceLabel:'Cinevo',
-  },
-  doom: {
-    descriptionKey:'games.credits.doom',
-    sourceUrl:'https://github.com/Saketh-Chandra/doom-wasm-pwa',
-    sourceLabel:'doom-wasm-pwa on GitHub',
-    extraLinks:[{ url:'https://freedoom.github.io/', label:'Freedoom' }],
-  },
-};
-
 function openGameCredits(gameId){
-  const info = GAME_CREDIT_INFO[gameId];
-  const modal = document.getElementById('modal');
-  if(!info || !modal) return;
-  const titleEl = document.getElementById('modalTitle');
-  const bodyEl = document.getElementById('modalBody');
-  const actionsEl = document.getElementById('modalActions');
-  if(!titleEl || !bodyEl || !actionsEl) return;
-
+  const info = getGameById(gameId)?.game?.credits;
+  if(!info) return null;
   const links = [{ url:info.sourceUrl, label:info.sourceLabel }].concat(info.extraLinks || []);
-  titleEl.textContent = `${t('games.credits.title')} — ${getGameNameForSort(gameId)}`;
-  bodyEl.innerHTML = `
-    <p style="margin:0 0 10px;">${t(info.descriptionKey)}</p>
-    <p style="margin:0;">${links.map(link => `<a href="${link.url}" target="_blank" rel="noopener noreferrer">${link.label}</a>`).join(' · ')}</p>
-  `;
-  actionsEl.innerHTML = `<button class="btn bevel" type="button" data-modal-action="close" style="font-weight:700;">${t('common.ok')}</button>`;
-  modal.classList.remove('hidden');
-  actionsEl.querySelector('button')?.focus();
+  return createGameFloatingDialog({
+    key:'credits\u0000' + gameId,
+    type:'credits',
+    title:t('games.credits.title') + ' — ' + getGameNameForSort(gameId),
+    role:'dialog',
+    showCloseButton:true,
+    buildContent(content, descriptionId){
+      const description = document.createElement('p');
+      description.id = descriptionId;
+      description.className = 'bliss-game-credits-description';
+      description.textContent = t(info.descriptionKey);
+      const linksRow = document.createElement('p');
+      linksRow.className = 'bliss-game-credits-links';
+      links.forEach(link=>{
+        try{
+          const url = new URL(String(link?.url || ''), window.location.href);
+          if(url.protocol !== 'https:' && url.protocol !== 'http:') return;
+          if(linksRow.childNodes.length) linksRow.append(document.createTextNode(' · '));
+          const anchor = document.createElement('a');
+          anchor.href = url.href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.textContent = String(link.label || url.hostname);
+          linksRow.append(anchor);
+        } catch {}
+      });
+      content.append(description, linksRow);
+    },
+    actions:[{ label:t('common.ok'), primary:true }],
+  });
 }
-
 function getFirstGameId(){
   return sortGameIdsAlphabetically(getGamesHubIds())[0] || null;
 }
@@ -1270,21 +2516,23 @@ function isMobileTouchPriorityActive(){
 }
 
 function registerMobileOverlayResetter(fn){
-  if(typeof fn !== 'function') return;
+  if(typeof fn !== 'function') return ()=>{};
   mobileOverlayResetters.add(fn);
-  if(mobileOverlayCleanupBound) return;
-  mobileOverlayCleanupBound = true;
-  const flush = ()=>{
-    mobileOverlayResetters.forEach(resetFn => {
-      try{ resetFn(); } catch {}
+  if(!mobileOverlayCleanupBound){
+    mobileOverlayCleanupBound = true;
+    const flush = ()=>{
+      mobileOverlayResetters.forEach(resetFn => {
+        try{ resetFn(); } catch {}
+      });
+      mobileTouchPointers.clear();
+      mobileTouchPriorityUntil = 0;
+    };
+    window.addEventListener('blur', flush);
+    document.addEventListener('visibilitychange', ()=>{
+      if(document.visibilityState !== 'visible') flush();
     });
-    mobileTouchPointers.clear();
-    mobileTouchPriorityUntil = 0;
-  };
-  window.addEventListener('blur', flush);
-  document.addEventListener('visibilitychange', ()=>{
-    if(document.visibilityState !== 'visible') flush();
-  });
+  }
+  return ()=>mobileOverlayResetters.delete(fn);
 }
 
 function enterMobileFullscreen(gameId, winEl){
@@ -1312,19 +2560,18 @@ function enterMobileFullscreen(gameId, winEl){
   }
 }
 
-let mobileFullscreenArmed = false;
+const mobileFullscreenArmedTargets = new WeakSet();
 function armMobileFullscreen(targetEl){
-  if(mobileFullscreenArmed || !targetEl) return;
-  mobileFullscreenArmed = true;
+  if(!targetEl || mobileFullscreenArmedTargets.has(targetEl)) return;
+  mobileFullscreenArmedTargets.add(targetEl);
   const handler = ()=>{
+    mobileFullscreenArmedTargets.delete(targetEl);
     if(document.fullscreenElement){
-      mobileFullscreenArmed = false;
       return;
     }
     if(targetEl.requestFullscreen){
       targetEl.requestFullscreen().catch(()=>{});
     }
-    mobileFullscreenArmed = false;
   };
   targetEl.addEventListener('pointerdown', handler, { once:true });
 }
@@ -1344,7 +2591,7 @@ function mountMobileGameDock(gameId, winEl){
   if(!container) return;
   let dock = container.querySelector(`.ps1-dock[data-game="${gameId}"]`);
   if(!mobile){
-    if(dock) dock.remove();
+    unmountMobileGameDock(gameId, winEl);
     return;
   }
   if(!dock){
@@ -1392,9 +2639,19 @@ function mountMobileGameDock(gameId, winEl){
   if(analogBtn) analogBtn.setAttribute('aria-pressed', state.mobileControlsMode === 'analog' ? 'true' : 'false');
   armMobileFullscreen(container);
   if(dock.dataset.bound !== '1'){
-    bindMobileOverlay(gameId, dock);
+    dock.mobileControlsCleanup = bindMobileOverlay(gameId, dock);
     dock.dataset.bound = '1';
   }
+}
+
+function unmountMobileGameDock(gameId, winEl){
+  const dock = winEl?.querySelector(`.ps1-dock[data-game="${gameId}"]`);
+  if(!dock) return;
+  if(typeof dock.mobileControlsCleanup === 'function'){
+    dock.mobileControlsCleanup();
+    dock.mobileControlsCleanup = null;
+  }
+  dock.remove();
 }
 
 function bindMobileOverlay(gameId, overlay){
@@ -1465,7 +2722,8 @@ function bindMobileOverlay(gameId, overlay){
     }
   }
 
-  registerMobileOverlayResetter(resetMobileInputs);
+  const unregisterResetter = registerMobileOverlayResetter(resetMobileInputs);
+  overlay.mobileControlsReset = resetMobileInputs;
 
   function setMobileControlsMode(mode){
     const next = (mode === 'analog') ? 'analog' : 'dpad';
@@ -1671,111 +2929,67 @@ function bindMobileOverlay(gameId, overlay){
       }
     });
   });
+
+  let cleanedUp = false;
+  return ()=>{
+    if(cleanedUp) return;
+    cleanedUp = true;
+    resetMobileInputs();
+    unregisterResetter();
+    overlay.mobileControlsReset = null;
+  };
 }
 
-function openGameFromHub(id, { forceLaunch=false }={}){
-  const alreadyRunning = id === 'dope-skate'
-    ? state.windows.has('dope-skate')
-    : state.windows.has('games') && state.games.view === id;
-  if(id !== 'dope-skate' && (forceLaunch || !alreadyRunning)) recordGameLaunch(id);
-  if(id && !getAppById(id) && getGamesHubIds().includes(id)){
-    rememberSeekerRecent({ kind:'game', id });
+function openGameFromHub(id, { sourceEl=null, fromDesktop=false }={}){
+  const game = getGameById(id);
+  const runtime = game?.game?.runtime;
+  if(!game || !runtime){
+    showMessage('games.unavailable.title', 'games.unavailable.body');
+    return false;
   }
+  if(!['iframe','flash','custom','standalone'].includes(runtime.type)){
+    showMessage('games.unavailable.title', 'games.unavailable.body');
+    return false;
+  }
+  if(runtime.windowShell){
+    const alreadyOpen = state.windows.has(id);
+    const win = !alreadyOpen && fromDesktop && sourceEl
+      ? openAppFromDesktopIcon(id, sourceEl, { skipGameDispatch:true })
+      : openApp(id, { skipGameDispatch:true, sourceEl });
+    return !!win;
+  }
+  if(runtime.type === 'standalone'){
+    const wasOpen = state.windows.has(id);
+    const win = openApp(id, { skipGameDispatch:true, sourceEl });
+    if(win && !wasOpen) recordGameLaunch(id);
+    return !!win;
+  }
+  const alreadyRunning = state.windows.has('games') && state.games.view === id;
   if(state.games.view === 'list'){
     state.games.returnPage = GAMES_PAGE_IDS.includes(state.games.page) ? state.games.page : 'all-games';
     state.games.returnSearchQuery = String(state.games.searchQuery || '');
   }
-  if(id === 'nz-portable'){
-    state.games.view = 'nz-portable';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'vice-city'){
-    state.games.view = 'vice-city';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'doom'){
-    state.games.view = 'doom';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'snake'){
-    state.games.view = 'snake';
-    state.games.selectedId = 'snake';
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'minesweeper'){
-    state.games.view = 'minesweeper';
-    state.games.selectedId = 'minesweeper';
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'sewer-skater'){
-    state.games.view = 'sewer-skater';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'antbuster'){
-    state.games.view = 'antbuster';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'bowman-2'){
-    state.games.view = 'bowman-2';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'alien-hominid'){
-    state.games.view = 'alien-hominid';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'happy-wheels-demo'){
-    state.games.view = 'happy-wheels-demo';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'line-rider-beta-2'){
-    state.games.view = 'line-rider-beta-2';
-    state.games.selectedId = id;
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'dope-skate'){
-    state.games.selectedId = 'dope-skate';
-    state.games.view = 'list';
-    if(state.windows.has('games')){
-      renderGamesWindow();
-    }
-    openApp('dope-skate');
-    return;
-  }
-  if(getAppById(id)){
-    openApp(id);
-  }
+  state.games.view = id;
+  state.games.selectedId = id;
+  if(!state.windows.has('games') && fromDesktop && sourceEl) openAppFromDesktopIcon('games', sourceEl);
+  else openApp('games', { sourceEl });
+  const gamesWindow = document.getElementById('win_games');
+  if(!gamesWindow) return false;
+  rememberSeekerRecent({ kind:'game', id });
+  renderGamesWindow();
+  if(!alreadyRunning) recordGameLaunch(id);
+  return true;
 }
 
 function backToGamesHub(){
+  const previousRuntime = getGameRuntime(state.games.view);
   state.games.view = 'list';
   state.games.page = GAMES_PAGE_IDS.includes(state.games.returnPage) ? state.games.returnPage : 'all-games';
   state.games.searchQuery = String(state.games.returnSearchQuery || '');
-  snakeStop();
-  minesweeperStop();
-  if(state.windows.has('dope-skate')){
-    closeApp('dope-skate');
-  } else {
-    DopeSkateGame.unmount();
-  }
+  if(previousRuntime?.type !== 'standalone' && !previousRuntime?.windowShell) previousRuntime?.onClose?.(document.getElementById('win_games'));
+  getRegisteredGames().forEach(game=>{
+    if(game.game?.runtime?.type === 'standalone' && state.windows.has(game.id)) closeApp(game.id);
+  });
   if(!state.windows.has('games')){
     openApp('games');
   }
@@ -1808,6 +3022,7 @@ let snake = {
   eatPulses: [],
   running: false,
   paused: false,
+  resumeRequired: false,
   score: 0,
   gameOver: false,
   started: false,
@@ -1822,9 +3037,15 @@ let snake = {
   resizeObserver: null,
   resizeRaf: null,
   resizeHandler: null,
+  abortController: null,
   ctx: null,
   els: null,
   swipeStart: null,
+  windowElement: null,
+  runtimeContext: null,
+  renderGameToTextHook: null,
+  advanceTimeHook: null,
+  previousTestHooks: null,
 };
 
 function loadSnakeHighScore(){
@@ -1882,24 +3103,14 @@ function recordGameScore(gameId, best, lastPlayed = null){
   saveGamesLeaderboardData(data);
 }
 
-function getGamesLeaderboard(){
-  const data = loadGamesLeaderboardData();
-  // TODO: plug in backend leaderboard source.
-  const items = [
-    { id:'dopeSkate', label: t('games.dopeSkate'), best: data.dopeSkate ? data.dopeSkate.best : 0 },
-    { id:'minesweeper', label: t('games.minesweeper'), best: data.minesweeper ? data.minesweeper.best : 0 },
-    { id:'snake', label: t('games.snake'), best: data.snake ? data.snake.best : 0 },
-  ];
-  const total = items.reduce((sum, item)=>sum + (item.best || 0), 0);
-  return { items, total };
-}
-
 function isSnakeActive(){
-  return state.activeWindowId === 'games' && state.games.view === 'snake';
+  const win = state.windows.get('snake');
+  return !!win && !win.minimized && state.activeWindowId === 'snake' && !!snake.windowElement?.isConnected;
 }
 
 function isMinesweeperActive(){
-  return state.activeWindowId === 'games' && state.games.view === 'minesweeper';
+  const win = state.windows.get('minesweeper');
+  return !!win && !win.minimized && state.activeWindowId === 'minesweeper' && !!minesweeper.windowElement?.isConnected;
 }
 
 function snakeGetLevel(score = snake.score){
@@ -1940,10 +3151,34 @@ function snakeGetRandomEmptyCell(extraBlocked = []){
 }
 
 function snakeInstallTestingHooks(){
-  window.render_game_to_text = snakeRenderGameToText;
-  window.advanceTime = (ms)=>{
-    snakeAdvanceTime(ms);
+  snake.previousTestHooks = {
+    render:window.render_game_to_text,
+    advance:window.advanceTime,
+    mineRender:window.render_game_to_text === minesweeper.renderGameToTextHook,
+    mineAdvance:window.advanceTime === minesweeper.advanceTimeHook,
   };
+  snake.renderGameToTextHook = snakeRenderGameToText;
+  snake.advanceTimeHook = ms=>snakeAdvanceTime(ms);
+  window.render_game_to_text = snake.renderGameToTextHook;
+  window.advanceTime = snake.advanceTimeHook;
+}
+
+function snakeRemoveTestingHooks(){
+  const previous = snake.previousTestHooks;
+  const priorMineHooksAreLive = !!minesweeper.windowElement?.isConnected;
+  if(window.render_game_to_text === snake.renderGameToTextHook){
+    const prior = previous?.render;
+    if(prior && (!previous?.mineRender || priorMineHooksAreLive)) window.render_game_to_text = prior;
+    else delete window.render_game_to_text;
+  }
+  if(window.advanceTime === snake.advanceTimeHook){
+    const prior = previous?.advance;
+    if(prior && (!previous?.mineAdvance || priorMineHooksAreLive)) window.advanceTime = prior;
+    else delete window.advanceTime;
+  }
+  snake.renderGameToTextHook = null;
+  snake.advanceTimeHook = null;
+  snake.previousTestHooks = null;
 }
 
 function snakeRenderGameToText(){
@@ -2017,12 +3252,19 @@ function snakeResizeCanvas(){
   snake.els.canvas.width = Math.max(1, Math.floor(targetW * dpr));
   snake.els.canvas.height = Math.max(1, Math.floor(targetH * dpr));
   snake.ctx.imageSmoothingEnabled = false;
+  snakeDraw();
 }
 
-function initSnakeInWindow(winEl){
+function initSnakeInWindow(winEl, context = {}){
   const board = winEl.querySelector('#snakeBoard');
   const canvas = winEl.querySelector('#snakeCanvas');
-  if(!board || !canvas) return;
+  if(!board || !canvas) throw new Error('Snake board host is missing.');
+  if(snake.abortController) snakeStop();
+  const abortController = new AbortController();
+  const listenerOptions = { signal:abortController.signal };
+  snake.abortController = abortController;
+  snake.windowElement = winEl;
+  snake.runtimeContext = context;
 
   snake.els = {
     board,
@@ -2039,10 +3281,10 @@ function initSnakeInWindow(winEl){
     length: winEl.querySelector('[data-snake-length]'),
     level: winEl.querySelector('[data-snake-level]'),
     bonus: winEl.querySelector('[data-snake-bonus]'),
-    backBtn: winEl.querySelector('[data-games-action="back"]'),
   };
 
   snake.ctx = canvas.getContext('2d');
+  if(!snake.ctx) throw new Error('Snake canvas rendering is unavailable.');
   snake.ctx.imageSmoothingEnabled = false;
   snake.renderTargetW = 0;
   snake.renderTargetH = 0;
@@ -2063,17 +3305,11 @@ function initSnakeInWindow(winEl){
   snakeDraw();
   snakeInstallTestingHooks();
 
-  if(snake.els.backBtn){
-    snake.els.backBtn.addEventListener('click', (e)=>{
-      e.preventDefault();
-      backToGamesHub();
-    });
-  }
   if(snake.els.actionBtn){
     snake.els.actionBtn.addEventListener('click', (e)=>{
       e.preventDefault();
       snakeHandlePrimaryAction();
-    });
+    }, listenerOptions);
   }
   if(snake.els.playAgainBtn){
     snake.els.playAgainBtn.addEventListener('click', (e)=>{
@@ -2085,7 +3321,7 @@ function initSnakeInWindow(winEl){
       if(snake.paused){
         snakeTogglePause();
       }
-    });
+    }, listenerOptions);
   }
   if(snake.resizeObserver){
     snake.resizeObserver.disconnect();
@@ -2096,38 +3332,65 @@ function initSnakeInWindow(winEl){
       if(snake.resizeRaf) return;
       snake.resizeRaf = requestAnimationFrame(()=>{
         snake.resizeRaf = null;
-        snakeResizeCanvas();
+        if(snake.windowElement === winEl && winEl.isConnected) snakeResizeCanvas();
       });
     });
     snake.resizeObserver.observe(board);
   }
   snakeResizeCanvas();
-  if(!snake.resizeHandler){
-    snake.resizeHandler = ()=>{
-      if(snake.resizeRaf) return;
-      snake.resizeRaf = requestAnimationFrame(()=>{
-        snake.resizeRaf = null;
-        snakeResizeCanvas();
-      });
-    };
-    window.addEventListener('resize', snake.resizeHandler);
-    window.addEventListener('orientationchange', snake.resizeHandler);
-    if(window.visualViewport){
-      window.visualViewport.addEventListener('resize', snake.resizeHandler);
-    }
+  snake.resizeHandler = ()=>{
+    if(snake.resizeRaf) return;
+    snake.resizeRaf = requestAnimationFrame(()=>{
+      snake.resizeRaf = null;
+      if(snake.windowElement === winEl && winEl.isConnected) snakeResizeCanvas();
+    });
+  };
+  window.addEventListener('resize', snake.resizeHandler, listenerOptions);
+  window.addEventListener('orientationchange', snake.resizeHandler, listenerOptions);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', snake.resizeHandler, listenerOptions);
   }
 
-  board.addEventListener('touchstart', snakeHandleTouchStart, { passive: false });
-  board.addEventListener('touchmove', snakeHandleTouchMove, { passive: false });
-  board.addEventListener('touchend', snakeHandleTouchEnd, { passive: false });
+  board.addEventListener('touchstart', snakeHandleTouchStart, { passive:false, signal:abortController.signal });
+  board.addEventListener('touchmove', snakeHandleTouchMove, { passive:false, signal:abortController.signal });
+  board.addEventListener('touchend', snakeHandleTouchEnd, { passive:false, signal:abortController.signal });
+  board.addEventListener('touchcancel', ()=>{ snake.swipeStart = null; }, listenerOptions);
   board.addEventListener('pointerdown', (e)=>{
-    if(e.pointerType === 'mouse' || e.pointerType === 'pen'){
+    if((e.pointerType === 'mouse' || e.pointerType === 'pen') && e.target === canvas){
       snakeHandleTap(e.clientX, e.clientY);
     }
-  });
+  }, listenerOptions);
+  document.addEventListener('keydown', (e)=>{
+    if(snakeHandleKey(e)) e.stopImmediatePropagation();
+  }, { ...listenerOptions, capture:true });
 
   snakePrepareBoard();
   updateSnakeUI();
+}
+
+function mountSnakeRuntime(host, context){
+  if(!host || !context?.windowElement) throw new Error('Snake requires a window content host.');
+  let inputShield = null;
+  try{
+    initSnakeInWindow(context.windowElement, context);
+    mountMobileGameDock('snake', context.windowElement);
+    inputShield = mountNativeGameRuntimeInputShield(host, context, host.querySelector('.snake-layout'));
+  } catch(error){
+    inputShield?.destroy();
+    if(snake.windowElement === context.windowElement) snakeStop();
+    throw error;
+  }
+  return {
+    ready:Promise.resolve(),
+    focus:()=>inputShield?.update({ focused:true }),
+    blur:()=>inputShield?.update({ focused:false }),
+    autoPause:()=>snakePauseAutomatically(),
+    fullscreen:()=>snakeResizeCanvas(),
+    destroy:()=>{
+      inputShield?.destroy();
+      if(snake.windowElement === context.windowElement) snakeStop();
+    },
+  };
 }
 
 function snakeSeedBody(){
@@ -2154,6 +3417,7 @@ function snakeResetRoundState(){
 function snakePrepareBoard(){
   snakeStopLoop();
   snake.running = false;
+  snake.resumeRequired = false;
   snake.paused = false;
   snake.gameOver = false;
   snake.started = false;
@@ -2168,6 +3432,7 @@ function snakeStartGame(){
   snakeResetRoundState();
   snakeSeedBody();
   snake.running = true;
+  snake.resumeRequired = false;
   snake.paused = false;
   snake.gameOver = false;
   snake.started = true;
@@ -2199,13 +3464,21 @@ function snakeStopLoop(){
 
 function snakeTogglePause(){
   if(!snake.running || snake.gameOver) return;
-  snake.paused = !snake.paused;
-  if(snake.paused){
-    snakeStopLoop();
-  } else {
-    snakeStartLoop();
-  }
+  snake.resumeRequired = !snake.resumeRequired;
+  snakeSyncPausedState();
+}
+
+function snakeSyncPausedState(){
+  snake.paused = snake.resumeRequired;
+  if(snake.paused) snakeStopLoop();
+  else if(snake.running && !snake.gameOver && !snake.timer) snakeStartLoop();
   updateSnakeUI();
+}
+
+function snakePauseAutomatically(){
+  if(!snake.running || !snake.started || snake.gameOver || snake.resumeRequired) return;
+  snake.resumeRequired = true;
+  snakeSyncPausedState();
 }
 
 function snakeHandlePrimaryAction(){
@@ -2218,8 +3491,15 @@ function snakeHandlePrimaryAction(){
 
 function snakeStop(){
   snakeStopLoop();
+  const winEl = snake.windowElement;
+  const canvas = snake.els?.canvas;
+  if(snake.abortController){
+    snake.abortController.abort();
+    snake.abortController = null;
+  }
   snake.running = false;
   snake.paused = false;
+  snake.resumeRequired = false;
   snake.gameOver = false;
   snake.started = false;
   snake.turnQueue = [];
@@ -2229,16 +3509,23 @@ function snakeStop(){
     snake.resizeObserver.disconnect();
     snake.resizeObserver = null;
   }
-  if(snake.resizeHandler){
-    window.removeEventListener('resize', snake.resizeHandler);
-    window.removeEventListener('orientationchange', snake.resizeHandler);
-    if(window.visualViewport){
-      window.visualViewport.removeEventListener('resize', snake.resizeHandler);
-    }
-    snake.resizeHandler = null;
+  if(snake.resizeRaf){
+    cancelAnimationFrame(snake.resizeRaf);
+    snake.resizeRaf = null;
   }
+  snakeRemoveTestingHooks();
+  if(winEl) unmountMobileGameDock('snake', winEl);
+  if(canvas){
+    try{ snake.ctx?.clearRect(0, 0, canvas.width, canvas.height); } catch {}
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+  snake.resizeHandler = null;
+  snake.swipeStart = null;
   snake.els = null;
   snake.ctx = null;
+  snake.windowElement = null;
+  snake.runtimeContext = null;
 }
 
 function snakeApplyQueuedDirection(){
@@ -2322,6 +3609,7 @@ function snakePlaceFood(){
 
 function snakeGameOver(){
   snake.running = false;
+  snake.resumeRequired = false;
   snake.paused = false;
   snake.gameOver = true;
   snakeStopLoop();
@@ -2485,8 +3773,10 @@ function snakeHandleDirection(dx, dy){
 
 function snakeHandleKey(e){
   if(!isSnakeActive()) return false;
-  const tag = e.target && e.target.tagName;
-  if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return false;
+  const target = e.target;
+  const tag = target && target.tagName;
+  if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || target?.isContentEditable || target?.closest?.('[role="textbox"]')) return false;
+  if(snake.runtimeContext?.host && target && target !== document && target !== document.body && target !== document.documentElement && !snake.runtimeContext.host.contains(target)) return false;
 
   const key = e.key.toLowerCase();
   let handled = true;
@@ -2513,17 +3803,15 @@ function snakeHandleKey(e){
 }
 
 function snakeHandleTouchStart(e){
-  if(state.windows.has('games') && state.activeWindowId !== 'games'){
-    focusWindow('games');
-  }
   if(!isSnakeActive()) return;
+  if(e.target !== snake.els?.canvas) return;
   e.preventDefault();
   const touch = e.changedTouches[0];
   snake.swipeStart = { x: touch.clientX, y: touch.clientY, t: Date.now() };
 }
 
 function snakeHandleTouchMove(e){
-  if(!isSnakeActive()) return;
+  if(!isSnakeActive() || !snake.swipeStart) return;
   e.preventDefault();
 }
 
@@ -2587,22 +3875,20 @@ function updateSnakeUI(){
     else snake.els.overlayTitle.textContent = t('snake.gameOver');
   }
   if(snake.els.overlayBtn){
-    if(snake.gameOver) snake.els.overlayBtn.textContent = t('snake.playAgain');
-    else if(snake.paused) snake.els.overlayBtn.textContent = t('snake.resume');
-    else snake.els.overlayBtn.textContent = t('snake.playAgain');
+    const overlayActionKey = snake.gameOver || !snake.paused ? 'snake.playAgain' : 'snake.resume';
+    snake.els.overlayBtn.dataset.i18n = overlayActionKey;
+    snake.els.overlayBtn.textContent = t(overlayActionKey);
   }
   if(snake.els.overlayMeta){
     snake.els.overlayMeta.classList.toggle('hidden', !snake.gameOver && !snake.paused);
   }
   if(snake.els.actionBtn){
     snake.els.actionBtn.classList.toggle('pressed', snake.paused);
-    if(!snake.started || snake.gameOver){
-      snake.els.actionBtn.textContent = t('snake.start');
-    } else if(snake.paused){
-      snake.els.actionBtn.textContent = t('snake.resume');
-    } else {
-      snake.els.actionBtn.textContent = t('snake.pause');
-    }
+    const actionKey = !snake.started || snake.gameOver
+      ? 'snake.start'
+      : (snake.paused ? 'snake.resume' : 'snake.pause');
+    snake.els.actionBtn.dataset.i18n = actionKey;
+    snake.els.actionBtn.textContent = t(actionKey);
   }
 }
 
@@ -2643,8 +3929,8 @@ const MINESWEEPER_DIFFICULTIES = {
 };
 const MINESWEEPER_TIMER_STEP_MS = 250;
 const MINESWEEPER_LONG_PRESS_MS = 420;
-const MINESWEEPER_MINE_ICON = './assets/icons/mine.png';
-const MINESWEEPER_FLAG_ICON = './assets/icons/red-flag.svg';
+const MINESWEEPER_MINE_ICON = './assets/shared/icons/mine.png';
+const MINESWEEPER_FLAG_ICON = './assets/shared/icons/red-flag.svg';
 
 let minesweeper = {
   difficulty: 'beginner',
@@ -2663,7 +3949,13 @@ let minesweeper = {
   board: [],
   cursor: { row: 0, col: 0 },
   timer: null,
+  timerPaused: false,
   els: null,
+  windowElement: null,
+  runtimeContext: null,
+  abortController: null,
+  renderGameToTextHook: null,
+  advanceTimeHook: null,
   longPressTimer: null,
   longPressCellKey: '',
   longPressTriggered: false,
@@ -2714,6 +4006,19 @@ function minesweeperStopTimer(){
   }
 }
 
+function minesweeperPauseTimer(){
+  if(!minesweeper.timer) return;
+  minesweeperStopTimer();
+  minesweeper.timerPaused = true;
+  minesweeperClearLongPressState(true);
+}
+
+function minesweeperResumeTimer(){
+  if(!minesweeper.timerPaused || !minesweeper.started || minesweeper.won || minesweeper.lost) return;
+  minesweeper.timerPaused = false;
+  minesweeperStartTimer();
+}
+
 function minesweeperAdvanceTime(ms){
   if(!minesweeper.started || minesweeper.won || minesweeper.lost) return;
   if(!Number.isFinite(ms) || ms <= 0) return;
@@ -2723,16 +4028,19 @@ function minesweeperAdvanceTime(ms){
 
 function minesweeperStartTimer(){
   minesweeperStopTimer();
+  minesweeper.timerPaused = false;
   minesweeper.timer = setInterval(()=>{
     minesweeperAdvanceTime(MINESWEEPER_TIMER_STEP_MS);
   }, MINESWEEPER_TIMER_STEP_MS);
 }
 
 function minesweeperInstallTestingHooks(){
-  window.render_game_to_text = minesweeperRenderGameToText;
-  window.advanceTime = (ms)=>{
+  minesweeper.renderGameToTextHook = minesweeperRenderGameToText;
+  minesweeper.advanceTimeHook = (ms)=>{
     minesweeperAdvanceTime(ms);
   };
+  window.render_game_to_text = minesweeper.renderGameToTextHook;
+  window.advanceTime = minesweeper.advanceTimeHook;
 }
 
 function minesweeperFormatTime(){
@@ -2785,6 +4093,7 @@ function minesweeperResetRoundState(){
   minesweeper.flagCount = 0;
   minesweeper.firstMove = true;
   minesweeper.started = false;
+  minesweeper.timerPaused = false;
   minesweeper.won = false;
   minesweeper.lost = false;
   minesweeper.score = 0;
@@ -3102,13 +4411,18 @@ function updateMinesweeperUI(){
   }
 }
 
-function initMinesweeperInWindow(winEl){
+function initMinesweeperInWindow(winEl, context = {}){
   const board = winEl.querySelector('#mineBoard');
-  if(!board) return;
+  if(!board) throw new Error('Minesweeper board host is missing.');
+  if(minesweeper.abortController) minesweeperStop();
+  const abortController = new AbortController();
+  const listenerOptions = { signal:abortController.signal };
+  minesweeper.abortController = abortController;
+  minesweeper.windowElement = winEl;
+  minesweeper.runtimeContext = context;
   minesweeper.els = {
     board,
     boardWrap: winEl.querySelector('#mineBoardWrap'),
-    backBtn: winEl.querySelector('[data-games-action="back"]'),
     difficulty: winEl.querySelector('[data-mine-setting="difficulty"]'),
     newBtn: winEl.querySelector('[data-mine-action="new"]'),
     restartBtn: winEl.querySelector('[data-mine-action="restart"]'),
@@ -3128,30 +4442,24 @@ function initMinesweeperInWindow(winEl){
   minesweeperInstallTestingHooks();
   minesweeper.difficulty = (state.minesweeper && state.minesweeper.difficulty) || minesweeper.difficulty || 'beginner';
 
-  if(minesweeper.els.backBtn){
-    minesweeper.els.backBtn.addEventListener('click', (e)=>{
-      e.preventDefault();
-      backToGamesHub();
-    });
-  }
   if(minesweeper.els.difficulty){
     minesweeper.els.difficulty.addEventListener('change', (e)=>{
       minesweeperSetDifficulty(e.target.value);
-    });
+    }, listenerOptions);
   }
   const resetHandler = (e)=>{
     e.preventDefault();
     minesweeperPrepareBoard();
   };
-  if(minesweeper.els.newBtn) minesweeper.els.newBtn.addEventListener('click', resetHandler);
-  if(minesweeper.els.restartBtn) minesweeper.els.restartBtn.addEventListener('click', resetHandler);
-  if(minesweeper.els.playAgainBtn) minesweeper.els.playAgainBtn.addEventListener('click', resetHandler);
+  if(minesweeper.els.newBtn) minesweeper.els.newBtn.addEventListener('click', resetHandler, listenerOptions);
+  if(minesweeper.els.restartBtn) minesweeper.els.restartBtn.addEventListener('click', resetHandler, listenerOptions);
+  if(minesweeper.els.playAgainBtn) minesweeper.els.playAgainBtn.addEventListener('click', resetHandler, listenerOptions);
   if(minesweeper.els.viewBoardBtn){
     minesweeper.els.viewBoardBtn.addEventListener('click', (e)=>{
       e.preventDefault();
       minesweeper.overlayDismissed = true;
       updateMinesweeperUI();
-    });
+    }, listenerOptions);
   }
 
   board.addEventListener('pointerdown', (e)=>{
@@ -3169,11 +4477,11 @@ function initMinesweeperInWindow(winEl){
       minesweeper.longPressTriggered = true;
       minesweeperToggleFlag(cell.row, cell.col);
     }, MINESWEEPER_LONG_PRESS_MS);
-  });
+  }, listenerOptions);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
     board.addEventListener(eventName, ()=>{
       minesweeperClearLongPressState();
-    });
+    }, listenerOptions);
   });
   board.addEventListener('contextmenu', (e)=>{
     const target = e.target && e.target.closest ? e.target.closest('[data-mine-cell]') : null;
@@ -3183,7 +4491,7 @@ function initMinesweeperInWindow(winEl){
     const col = parseInt(target.dataset.col, 10);
     minesweeperMoveCursor(row, col);
     minesweeperToggleFlag(row, col);
-  });
+  }, listenerOptions);
   board.addEventListener('click', (e)=>{
     const target = e.target && e.target.closest ? e.target.closest('[data-mine-cell]') : null;
     if(!target) return;
@@ -3202,21 +4510,67 @@ function initMinesweeperInWindow(winEl){
       return;
     }
     minesweeperRevealAction(row, col);
-  });
+  }, listenerOptions);
+  document.addEventListener('keydown', (e)=>{
+    if(minesweeperHandleKey(e)) e.stopImmediatePropagation();
+  }, { ...listenerOptions, capture:true });
 
   minesweeperPrepareBoard();
+  return {
+    ready: Promise.resolve(),
+    minimize: minesweeperPauseTimer,
+    restore: minesweeperResumeTimer,
+    destroy: ()=>{
+      if(minesweeper.abortController !== abortController) return;
+      minesweeperStop();
+    },
+  };
 }
 
 function minesweeperStop(){
   minesweeperStopTimer();
+  minesweeper.timerPaused = false;
   minesweeperClearLongPressState(true);
+  minesweeper.abortController?.abort();
+  if(minesweeper.renderGameToTextHook && window.render_game_to_text === minesweeper.renderGameToTextHook) delete window.render_game_to_text;
+  if(minesweeper.advanceTimeHook && window.advanceTime === minesweeper.advanceTimeHook) delete window.advanceTime;
+  minesweeper.abortController = null;
+  minesweeper.windowElement = null;
+  minesweeper.runtimeContext = null;
+  minesweeper.renderGameToTextHook = null;
+  minesweeper.advanceTimeHook = null;
   minesweeper.els = null;
+}
+
+function mountMinesweeperRuntime(host, context){
+  if(!host || !context?.windowElement) throw new Error('Minesweeper requires a window content host.');
+  let instance = null;
+  let inputShield = null;
+  try{
+    instance = initMinesweeperInWindow(context.windowElement, context);
+    inputShield = mountNativeGameRuntimeInputShield(host, context, host.querySelector('.mine-shell'));
+    return {
+      ...instance,
+      focus:()=>inputShield?.update({ focused:true }),
+      blur:()=>inputShield?.update({ focused:false }),
+      destroy:()=>{
+        inputShield?.destroy();
+        instance.destroy();
+      },
+    };
+  } catch(error){
+    inputShield?.destroy();
+    if(minesweeper.windowElement === context.windowElement) minesweeperStop();
+    throw error;
+  }
 }
 
 function minesweeperHandleKey(e){
   if(!isMinesweeperActive()) return false;
-  const tag = e.target && e.target.tagName;
-  if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return false;
+  const target = e.target;
+  if(target && target.closest && target.closest('input, select, textarea, [contenteditable="true"], [role="textbox"]')) return false;
+  const host = minesweeper.runtimeContext?.host;
+  if(host && target !== document && target !== document.body && target !== document.documentElement && !host.contains(target)) return false;
   const key = e.key.toLowerCase();
   let handled = true;
   if(key === 'arrowup' || key === 'w') minesweeperMoveCursor(minesweeper.cursor.row - 1, minesweeper.cursor.col, true);
@@ -3239,26 +4593,26 @@ function minesweeperHandleKey(e){
 }
 
 const DOPE_SKATE_ASSETS = {
-  sky: './assets/skate/sky/sky.svg',
-  city: './assets/skate/background/city.svg',
-  ground: './assets/skate/ground/ground.svg',
-  skaterBodyCore: './assets/skate/skater/body_core.svg?v=1',
-  skaterBodyCoreStep: './assets/skate/skater/body_core_step.svg?v=1',
-  skaterBodyStreet: './assets/skate/skater/body_street.svg?v=1',
-  skaterBodyStreetStep: './assets/skate/skater/body_street_step.svg?v=1',
-  skaterBodySkeleton: './assets/skate/skater/body_skeleton.svg?v=1',
-  skaterBodySkeletonStep: './assets/skate/skater/body_skeleton_step.svg?v=1',
+  sky: './assets/games/dope-skate/sprites/sky/sky.svg',
+  city: './assets/games/dope-skate/sprites/background/city.svg',
+  ground: './assets/games/dope-skate/sprites/ground/ground.svg',
+  skaterBodyCore: './assets/games/dope-skate/sprites/skater/body-core.svg?v=1',
+  skaterBodyCoreStep: './assets/games/dope-skate/sprites/skater/body-core-step.svg?v=1',
+  skaterBodyStreet: './assets/games/dope-skate/sprites/skater/body-street.svg?v=1',
+  skaterBodyStreetStep: './assets/games/dope-skate/sprites/skater/body-street-step.svg?v=1',
+  skaterBodySkeleton: './assets/games/dope-skate/sprites/skater/body-skeleton.svg?v=1',
+  skaterBodySkeletonStep: './assets/games/dope-skate/sprites/skater/body-skeleton-step.svg?v=1',
   // Backward-compatible fallback keys.
-  skaterBody: './assets/skate/skater/body_core.svg?v=1',
-  skaterBodyStep: './assets/skate/skater/body_core_step.svg?v=1',
-  deck: './assets/skate/board/board.svg',
-  hat: './assets/skate/hat/hat.svg',
-  vodka: './assets/skate/obstacles/vodka.svg',
-  trash: './assets/skate/obstacles/trash.svg',
-  cone: './assets/skate/obstacles/cone.svg',
-  rail: './assets/skate/obstacles/rail.svg',
-  cd: './assets/skate/collectibles/cd.svg',
-  bliss: './assets/skate/collectibles/bliss-letter.svg',
+  skaterBody: './assets/games/dope-skate/sprites/skater/body-core.svg?v=1',
+  skaterBodyStep: './assets/games/dope-skate/sprites/skater/body-core-step.svg?v=1',
+  deck: './assets/games/dope-skate/sprites/board/board.svg',
+  hat: './assets/games/dope-skate/sprites/hat/hat.svg',
+  vodka: './assets/games/dope-skate/sprites/obstacles/vodka.svg',
+  trash: './assets/games/dope-skate/sprites/obstacles/trash.svg',
+  cone: './assets/games/dope-skate/sprites/obstacles/cone.svg',
+  rail: './assets/games/dope-skate/sprites/obstacles/rail.svg',
+  cd: './assets/games/dope-skate/sprites/collectibles/cd.svg',
+  bliss: './assets/games/dope-skate/sprites/collectibles/bliss-letter.svg',
 };
 
 const DOPE_SKATE_SPRITES = {
@@ -3266,27 +4620,27 @@ const DOPE_SKATE_SPRITES = {
     frameW: 64,
     frameH: 96,
     animations: {
-      idle: { file: 'skater_idle', frames: 2, fps: 6, loop: true },
-      push: { file: 'skater_push', frames: 4, fps: 10, loop: true },
-      ollie: { file: 'skater_ollie', frames: 3, fps: 12, loop: false },
-      land: { file: 'skater_land', frames: 2, fps: 12, loop: false },
-      air: { file: 'skater_idle', frames: 2, fps: 6, loop: true },
-      grind: { file: 'skater_grind_5050', frames: 3, fps: 10, loop: true },
-      bail: { file: 'skater_bail', frames: 3, fps: 8, loop: false },
+      idle: { file: 'skater-idle', frames: 2, fps: 6, loop: true },
+      push: { file: 'skater-push', frames: 4, fps: 10, loop: true },
+      ollie: { file: 'skater-ollie', frames: 3, fps: 12, loop: false },
+      land: { file: 'skater-land', frames: 2, fps: 12, loop: false },
+      air: { file: 'skater-idle', frames: 2, fps: 6, loop: true },
+      grind: { file: 'skater-grind-5050', frames: 3, fps: 10, loop: true },
+      bail: { file: 'skater-bail', frames: 3, fps: 8, loop: false },
     },
   },
   board: {
     frameW: 96,
     frameH: 24,
     animations: {
-      grip: { file: 'board_grip', frames: 1, fps: 0, loop: true },
+      grip: { file: 'board-grip', frames: 1, fps: 0, loop: true },
     },
   },
   wheels: {
     frameW: 16,
     frameH: 16,
     animations: {
-      default: { file: 'wheel_default', frames: 1, fps: 0, loop: true },
+      default: { file: 'wheel-default', frames: 1, fps: 0, loop: true },
     },
   },
 };
@@ -3494,7 +4848,10 @@ const DOPE_SKATE_SHOP = {
   ],
 };
 
-let dopeSkate = {
+        let dopeSkate = {
+  windowElement: null,
+  runtimeContext: null,
+  abortController: null,
   canvas: null,
   ctx: null,
   els: null,
@@ -3583,6 +4940,8 @@ let dopeSkate = {
   audio: {
     ctx: null,
     masterGain: null,
+    voices: new Set(),
+    settings: null,
     enabled: false,
     unlocked: false,
   },
@@ -3993,7 +5352,9 @@ function dopeSkateLoadPreviewSprites(loadout){
 }
 
 function isDopeSkateActive(){
-  if(state.activeWindowId === 'dope-skate') return true;
+  if(state.activeWindowId === 'dope-skate'){
+    return !!dopeSkate.windowElement?.isConnected && (!dopeSkate.runtimeContext || dopeSkate.runtimeContext.isFocused());
+  }
   // Legacy fallback for old embedded mode.
   return state.activeWindowId === 'games' && state.games.view === 'dope-skate';
 }
@@ -4070,15 +5431,24 @@ function fitSkateCanvas(){
 
 function dopeSkateIsInteractiveTarget(target){
   if(!target || !target.closest) return false;
-  return Boolean(target.closest('[data-skate-action], [data-skate-tab], [data-skate-shop-tab], [data-games-action="back"], .skate-btn, button, a, input, select, textarea'));
+  return Boolean(target.closest('[data-skate-action], [data-skate-tab], [data-skate-shop-tab], .skate-btn, button, a, input, select, textarea'));
 }
 
-function initDopeSkateInWindow(winEl){
+function initDopeSkateInWindow(winEl, context){
   const root = winEl || document.getElementById('win_dope-skate') || document.getElementById('win_games');
   if(!root) return false;
+  if(dopeSkate.windowElement && dopeSkate.windowElement !== root){
+    throw new Error('Dope Skate already has an active window instance.');
+  }
   const canvas = root.querySelector('#skateCanvas');
   const screen = root.querySelector('#skateScreen');
   if(!canvas || !screen) return false;
+
+  dopeSkate.abortController?.abort();
+  dopeSkate.abortController = new AbortController();
+  const listenerOptions = { signal:dopeSkate.abortController.signal };
+  dopeSkate.windowElement = root;
+  dopeSkate.runtimeContext = context || null;
 
   dopeSkate.canvas = canvas;
   dopeSkate.ctx = canvas.getContext('2d');
@@ -4091,7 +5461,7 @@ function initDopeSkateInWindow(winEl){
   if(mobile){
     // Mobile uses Start/select controls, so the top-right menu button is redundant
     // and can overlap OS window controls.
-    const topbarActions = root.querySelector('.skate-topbar-actions');
+    const topbarActions = root.querySelector('.game-player-actions');
     if(topbarActions) topbarActions.remove();
   }
   dopeSkate.width = 640;
@@ -4141,7 +5511,6 @@ function initDopeSkateInWindow(winEl){
     sfxToggle: root.querySelector('[data-skate-setting="sfx"]'),
     hitboxToggle: root.querySelector('[data-skate-setting="hitboxes"]'),
     shopTabs: Array.from(root.querySelectorAll('[data-skate-shop-tab]')),
-    backBtn: root.querySelector('[data-games-action="back"]') || root.querySelector('[data-skate-action="back"]'),
     tabs: Array.from(root.querySelectorAll('[data-skate-tab]')),
     actionButtons: Array.from(root.querySelectorAll('[data-skate-action]')),
     resumeButtons: Array.from(root.querySelectorAll('[data-skate-action="resume"]')),
@@ -4160,22 +5529,15 @@ function initDopeSkateInWindow(winEl){
   dopeSkateApplySettings();
   dopeSkateLoadSprites(dopeSkate.data ? dopeSkate.data.equipped : null);
 
-  if(dopeSkate.els.backBtn){
-    dopeSkate.els.backBtn.addEventListener('click', (e)=>{
-      e.preventDefault();
-      backToGamesHub();
-    });
-  }
-
   dopeSkate.els.tabs.forEach(btn => {
     btn.addEventListener('click', ()=>{
       dopeSkateSetPanel(btn.dataset.skateTab || 'play');
-    });
+    }, listenerOptions);
   });
   dopeSkate.els.shopTabs.forEach(btn => {
     btn.addEventListener('click', ()=>{
       dopeSkateSetShopCategory(btn.dataset.skateShopTab || 'skater');
-    });
+    }, listenerOptions);
   });
 
   dopeSkate.els.actionButtons.forEach(btn => {
@@ -4201,7 +5563,7 @@ function initDopeSkateInWindow(winEl){
       } else if(action === 'trick3'){
         dopeSkateRegisterTrick('trick3');
       }
-    });
+    }, listenerOptions);
   });
 
   if(dopeSkate.els.difficultySelect){
@@ -4211,7 +5573,7 @@ function initDopeSkateInWindow(winEl){
       dopeSkate.data.settings.difficulty = dopeSkate.els.difficultySelect.value;
       saveDopeSkateData(dopeSkate.data);
       dopeSkateApplySettings();
-    });
+    }, listenerOptions);
   }
   if(dopeSkate.els.sfxToggle){
     dopeSkate.els.sfxToggle.addEventListener('click', ()=>{
@@ -4221,7 +5583,7 @@ function initDopeSkateInWindow(winEl){
       dopeSkate.els.sfxToggle.dataset.enabled = dopeSkate.data.settings.sfx ? '1' : '0';
       dopeSkate.els.sfxToggle.textContent = dopeSkate.data.settings.sfx ? t('skate.settings.sfxOn') : t('skate.settings.sfxOff');
       saveDopeSkateData(dopeSkate.data);
-    });
+    }, listenerOptions);
   }
   if(dopeSkate.els.hitboxToggle){
     dopeSkate.els.hitboxToggle.addEventListener('click', ()=>{
@@ -4231,13 +5593,13 @@ function initDopeSkateInWindow(winEl){
       dopeSkate.els.hitboxToggle.dataset.enabled = dopeSkate.data.settings.hitboxes ? '1' : '0';
       dopeSkate.els.hitboxToggle.textContent = dopeSkate.data.settings.hitboxes ? t('skate.settings.hitboxesOn') : t('skate.settings.hitboxesOff');
       saveDopeSkateData(dopeSkate.data);
-    });
+    }, listenerOptions);
   }
 
-  screen.addEventListener('touchstart', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false });
-  screen.addEventListener('touchmove', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false });
-  canvas.addEventListener('touchstart', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false });
-  canvas.addEventListener('touchmove', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false });
+  screen.addEventListener('touchstart', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false, signal:listenerOptions.signal });
+  screen.addEventListener('touchmove', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false, signal:listenerOptions.signal });
+  canvas.addEventListener('touchstart', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false, signal:listenerOptions.signal });
+  canvas.addEventListener('touchmove', (e)=>{ if(!dopeSkateIsInteractiveTarget(e.target)) e.preventDefault(); }, { passive:false, signal:listenerOptions.signal });
   screen.addEventListener('pointerdown', (e)=>{
     if(e.pointerType === 'mouse') return;
     markMobileTouchPointerDown(e.pointerId, e.pointerType);
@@ -4246,14 +5608,14 @@ function initDopeSkateInWindow(winEl){
     dopeSkate.jumpHeld = true;
     dopeSkateRegisterJump();
     e.preventDefault();
-  }, { passive:false });
+  }, { passive:false, signal:listenerOptions.signal });
   const clearJumpHold = (e)=>{
     if(e.pointerType === 'mouse') return;
     markMobileTouchPointerUp(e.pointerId);
     dopeSkate.jumpHeld = false;
   };
-  screen.addEventListener('pointerup', clearJumpHold, { passive:true });
-  screen.addEventListener('pointercancel', clearJumpHold, { passive:true });
+  screen.addEventListener('pointerup', clearJumpHold, { passive:true, signal:listenerOptions.signal });
+  screen.addEventListener('pointercancel', clearJumpHold, { passive:true, signal:listenerOptions.signal });
 
   if(!dopeSkate.assets){
     dopeSkateLoadAssets();
@@ -4270,6 +5632,7 @@ function initDopeSkateInWindow(winEl){
       if(dopeSkate.resizeRaf) return;
       dopeSkate.resizeRaf = requestAnimationFrame(()=>{
         dopeSkate.resizeRaf = null;
+        if(dopeSkate.windowElement !== root || !root.isConnected) return;
         fitSkateCanvas();
       });
     });
@@ -4281,13 +5644,14 @@ function initDopeSkateInWindow(winEl){
       if(dopeSkate.resizeRaf) return;
       dopeSkate.resizeRaf = requestAnimationFrame(()=>{
         dopeSkate.resizeRaf = null;
+        if(dopeSkate.windowElement !== root || !root.isConnected) return;
         fitSkateCanvas();
       });
     };
-    window.addEventListener('resize', dopeSkate.resizeHandler);
-    window.addEventListener('orientationchange', dopeSkate.resizeHandler);
+    window.addEventListener('resize', dopeSkate.resizeHandler, listenerOptions);
+    window.addEventListener('orientationchange', dopeSkate.resizeHandler, listenerOptions);
     if(window.visualViewport){
-      window.visualViewport.addEventListener('resize', dopeSkate.resizeHandler);
+      window.visualViewport.addEventListener('resize', dopeSkate.resizeHandler, listenerOptions);
     }
   }
 
@@ -4298,6 +5662,93 @@ function initDopeSkateInWindow(winEl){
   dopeSkateRenderShop();
   dopeSkateStartLoop();
   return true;
+}
+
+function dopeSkateClearPressedInput(){
+  dopeSkate.inputs.left = false;
+  dopeSkate.inputs.right = false;
+  dopeSkate.jumpHeld = false;
+  Object.keys(dopeSkate.gamepad).forEach(key=>{ dopeSkate.gamepad[key] = false; });
+  const mobileDock = dopeSkate.windowElement?.querySelector('.ps1-dock[data-game="dope-skate"]');
+  mobileDock?.mobileControlsReset?.();
+}
+
+function dopeSkatePauseAutomatically(){
+  dopeSkateClearPressedInput();
+  if(!dopeSkate.started || !dopeSkate.running || dopeSkate.paused || dopeSkate.gameOver) return false;
+  dopeSkateShowMenu('play');
+  return true;
+}
+
+function mountDopeSkateRuntime(host, context){
+  const win = context?.windowElement;
+  const shell = host?.querySelector('.skate-shell');
+  const fullscreenButton = host?.querySelector('[data-game-runtime-action="fullscreen"]');
+  if(!host || !win || !shell) throw new Error('Dope Skate requires its shared window shell and game surface.');
+  if(dopeSkate.windowElement && dopeSkate.windowElement !== win){
+    throw new Error('Dope Skate already has an active window instance.');
+  }
+
+  host.classList.add('dope-skate-runtime-host');
+  const inputShieldElement = document.createElement('div');
+  inputShieldElement.className = 'game-runtime-input-shield';
+  inputShieldElement.dataset.gameRuntimeInputShield = '';
+  inputShieldElement.setAttribute('aria-hidden', 'true');
+  inputShieldElement.hidden = true;
+  host.appendChild(inputShieldElement);
+
+  let inputShield = null;
+  let destroyed = false;
+  const audioSettings = context.audioSettings || createGameAudioInstanceSettings();
+  const onFullscreenClick = ()=>{
+    if(!destroyed && context.isFocused()) context.requestFullscreen(shell);
+  };
+  try{
+    dopeSkate.audio.settings = audioSettings;
+    win._gameAudioApply = volume=>{
+      if(dopeSkate.audio.ctx && dopeSkate.audio.masterGain){
+        dopeSkate.audio.masterGain.gain.setTargetAtTime(volume, dopeSkate.audio.ctx.currentTime, 0.02);
+      }
+    };
+    applyGameAudioToWindow(win, audioSettings);
+    if(!initDopeSkateInWindow(win, context)) throw new Error('Dope Skate canvas could not be initialized.');
+    mountMobileGameDock('dope-skate', win);
+    inputShield = createGameRuntimeInputShield(host, context, shell, { focusPolicy:'window' });
+    inputShield.update({ ready:true, focused:context.isFocused() });
+
+    return {
+      ready:Promise.resolve(),
+      toolbarActions:{
+        fullscreen:onFullscreenClick,
+        menu:()=>{ if(!destroyed) dopeSkateShowMenu('play'); },
+      },
+      focus:()=>inputShield?.update({ focused:true, ready:true }),
+      blur:()=>{
+        inputShield?.update({ focused:false });
+        dopeSkateClearPressedInput();
+      },
+      autoPause:()=>dopeSkatePauseAutomatically(),
+      fullscreen:active=>{
+        if(fullscreenButton) fullscreenButton.setAttribute('aria-pressed', String(!!active));
+        fitSkateCanvas();
+      },
+      destroy:()=>{
+        if(destroyed) return;
+        destroyed = true;
+        inputShield?.update({ closing:true, destroyed:true });
+        inputShield?.destroy();
+        dopeSkateStop();
+        inputShieldElement.remove();
+        host.classList.remove('dope-skate-runtime-host');
+      },
+    };
+  } catch(error){
+    inputShield?.destroy();
+    dopeSkateStop();
+    inputShieldElement.remove();
+    host.classList.remove('dope-skate-runtime-host');
+    throw error;
+  }
 }
 
 function dopeSkateResetWorld(){
@@ -4607,13 +6058,23 @@ function dopeSkateStopLoop(){
 
 function dopeSkateStop(){
   dopeSkateStopLoop();
+  dopeSkateClearPressedInput();
   dopeSkate.running = false;
   dopeSkate.paused = false;
   dopeSkate.gameOver = false;
   dopeSkate.started = false;
+  dopeSkate.startQueued = false;
+  if(dopeSkate.abortController){
+    dopeSkate.abortController.abort();
+    dopeSkate.abortController = null;
+  }
   if(dopeSkate.resizeObserver){
     dopeSkate.resizeObserver.disconnect();
     dopeSkate.resizeObserver = null;
+  }
+  if(dopeSkate.resizeRaf){
+    cancelAnimationFrame(dopeSkate.resizeRaf);
+    dopeSkate.resizeRaf = null;
   }
   if(dopeSkate.resizeHandler){
     window.removeEventListener('resize', dopeSkate.resizeHandler);
@@ -4626,12 +6087,35 @@ function dopeSkateStop(){
   dopeSkate.els = null;
   dopeSkate.canvas = null;
   dopeSkate.ctx = null;
+  const win = dopeSkate.windowElement || document.getElementById('win_dope-skate');
+  unmountMobileGameDock('dope-skate', win);
+  if(dopeSkate.audio.masterGain && dopeSkate.audio.ctx){
+    const now = dopeSkate.audio.ctx.currentTime;
+    try{
+      dopeSkate.audio.masterGain.gain.cancelScheduledValues(now);
+      dopeSkate.audio.masterGain.gain.setValueAtTime(0, now);
+    } catch { dopeSkate.audio.masterGain.gain.value = 0; }
+  }
+  dopeSkate.audio.voices.forEach(voice=>{
+    voice.source.onended = null;
+    try{ voice.source.stop(); }catch{}
+    try{ voice.source.disconnect(); voice.gain.disconnect(); }catch{}
+  });
+  dopeSkate.audio.voices.clear();
+  const audioContext = dopeSkate.audio.ctx;
+  if(audioContext && audioContext.state !== 'closed'){
+    try{ Promise.resolve(audioContext.close()).catch(()=>{}); }catch{}
+  }
+  dopeSkate.audio.ctx = null;
+  dopeSkate.audio.masterGain = null;
+  dopeSkate.audio.unlocked = false;
+  dopeSkate.audio.settings = null;
+  if(win){
+    win._gameAudioApply = null;
+  }
+  dopeSkate.windowElement = null;
+  dopeSkate.runtimeContext = null;
 }
-
-const DopeSkateGame = {
-  mount: initDopeSkateInWindow,
-  unmount: dopeSkateStop,
-};
 
 function dopeSkateLoop(ts){
   if(!dopeSkate.ctx) return;
@@ -6499,7 +7983,8 @@ function dopeSkateUnlockAudio(){
     }
     if(!dopeSkate.audio.masterGain){
       dopeSkate.audio.masterGain = dopeSkate.audio.ctx.createGain();
-      dopeSkate.audio.masterGain.gain.value = getEffectiveGameVolume();
+      const settings = dopeSkate.audio.settings || gameAudioSettings;
+      dopeSkate.audio.masterGain.gain.value = settings.muted ? 0 : clamp(Number(settings.volume) || 0, 0, 1);
       dopeSkate.audio.masterGain.connect(dopeSkate.audio.ctx.destination);
     }
     dopeSkate.audio.ctx.resume();
@@ -6530,6 +8015,12 @@ function dopeSkatePlaySound(name){
   const now = ctx.currentTime;
   gain.gain.exponentialRampToValueAtTime(vol * 0.25, now + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+  const voice = { source:osc, gain };
+  dopeSkate.audio.voices.add(voice);
+  osc.onended = ()=>{
+    dopeSkate.audio.voices.delete(voice);
+    try{ osc.disconnect(); gain.disconnect(); }catch{}
+  };
   osc.start(now);
   osc.stop(now + 0.16);
 }
@@ -6647,7 +8138,7 @@ function isClothesFallbackCache(items){
   if(!Array.isArray(items) || !items.length) return true;
   return items.every(item => {
     const img = String(item && item.img ? item.img : '');
-    return !img || img.includes('/assets/icons/Clothes.png') || /(^|\/)Clothes\.png($|\?)/i.test(img);
+    return !img || img.includes('/assets/themes/bliss98/icons/clothes.png') || /(^|\/)Clothes\.png($|\?)/i.test(img);
   });
 }
 
@@ -6670,11 +8161,11 @@ function fetchInstagramProfile(username, profileUrl, fallbackImage){
 }
 
 function fetchClothesFromInstagram(){
-  return fetchInstagramProfile(CLOTHES_PROFILE_USERNAME, CLOTHES_PROFILE_URL, './assets/icons/Clothes.png');
+  return fetchInstagramProfile(CLOTHES_PROFILE_USERNAME, CLOTHES_PROFILE_URL, './assets/themes/bliss98/icons/clothes.png');
 }
 
 function fetchDievInstagram(){
-  return fetchInstagramProfile(DIEV_INSTAGRAM_PROFILE_USERNAME, DIEV_INSTAGRAM_PROFILE_URL, './assets/icons/DIEV.png');
+  return fetchInstagramProfile(DIEV_INSTAGRAM_PROFILE_USERNAME, DIEV_INSTAGRAM_PROFILE_URL, './assets/themes/bliss98/icons/diev.png');
 }
 
 function getSortedClothesItems(items){
@@ -6706,7 +8197,7 @@ function renderInstagramItems(grid, items, profileUrl, fallbackImage, alt){
 
 function renderClothesItems(winEl, items){
   const grid = winEl.querySelector('#clothesGrid');
-  renderInstagramItems(grid, items, CLOTHES_PROFILE_URL, './assets/icons/Clothes.png', t('clothes.thumbAlt'));
+  renderInstagramItems(grid, items, CLOTHES_PROFILE_URL, './assets/themes/bliss98/icons/clothes.png', t('clothes.thumbAlt'));
 }
 
 function loadDievInstagramCache(){
@@ -6725,7 +8216,7 @@ function applyDievInstagramState(winEl){
   const win = winEl || document.getElementById('win_diev');
   const grid = win && win.querySelector('#dievInstagramGrid');
   if(!grid) return;
-  renderInstagramItems(grid, state.dievInstagram.items, DIEV_INSTAGRAM_PROFILE_URL, './assets/icons/DIEV.png', t('diev.instagramAlt'));
+  renderInstagramItems(grid, state.dievInstagram.items, DIEV_INSTAGRAM_PROFILE_URL, './assets/themes/bliss98/icons/diev.png', t('diev.instagramAlt'));
 }
 
 function initDievInstagramWindow(winEl){
@@ -6848,12 +8339,12 @@ function initClothesWindow(winEl){
     const panel = panelMap.get(tabId);
     const iconImg = panel ? (panel.querySelector('.settings-panel-icon img') || panel.querySelector('.settings-logo img')) : null;
     if(iconImg){
-      const src = iconImg.getAttribute('src') || './assets/icons/Settings.png';
+      const src = iconImg.getAttribute('src') || './assets/themes/bliss98/icons/settings.png';
       const iconName = iconImg.dataset ? iconImg.dataset.settingsIcon : '';
       const iconAttr = iconName ? ` data-settings-icon="${iconName}"` : '';
       return `<img class="pixel" src="${src}"${iconAttr} width="52" height="52" alt="" />`;
     }
-    return `<img class="pixel" src="./assets/icons/Settings.png" data-settings-icon="Settings.png" width="52" height="52" alt="" />`;
+    return `<img class="pixel" src="./assets/themes/bliss98/icons/settings.png" data-settings-icon="Settings.png" width="52" height="52" alt="" />`;
   };
 
   const aquaGroups = [
@@ -6891,7 +8382,7 @@ function initClothesWindow(winEl){
       <button class="btn bevel settings-aqua-showall" type="button" data-settings-show-all="1">${escapeHTML(t('settings.aqua.showAll'))}</button>
       <label class="settings-aqua-search" aria-label="${escapeHTML(t('settings.aqua.searchAria'))}">
         <span class="settings-aqua-search-icon" aria-hidden="true"></span>
-        <input type="search" class="bevel-in" data-settings-search="1" placeholder="${escapeHTML(t('settings.aqua.searchPlaceholder'))}" />
+        <input type="search" class="bevel-in" name="settings-search" data-settings-search="1" placeholder="${escapeHTML(t('settings.aqua.searchPlaceholder'))}" />
       </label>
     `;
 
@@ -7294,8 +8785,7 @@ function arrangeIcons(parentId = null, containerEl = null){
     const iconPosCache = loadIconPositions();
     let iconPosDirty = false;
 
-    const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
-      .concat(VIRTUAL_ICONS.map(v => v.id));
+    const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id);
     const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
     const children = getRenderableFsChildren(parentId).sort((a, b) => {
       const ia = orderIndex.has(a.id) ? orderIndex.get(a.id) : 1e6;
@@ -7344,7 +8834,6 @@ function arrangeIcons(parentId = null, containerEl = null){
   };
 
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
-  VIRTUAL_ICONS.forEach(icon => ensureFsItemForApp(icon.id, { save:false }));
   const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const rootItems = Object.values(state.fs.items || {})
     .filter(item => item.parentId == null && isDesktopVisibleItem(item))
@@ -7567,12 +9056,11 @@ function resetDesktopLayoutPreservingContent(){
   state.iconLabels = {};
   saveIconLabels();
 
-  state.folders = { games: ['snake', 'minesweeper', 'dope-skate', 'sewer-skater', 'antbuster', 'bowman-2', 'alien-hominid', 'happy-wheels-demo', 'line-rider-beta-2'] };
+  state.folders = {};
   saveFolders();
 
   const coreIds = new Set(
     APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
-      .concat(VIRTUAL_ICONS.map(v => v.id))
   );
   state.trash = new Set(Array.from(state.trash || []).filter(id => !coreIds.has(id)));
   saveTrash();
@@ -7594,22 +9082,6 @@ function resetDesktopLayoutPreservingContent(){
       originalDesktopParent: undefined,
     }, { save: false, syncIconPos: true, iconPosCache });
   });
-  VIRTUAL_ICONS.forEach((icon, idx) => {
-    const pos = layout[icon.id] || legacyDefaultIconPos(APPS.length + idx);
-    upsertFsItem({
-      id: icon.id,
-      type: 'virtual',
-      appId: icon.id,
-      name: t(icon.titleKey),
-      parentId: null,
-      x: pos.x,
-      y: pos.y,
-      originalDesktopX: undefined,
-      originalDesktopY: undefined,
-      originalDesktopParent: undefined,
-    }, { save: false, syncIconPos: true, iconPosCache });
-  });
-
   saveIconPositions(iconPosCache);
   arrangeIcons();
   renderIcons();
@@ -7801,7 +9273,7 @@ function applyBlissOSAqua(){
   document.body.dataset.blissosStyle = (isBlissOS && isAqua) ? 'aqua' : 'classic';
   const brandIconEl = document.querySelector('.blissos-menu-brand img');
   if(isBlissOS && brandIconEl){
-    const brandSrc = getIconFor('./assets/icons/bliss.png', 'blissos');
+    const brandSrc = getIconFor('./assets/shared/icons/bliss.png', 'blissos');
     if(typeof brandSrc === 'string' && !brandSrc.trim().startsWith('<svg')){
       brandIconEl.src = brandSrc;
     }
@@ -8195,11 +9667,10 @@ function loadFolders(){
     const raw = safeStorage.getItem(FOLDER_KEY);
     if(raw){
       const folders = JSON.parse(raw);
-      if(!Array.isArray(folders.games)) folders.games = [];
       return folders;
     }
   } catch {}
-  return { games: ['snake', 'minesweeper', 'dope-skate', 'sewer-skater', 'antbuster', 'bowman-2', 'alien-hominid', 'happy-wheels-demo', 'line-rider-beta-2', 'doom'] };
+  return {};
 }
 
 function saveFolders(){
@@ -8822,6 +10293,8 @@ function applyOsTheme(){
     applyBliss98Accent(state.settings.bliss98Accent || 'classic');
   }
   applyBlissOSAqua();
+  refreshOpenAquaGameWindowShells();
+  refreshOpenGamesThemeIcons();
   const icalWindow = document.getElementById('win_ical');
   if(icalWindow && typeof initICalWindow === 'function'){
     if(typeof disposeICalWindow === 'function') disposeICalWindow(icalWindow);
@@ -9212,19 +10685,18 @@ function getAppById(id){
 }
 
 function getVirtualIconById(id){
-  return VIRTUAL_ICONS.find(v => v.id === id) || null;
+  const app = getAppById(id);
+  return app?.category === 'game' ? { ...app, showOnDesktop:false } : null;
 }
 
-function openAppFromDesktopIcon(appId, iconEl){
+function openAppFromDesktopIcon(appId, iconEl, { skipGameDispatch=false }={}){
   if(!state.animations || !state.settings.appOpenAnim || !iconEl || document.body.matches('[data-theme="blissos"][data-blissos-style="aqua"]')){
-    openApp(appId, { sourceEl: iconEl || null });
-    return;
+    return openApp(appId, { skipGameDispatch, sourceEl: iconEl || null });
   }
   cancelAppOpenAnimation({ revealPending: true });
-  const winEl = openApp(appId, { deferReveal: true, skipAnimOpen: true, sourceEl: iconEl });
+  const winEl = openApp(appId, { deferReveal: true, skipAnimOpen: true, skipGameDispatch, sourceEl: iconEl });
   if(!winEl){
-    openApp(appId);
-    return;
+    return openApp(appId, { skipGameDispatch });
   }
   let finished = false;
   const finalize = ()=>{
@@ -9243,81 +10715,31 @@ function openAppFromDesktopIcon(appId, iconEl){
     }
     animateAppOpenFromIcon(iconEl, targetRect, finalize, appId);
   }).catch(finalize);
+  return winEl;
 }
 
 function openIconById(id, opts = {}){
   const sourceEl = opts.sourceEl || null;
   const isDesktopIcon = !!(opts.fromDesktop && sourceEl && sourceEl.closest && sourceEl.closest('#iconGrid'));
   let fsItem = getFsItem(id);
-  if(!fsItem) fsItem = ensureFsItemForApp(id, { save: false }) || fsItem;
+  if(!fsItem && !getGameById(id)) fsItem = ensureFsItemForApp(id, { save: false }) || fsItem;
   if(id === 'trash'){
     if(state.windows.has('trash')) closeApp('trash');
     openSeekerSection('trash', { sourceEl });
     return;
   }
-  if(fsItem && fsItem.type === 'game-shortcut' && fsItem.gameId){
+  if(fsItem && fsItem.type === 'game-shortcut'){
     const gameId = fsItem.gameId;
-    if(!getAppById(gameId)) rememberSeekerRecent({ kind:'game', id:gameId });
-    if(gameId === 'dope-skate'){
-      openGameFromHub(gameId);
-    } else if(!state.windows.has('games')){
-      recordGameLaunch(gameId);
-      state.games.view = gameId;
-      state.games.selectedId = gameId;
-      openAppFromDesktopIcon('games', sourceEl);
-      renderGamesWindow();
-    } else {
-      openGameFromHub(gameId);
-    }
+    if(!gameId || !getGameById(gameId)) showMessage('games.unavailable.title', 'games.unavailable.body');
+    else openGameFromHub(gameId, { sourceEl, fromDesktop:isDesktopIcon });
     return;
   }
-  if(id === 'snake'){
-    rememberSeekerRecent({ kind:'game', id });
-    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
-    state.games.view = 'snake';
-    state.games.selectedId = 'snake';
-    if(isDesktopIcon && !state.windows.has('games')){
-      openAppFromDesktopIcon('games', sourceEl);
-    } else {
-      openApp('games');
-      renderGamesWindow();
-    }
+  if(getGameById(id)){
+    openGameFromHub(id, { sourceEl, fromDesktop:isDesktopIcon });
     return;
   }
-  if(id === 'nz-portable'){
-    rememberSeekerRecent({ kind:'game', id });
-    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
-    state.games.view = 'nz-portable';
-    state.games.selectedId = id;
-    if(isDesktopIcon && !state.windows.has('games')) openAppFromDesktopIcon('games', sourceEl);
-    else { openApp('games'); renderGamesWindow(); }
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'vice-city'){
-    rememberSeekerRecent({ kind:'game', id });
-    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
-    state.games.view = 'vice-city';
-    state.games.selectedId = id;
-    if(isDesktopIcon && !state.windows.has('games')){
-      openAppFromDesktopIcon('games', sourceEl);
-    } else {
-      openApp('games');
-    }
-    renderGamesWindow();
-    return;
-  }
-  if(id === 'minesweeper'){
-    rememberSeekerRecent({ kind:'game', id });
-    if(!state.windows.has('games') || state.games.view !== id) recordGameLaunch(id);
-    state.games.view = 'minesweeper';
-    state.games.selectedId = 'minesweeper';
-    if(isDesktopIcon && !state.windows.has('games')){
-      openAppFromDesktopIcon('games', sourceEl);
-    } else {
-      openApp('games');
-      renderGamesWindow();
-    }
+  if(fsItem?.type === 'virtual' && !getAppById(fsItem.appId || fsItem.id) && !getVirtualIconById(fsItem.appId || fsItem.id)){
+    showMessage('games.unavailable.title', 'games.unavailable.body');
     return;
   }
   if(fsItem && fsItem.type === 'folder'){
@@ -9351,13 +10773,13 @@ function getFsItemLabel(item){
   }
   if(item.type === 'virtual'){
     const virtual = getVirtualIconById(item.appId || item.id);
-    return virtual ? t(virtual.titleKey) : (item.name || item.id);
+    const app = getAppById(item.appId || item.id);
+    return virtual ? t(virtual.titleKey) : (app ? getIconLabel(app) : (item.name || item.id));
   }
   return item.name || item.id;
 }
 
 function isInFolder(id){
-  if(id !== 'vice-city' && (state.folders.games || []).includes(id)) return true;
   const item = getFsItem(id);
   return !!(item && item.parentId);
 }
@@ -9367,12 +10789,13 @@ function isDesktopVisibleItem(item){
   if(item.id === 'trash' && state.settings.theme === 'blissos') return false;
   if(item.id !== 'trash' && state.trash.has(item.id)) return false;
   if(item.type === 'game-shortcut') return item.hiddenByDefault !== true;
-  if(item.id !== 'vice-city' && (state.folders.games || []).includes(item.id)) return false;
   if(item.type === 'app'){
     const app = getAppById(item.appId || item.id);
     return !!app && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app);
   }
   if(item.type === 'virtual'){
+    const app = getAppById(item.appId || item.id);
+    if(app?.category === 'game') return false;
     const virtual = getVirtualIconById(item.appId || item.id);
     if(virtual?.showOnDesktop === false) return false;
     return !!virtual;
@@ -9768,7 +11191,7 @@ function createTxtFile(opts = {}){
     x: placed.x,
     y: placed.y,
     content: '',
-    iconFile: './assets/icons/txt.png',
+    iconFile: './assets/themes/bliss98/icons/txt.png',
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -9808,7 +11231,7 @@ function createFolder(opts = {}){
     parentId,
     x: placed.x,
     y: placed.y,
-    iconFile: './assets/icons/folder.png',
+    iconFile: './assets/themes/bliss98/icons/folder.png',
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
@@ -9917,7 +11340,7 @@ function openTxtFileWindow(txtId, opts = {}){
     id: winId,
     title: item.name,
     icon: 'file',
-    iconFile: './assets/icons/txt.png',
+    iconFile: './assets/themes/bliss98/icons/txt.png',
     minimized: false,
     fit: false,
     prevRect: null,
@@ -9966,7 +11389,10 @@ function openTxtFileWindow(txtId, opts = {}){
 function getRenderableFsChildren(parentId){
   return getFsChildren(parentId).filter(item => {
     if(item.type === 'app') return !!getAppById(item.appId || item.id);
-    if(item.type === 'virtual') return !!getVirtualIconById(item.appId || item.id);
+    if(item.type === 'virtual'){
+      const legacyAppId = item.appId || item.id;
+      return !!getVirtualIconById(legacyAppId) || !getAppById(legacyAppId);
+    }
     return true;
   });
 }
@@ -10223,20 +11649,20 @@ function makeGameItemDraggable(itemEl, id){
   itemEl.addEventListener('pointerdown', onPointerDown);
 }
 
-const VIDEO_DEFAULT_THUMB = './assets/icons/Videos.png';
+const VIDEO_DEFAULT_THUMB = './assets/themes/bliss98/icons/videos.png';
 const VIDEO_THUMBS = new Map();
 
 const LOCAL_VIDEOS = [
   {
     id: 'feb-22',
-    src: './assets/videos/FEB.22.mp4',
+    src: './assets/media/videos/feb.22.mp4',
     title: 'FEB.22',
     meta: 'MP4',
     thumbTime: 1.2,
   },
   {
     id: 'bliss4life',
-    src: './assets/videos/bliss4life.mp4',
+    src: './assets/media/videos/bliss4life.mp4',
     title: 'bliss4life',
     meta: 'MP4',
     thumbTime: 1.2,
@@ -10476,24 +11902,24 @@ function getSeekerSectionMeta(sectionId){
     };
   }
   if(section === SEEKER_COMPUTER_SECTION){
-    return { id:SEEKER_COMPUTER_SECTION, title:getSeekerComputerLabel(), icon:'./assets/icons/computer.png' };
+    return { id:SEEKER_COMPUTER_SECTION, title:getSeekerComputerLabel(), icon:'./assets/themes/bliss98/icons/computer.png' };
   }
   if(section === SEEKER_COMPUTER_HD_SECTION){
-    return { id:SEEKER_COMPUTER_HD_SECTION, title:'HD', icon:'./assets/icons/hd.png' };
+    return { id:SEEKER_COMPUTER_HD_SECTION, title:'HD', icon:'./assets/themes/bliss98/icons/hd.png' };
   }
   if(section === 'applications'){
-    return { id:'applications', title:t('seeker.section.applications'), icon:'./assets/icons/applications.png' };
+    return { id:'applications', title:t('seeker.section.applications'), icon:'./assets/themes/bliss98/icons/applications.png' };
   }
   if(section === 'documents'){
-    return { id:'documents', title:t('seeker.section.documents'), icon:'./assets/icons/documents.png' };
+    return { id:'documents', title:t('seeker.section.documents'), icon:'./assets/themes/bliss98/icons/documents.png' };
   }
   if(section === 'trash'){
     return { id:'trash', title:t('seeker.section.trash'), icon:getTrashIconFile() };
   }
   if(section === 'recent'){
-    return { id:'recent', title:t('seeker.section.recent'), icon:'./assets/icons/recents.png' };
+    return { id:'recent', title:t('seeker.section.recent'), icon:'./assets/themes/bliss98/icons/recents.png' };
   }
-  return { id:'desktop', title:t('seeker.section.desktop'), icon:'./assets/icons/desktop.png' };
+  return { id:'desktop', title:t('seeker.section.desktop'), icon:'./assets/themes/bliss98/icons/desktop.png' };
 }
 
 function getSeekerSidebarIconSpec(sectionId){
@@ -10502,7 +11928,7 @@ function getSeekerSidebarIconSpec(sectionId){
     return {
       id: 'seeker-device-mac',
       icon: 'app',
-      iconFile: './assets/icons/computer.png',
+      iconFile: './assets/themes/bliss98/icons/computer.png',
       label: getSeekerComputerLabel(),
     };
   }
@@ -10510,7 +11936,7 @@ function getSeekerSidebarIconSpec(sectionId){
     return {
       id: 'seeker-place-desktop',
       icon: 'app',
-      iconFile: './assets/icons/desktop.png',
+      iconFile: './assets/themes/bliss98/icons/desktop.png',
       label: t('seeker.section.desktop'),
     };
   }
@@ -10518,7 +11944,7 @@ function getSeekerSidebarIconSpec(sectionId){
     return {
       id: 'seeker-place-apps',
       icon: 'app',
-      iconFile: './assets/icons/applications.png',
+      iconFile: './assets/themes/bliss98/icons/applications.png',
       label: t('seeker.section.applications'),
     };
   }
@@ -10526,7 +11952,7 @@ function getSeekerSidebarIconSpec(sectionId){
     return {
       id: 'seeker-place-docs',
       icon: 'file',
-      iconFile: './assets/icons/documents.png',
+      iconFile: './assets/themes/bliss98/icons/documents.png',
       label: t('seeker.section.documents'),
     };
   }
@@ -10542,7 +11968,7 @@ function getSeekerSidebarIconSpec(sectionId){
     return {
       id: 'seeker-place-recent',
       icon: 'settings',
-      iconFile: './assets/icons/recents.png',
+      iconFile: './assets/themes/bliss98/icons/recents.png',
       label: t('seeker.section.recent'),
     };
   }
@@ -10591,22 +12017,17 @@ function buildSeekerAppItem(app){
 }
 
 function buildSeekerGameItem(gameId){
-  if(!gameId) return null;
+  const game = getGameById(gameId);
+  if(!game) return null;
   const label = getGameNameForSort(gameId);
   const iconSize = getSeekerContentIconSize();
-  const isAqua = typeof isAquaIconThemeActive === 'function' && isAquaIconThemeActive(state.settings.theme);
-  const iconFile = gameId === 'minesweeper'
-    ? (isAqua ? './assets/icons/minesaqua.png' : './assets/icons/minesweeper.png')
-    : (typeof getAquaLaunchpadGameIconFile === 'function'
-      ? getAquaLaunchpadGameIconFile(gameId)
-      : (getAppById(gameId)?.iconFile || './assets/icons/Games.png'));
   return {
     key: `game:${gameId}`,
     kind: 'game',
     id: gameId,
     label,
     subtitle: t('app.games'),
-    iconHtml: getThemedIconHtml({ id:gameId, icon:'game', iconFile }, label, iconSize),
+    iconHtml: getThemedIconHtml(game, label, iconSize),
   };
 }
 
@@ -10637,7 +12058,7 @@ function buildSeekerPoemItem(poem){
     id: poem.id,
     label: getPoemTitle(poem),
     subtitle: t('app.poetry'),
-    iconHtml: getThemedIconHtml({ id:`poem-${poem.id}`, icon:'file', iconFile:'./assets/icons/poetry2.png' }, getPoemTitle(poem), iconSize),
+    iconHtml: getThemedIconHtml({ id:`poem-${poem.id}`, icon:'file', iconFile:'./assets/themes/bliss98/icons/poetry2.png' }, getPoemTitle(poem), iconSize),
   };
 }
 
@@ -10651,7 +12072,7 @@ function buildSeekerComputerHdItem(){
     label,
     subtitle: '',
     openSection: SEEKER_COMPUTER_HD_SECTION,
-    iconHtml: getThemedIconHtml({ id:'seeker-hd', icon:'folder', iconFile:'./assets/icons/hd.png' }, label, iconSize),
+    iconHtml: getThemedIconHtml({ id:'seeker-hd', icon:'folder', iconFile:'./assets/themes/bliss98/icons/hd.png' }, label, iconSize),
   };
 }
 
@@ -10671,7 +12092,7 @@ function getSeekerDesktopItems(){
 function getSeekerApplicationsItems(){
   const gameIds = getGamesHubIds();
   const apps = APPS
-    .filter(app => app.id !== 'trash' && app.id !== 'dope-skate' && !gameIds.includes(app.id) && isAppAvailableInCurrentTheme(app))
+    .filter(app => app.id !== 'trash' && app.category !== 'game' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   const games = gameIds.map(buildSeekerGameItem).filter(Boolean);
@@ -10689,14 +12110,14 @@ function getSeekerDocumentsItems(){
 
 function getSeekerComputerHdItems(){
   const apps = APPS
-    .filter(app => app && app.id !== 'trash' && app.id !== 'dope-skate' && isAppAvailableInCurrentTheme(app))
+    .filter(app => app && app.id !== 'trash' && app.category !== 'game' && isAppAvailableInCurrentTheme(app))
     .map(buildSeekerAppItem)
     .filter(Boolean);
   const fsItems = Object.values(state.fs.items || {})
     .filter(item => item && !state.trash.has(item.id) && (
       item.type === 'folder' ||
       item.type === 'txt' ||
-      item.type === 'virtual'
+      (item.type === 'virtual' && getAppById(item.appId || item.id)?.category !== 'game')
     ))
     .map(buildSeekerFsItem)
     .filter(Boolean);
@@ -10735,8 +12156,7 @@ function getSeekerTrashItems(){
 function getSeekerFolderItems(folderId){
   const folder = getFsItem(folderId);
   if(!folder || folder.type !== 'folder' || state.trash.has(folder.id)) return [];
-  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id)
-    .concat(VIRTUAL_ICONS.map(v => v.id));
+  const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id);
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
   const items = getRenderableFsChildren(folderId)
     .map(buildSeekerFsItem)
@@ -10804,7 +12224,7 @@ function getSeekerOpenWindowItems(){
     }
     const app = getAppById(win.id);
     if(!app || app.id === 'trash') return;
-    const item = buildSeekerAppItem(app);
+    const item = app.category === 'game' ? buildSeekerGameItem(app.id) : buildSeekerAppItem(app);
     if(item) items.push(item);
   });
   return items;
@@ -11146,11 +12566,11 @@ function openSeekerItem(item){
     return;
   }
   if(item.kind === 'game'){
-    const opensGamesWindow = !getAppById(item.id);
-    const gamesWindowWasOpen = state.windows.has('games');
-    if(opensGamesWindow && !state.windows.has('games')) openApp('games');
-    openGameFromHub(item.id, { forceLaunch:opensGamesWindow && !gamesWindowWasOpen });
-    if(opensGamesWindow) focusWindow('games');
+    openGameFromHub(item.id);
+    return;
+  }
+  if(item.kind === 'game-shortcut'){
+    openIconById(item.id);
     return;
   }
   if(item.kind === 'virtual'){

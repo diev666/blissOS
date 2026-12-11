@@ -1,0 +1,520 @@
+/* B.5 — shared Aqua presentation for independent Game Window Shell windows. */
+body:not([data-theme="blissos"][data-blissos-style="aqua"]) .window.game-window-independent .game-fullscreen-toggle > svg {
+  display: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 {
+  --aqua-game-titlebar-height: 28.5px;
+  --aqua-game-edge-spacing: 9.5px;
+  --aqua-game-traffic-light-size: 14px;
+  --aqua-game-traffic-light-gap: 4px;
+  --aqua-game-navigation-gap: 9px;
+  --aqua-game-navigation-height: 24px;
+  --aqua-game-navigation-segment-width: 31px;
+  --aqua-game-title-size: 15px;
+  --aqua-game-title-weight: 400;
+  --aqua-game-title-icon-size: 20px;
+  --aqua-game-title-icon-gap: 5px;
+  --aqua-game-title-safe-inset: 84px;
+  --aqua-game-right-controls-gap: 8.5px;
+  --aqua-game-settings-width: 40.5px;
+  --aqua-game-settings-height: 22px;
+  --aqua-game-settings-icon-size: 17px;
+  --aqua-game-fullscreen-size: 17.5px;
+  --aqua-game-fullscreen-icon-size: 16px;
+  --aqua-game-frame-radius: 7px;
+  --aqua-game-frame-border: 1px;
+  --aqua-game-settings-menu-width: 205px;
+  --aqua-game-settings-menu-gap: 5px;
+  --aqua-game-settings-menu-padding: 5px;
+  --aqua-game-settings-menu-row-height: 23px;
+  --aqua-game-settings-menu-font-size: 12px;
+  --aqua-game-settings-menu-radius: 6px;
+  --aqua-game-volume-width: 105px;
+  --aqua-game-fullscreen-transition-duration: 500ms;
+  --aqua-game-fullscreen-reveal-duration: var(--aqua-game-fullscreen-transition-duration);
+  --aqua-game-fullscreen-hide-duration: var(--aqua-game-fullscreen-transition-duration);
+  --aqua-game-fullscreen-auto-hide-delay: 500ms;
+  --aqua-game-fullscreen-reveal-delay: 0ms;
+  --aqua-game-fullscreen-easing: cubic-bezier(.22,.61,.36,1);
+  --aqua-game-viewport-padding: 0px;
+  --aqua-game-letterbox: #000000;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 > .frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  border-width: var(--aqua-game-frame-border);
+  border-radius: var(--aqua-game-frame-radius);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 > .frame > .titlebar {
+  position: relative !important;
+  display: block !important;
+  box-sizing: border-box;
+  flex: 0 0 var(--aqua-game-titlebar-height) !important;
+  width: 100%;
+  height: var(--aqua-game-titlebar-height) !important;
+  min-height: var(--aqua-game-titlebar-height) !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border-top-left-radius: calc(var(--aqua-game-frame-radius) - var(--aqua-game-frame-border));
+  border-top-right-radius: calc(var(--aqua-game-frame-radius) - var(--aqua-game-frame-border));
+  z-index: 5;
+}
+
+/* Window Manager state, not focus inside an embedded runtime, owns this chrome. */
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2[data-active="0"] > .frame > .titlebar {
+  border-bottom-color: #8f99a8;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.94) 0%, rgba(232,238,246,0.92) 43%, rgba(204,212,223,0.94) 44%, rgba(196,205,217,0.94) 100%),
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.66) 0 1px, rgba(126,140,162,0.16) 1px 2px);
+  color: #223245;
+  filter: grayscale(0.35) brightness(0.9);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2[data-active="1"] > .frame > .titlebar {
+  border-bottom-color: #8f99a8;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(225,240,255,0.95) 43%, rgba(186,214,244,0.97) 44%, rgba(168,200,236,0.97) 100%),
+    repeating-linear-gradient(180deg, rgba(255,255,255,0.62) 0 1px, rgba(87,126,176,0.14) 1px 2px);
+  color: #16365e;
+  filter: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .window.game-window-independent.aqua-game-window-v2[data-active="0"] > .frame > .titlebar {
+  border-bottom-color: #4c535e;
+  background:
+    linear-gradient(180deg, rgba(133,143,155,0.9) 0%, rgba(98,106,117,0.92) 43%, rgba(85,93,103,0.94) 44%, rgba(73,80,90,0.96) 100%),
+    repeating-linear-gradient(180deg, rgba(227,234,244,0.16) 0 1px, rgba(17,22,30,0.26) 1px 2px);
+  color: #edf1f7;
+  filter: grayscale(0.35) brightness(0.9);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .window.game-window-independent.aqua-game-window-v2[data-active="1"] > .frame > .titlebar {
+  border-bottom-color: #4c535e;
+  background:
+    linear-gradient(180deg, rgba(155,166,178,0.9) 0%, rgba(113,123,136,0.93) 43%, rgba(98,108,120,0.95) 44%, rgba(83,92,104,0.96) 100%),
+    repeating-linear-gradient(180deg, rgba(236,242,250,0.2) 0 1px, rgba(24,30,40,0.24) 1px 2px);
+  color: #f7f9fc;
+  filter: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-controls {
+  position: absolute !important;
+  top: 50% !important;
+  left: var(--aqua-game-edge-spacing) !important;
+  right: auto !important;
+  display: flex;
+  align-items: center;
+  gap: var(--aqua-game-traffic-light-gap);
+  width: auto;
+  height: var(--aqua-game-traffic-light-size) !important;
+  transform: translateY(-50%) !important;
+  z-index: 4;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-controls .wctl {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  flex: 0 0 var(--aqua-game-traffic-light-size);
+  width: var(--aqua-game-traffic-light-size) !important;
+  height: var(--aqua-game-traffic-light-size) !important;
+  transform: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-left {
+  position: absolute !important;
+  inset: 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: var(--aqua-game-title-icon-gap);
+  min-width: 0;
+  padding-inline: var(--aqua-game-title-safe-inset);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-left .win-title-icon {
+  display: inline-flex !important;
+  flex: 0 0 var(--aqua-game-title-icon-size);
+  width: var(--aqua-game-title-icon-size) !important;
+  height: var(--aqua-game-title-icon-size) !important;
+  object-fit: contain;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-left .win-title-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .title-left strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--aqua-game-title-size);
+  font-weight: var(--aqua-game-title-weight);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-titlebar-right {
+  position: absolute;
+  inset-block: 0;
+  right: var(--aqua-game-edge-spacing);
+  display: flex;
+  align-items: center;
+  gap: var(--aqua-game-right-controls-gap);
+  z-index: 4;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-titlebar-right [hidden] {
+  display: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-titlebar-right .aqua-ui-settings-gear.aqua-ui-titlebar-chrome {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-titlebar-right .aqua-game-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: var(--aqua-game-settings-width);
+  min-width: var(--aqua-game-settings-width);
+  height: var(--aqua-game-settings-height);
+  padding: 0 3px;
+  font-size: var(--aqua-game-settings-icon-size);
+  line-height: 1;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-settings-trigger > svg {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-ui-settings-gear.aqua-ui-titlebar-chrome > .menu-panel {
+  position: absolute;
+  top: calc(100% + var(--aqua-game-settings-menu-gap));
+  right: 0;
+  left: auto;
+  box-sizing: border-box;
+  width: var(--aqua-game-settings-menu-width);
+  max-width: calc(100vw - 2 * var(--aqua-game-edge-spacing));
+  max-height: calc(100dvh - var(--aqua-game-titlebar-height) - 16px);
+  padding: var(--aqua-game-settings-menu-padding) 0;
+  overflow: auto;
+  border-radius: var(--aqua-game-settings-menu-radius);
+  font-size: var(--aqua-game-settings-menu-font-size);
+  z-index: 20;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-volume-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-volume-row > label:not(.game-audio-slider-wrap) {
+  flex: 0 0 auto;
+  width: 42px;
+  max-width: 42px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-minesweeper-difficulty {
+  padding: 2px 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-menu-heading {
+  padding: 4px 11px 2px;
+  opacity: .72;
+  font-size: 11px;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-minesweeper-option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-minesweeper-option::before {
+  content: "";
+  flex: 0 0 12px;
+  width: 12px;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-minesweeper-option[aria-checked="true"]::before {
+  content: "✓";
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-touch-controls::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 100%;
+  pointer-events: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-touch-controls {
+  position: relative;
+  justify-content: flex-start;
+  gap: 0;
+  text-align: left;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-touch-controls[aria-checked="true"]::before {
+  content: "✓";
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .mine-controls > .mine-control[hidden],
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .mine-topbar > [data-mine-action="restart"][hidden] {
+  display: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .mine-controls.aqua-game-controls-empty {
+  display: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-volume-row .game-audio-slider-wrap {
+  flex: 0 1 var(--aqua-game-volume-width);
+  min-width: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-volume-row input.aqua-ui-volume {
+  display: block;
+  box-sizing: border-box;
+  width: var(--aqua-game-volume-width);
+  max-width: 100%;
+  min-width: 32px;
+  margin: 0;
+  flex: 0 1 var(--aqua-game-volume-width);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-volume-value {
+  flex: 0 0 28px;
+  min-width: 28px;
+  color: inherit;
+  font-size: 10px;
+  text-align: right;
+  text-shadow: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-audio-mute {
+  gap: 7px;
+  justify-content: flex-start;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-audio-mute > svg {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-audio-mute [data-game-audio-menu-check] {
+  margin-left: auto;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .menu-panel .game-player-actions,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .menu-panel .doom-open-link {
+  margin-left: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--aqua-game-fullscreen-size) !important;
+  min-width: var(--aqua-game-fullscreen-size) !important;
+  height: var(--aqua-game-fullscreen-size) !important;
+  min-height: var(--aqua-game-fullscreen-size) !important;
+  flex: 0 0 var(--aqua-game-fullscreen-size);
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-size: 0;
+  line-height: 0;
+  text-shadow: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen > svg {
+  display: block;
+  width: var(--aqua-game-fullscreen-icon-size);
+  height: var(--aqua-game-fullscreen-icon-size);
+  fill: currentColor;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen [data-game-fullscreen-label] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen:hover {
+  opacity: .75;
+  filter: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen:active,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen:is([aria-pressed="true"],[aria-selected="true"],.is-selected) {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-game-fullscreen:active {
+  opacity: .55;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .content {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--aqua-game-viewport-padding);
+  overflow: hidden;
+  border-radius: 0 0 calc(var(--aqua-game-frame-radius) - var(--aqua-game-frame-border)) calc(var(--aqua-game-frame-radius) - var(--aqua-game-frame-border));
+  background: var(--aqua-game-letterbox);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .menubar,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .menu-drop,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .statusbar,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .game-runtime-toolbar {
+  display: none !important;
+}
+
+body:not([data-theme="blissos"][data-blissos-style="aqua"]) .window.game-window-independent .game-runtime-toolbar[data-game-aqua-titlebar-only="true"] {
+  display: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .content > :not(.game-runtime-toolbar) {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .content > .game-iframe-runtime,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .content > .ruffle-game-runtime,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .content > .doom-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  gap: 0 !important;
+  overflow: hidden;
+  background: var(--aqua-game-letterbox);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .game-iframe-stage,
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .ruffle-game-stage {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--aqua-game-letterbox);
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: 2147483000 !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen > .frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen > .frame > .titlebar {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: 0 !important;
+  flex: 0 0 var(--aqua-game-titlebar-height) !important;
+  transform: translateY(-100%) !important;
+  transition: transform var(--aqua-game-fullscreen-hide-duration) var(--aqua-game-fullscreen-easing);
+  pointer-events: none;
+  border-radius: 0;
+  z-index: 10;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen[data-aqua-fullscreen-chrome="visible"] > .frame > .titlebar {
+  transform: translateY(0) !important;
+  transition-duration: var(--aqua-game-fullscreen-reveal-duration);
+  transition-delay: var(--aqua-game-fullscreen-reveal-delay);
+  pointer-events: auto;
+}
+
+body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen > .frame > .content {
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2:fullscreen > .frame > .titlebar {
+    transition: none;
+  }
+}
+
+@media (max-width: 460px) {
+  body[data-theme="blissos"][data-blissos-style="aqua"] .window.game-window-independent.aqua-game-window-v2 .aqua-ui-settings-gear.aqua-ui-titlebar-chrome > .menu-panel {
+    max-width: calc(100vw - 16px);
+  }
+}

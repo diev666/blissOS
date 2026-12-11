@@ -87,6 +87,8 @@
           'games.flash.unmute': 'Unmute game audio',
           'games.audio': 'Game audio controls',
           'games.volume': 'Game volume',
+          'games.volume.short': 'Volume',
+          'games.settings': 'Game Settings',
           'games.back': 'Back',
           'games.nav.label': 'Games navigation',
           'games.nav.pages': 'Games pages',
@@ -120,6 +122,16 @@
           'games.library.playedTimes': 'Played {count} times',
           'games.library.emptyTop': 'No games have been played yet.',
           'games.library.emptyRecent': 'No games played yet.',
+          'games.unavailable.title': 'Game unavailable',
+          'games.unavailable.body': 'This game is no longer registered. Remove its desktop shortcut and add it again after the game is restored.',
+          'games.runtime.failed': 'This game could not be started. Close the window and try again.',
+          'games.runtime.errorTitle': 'Error',
+          'games.runtime.errorSummary': 'A problem occurred while running {app}.',
+          'games.runtime.errorDetails': 'Technical details',
+          'games.runtime.debugTestDetail': 'Debug test: this simulated error did not come from the game runtime.',
+          'games.runtime.loading': 'Loading game…',
+          'games.runtime.ready': 'Ready to play',
+          'games.touchControls': 'Touch Controls',
           'games.library.today': 'Today',
           'games.library.yesterday': 'Yesterday',
           'games.fullscreen': 'Fullscreen',
@@ -819,6 +831,8 @@
           'games.flash.unmute': 'Ativar áudio do jogo',
           'games.audio': 'Controles de áudio do jogo',
           'games.volume': 'Volume do jogo',
+          'games.volume.short': 'Volume',
+          'games.settings': 'Configurações do jogo',
           'games.back': 'Voltar',
           'games.nav.label': 'Navegação dos jogos',
           'games.nav.pages': 'Páginas dos jogos',
@@ -852,6 +866,16 @@
           'games.library.playedTimes': 'Jogado {count} vezes',
           'games.library.emptyTop': 'Nenhum jogo foi executado ainda.',
           'games.library.emptyRecent': 'Nenhum jogo jogado ainda.',
+          'games.unavailable.title': 'Jogo indisponível',
+          'games.unavailable.body': 'Este jogo não está mais cadastrado. Remova o atalho da área de trabalho e adicione-o novamente se o jogo for restaurado.',
+          'games.runtime.failed': 'Não foi possível iniciar este jogo. Feche a janela e tente novamente.',
+          'games.runtime.errorTitle': 'Erro',
+          'games.runtime.errorSummary': 'Ocorreu um problema ao executar {app}.',
+          'games.runtime.errorDetails': 'Detalhes técnicos',
+          'games.runtime.debugTestDetail': 'Teste de depuração: este erro simulado não veio do runtime do jogo.',
+          'games.runtime.loading': 'Carregando jogo…',
+          'games.runtime.ready': 'Pronto para jogar',
+          'games.touchControls': 'Controles de toque',
           'games.library.today': 'Hoje',
           'games.library.yesterday': 'Ontem',
           'games.fullscreen': 'Tela cheia',
@@ -2733,8 +2757,9 @@
 
       const BLISSOS_ICON_MAP = {
         enabled: true,
-        base: './assets/BlissOS/',
-        sourceBase: './assets/icons/',
+        base: './assets/themes/blissos/icons/',
+        bliss98Base: './assets/themes/bliss98/icons/',
+        sharedBase: './assets/shared/icons/',
         // BlissOS keeps this filename in lowercase on disk.
         fileOverrides: Object.freeze({
           'Settings.png': 'system.png',
@@ -2749,10 +2774,17 @@
         }, {})
       );
 
+      const SHARED_THEME_ICON_FILES = new Set([
+        'amazonmusic.png', 'applemusic.png', 'spotify.png', 'deezer.png',
+        'youtubemusic.png', 'soundcloud.png', 'snake.png', 'dope-skate.png',
+        'bliss.png', 'games.png', 'music.png', 'performance.png',
+        'minesweeper.png', 'mine.png', 'red-flag.svg',
+      ]);
+
       function splitAssetQuery(src){
-        const q = src.indexOf('?');
-        if(q === -1) return { path: src, query: '' };
-        return { path: src.slice(0, q), query: src.slice(q) };
+        const suffixIndex = src.search(/[?#]/);
+        if(suffixIndex === -1) return { path: src, query: '' };
+        return { path: src.slice(0, suffixIndex), query: src.slice(suffixIndex) };
       }
 
       function decodeAssetPath(path){
@@ -2768,6 +2800,68 @@
         const clean = decodeAssetPath(path).split('#')[0];
         const slash = clean.lastIndexOf('/');
         return slash >= 0 ? clean.slice(slash + 1) : clean;
+      }
+
+      function normalizeMigratedAssetFile(file){
+        return String(file || '').toLowerCase().replace(/[\s_]+/g, '-');
+      }
+
+      function getAssetFolderRemainder(path, folder){
+        const lower = path.toLowerCase();
+        const marker = `assets/${folder.toLowerCase()}/`;
+        const index = lower.lastIndexOf(marker);
+        return index < 0 ? null : path.slice(index + marker.length);
+      }
+
+      function getMigratedIconAssetPath(src){
+        if(!src || typeof src !== 'string') return src;
+        const { path, query } = splitAssetQuery(src);
+        const normalized = decodeAssetPath(path).replace(/\\/g, '/');
+        const oldBliss98File = getAssetFolderRemainder(normalized, 'icons');
+        if(oldBliss98File !== null){
+          const file = normalizeMigratedAssetFile(oldBliss98File.split('/').pop());
+          const base = SHARED_THEME_ICON_FILES.has(file)
+            ? BLISSOS_ICON_MAP.sharedBase
+            : BLISSOS_ICON_MAP.bliss98Base;
+          return `${base}${file}${query}`;
+        }
+
+        const oldBlissOSFile = getAssetFolderRemainder(normalized, 'BlissOS');
+        if(oldBlissOSFile !== null){
+          const file = normalizeMigratedAssetFile(oldBlissOSFile.split('/').pop());
+          const target = file.toLowerCase().startsWith('dock-leopard-tray')
+            ? `./assets/themes/blissos/dock/${normalizeMigratedAssetFile(file)}`
+            : `${SHARED_THEME_ICON_FILES.has(file) ? BLISSOS_ICON_MAP.sharedBase : BLISSOS_ICON_MAP.base}${file}`;
+          return `${target}${query}`;
+        }
+
+        const oldAquaFile = getAssetFolderRemainder(normalized, 'aqua');
+        if(oldAquaFile !== null){
+          const file = oldAquaFile.split('/').pop();
+          const target = file.toLowerCase() === 'linen.webp'
+            ? `./assets/themes/aqua/textures/${normalizeMigratedAssetFile(file)}`
+            : `./assets/themes/aqua/icons/${normalizeMigratedAssetFile(file)}`;
+          return `${target}${query}`;
+        }
+        return src;
+      }
+
+      function getCanonicalBliss98IconPath(src){
+        if(!src || typeof src !== 'string') return src;
+        const { path, query } = splitAssetQuery(src);
+        const normalized = decodeAssetPath(path).replace(/\\/g, '/');
+        const blissOSFile = getAssetFolderRemainder(normalized, 'themes/blissos/icons')
+          ?? getAssetFolderRemainder(normalized, 'BlissOS');
+        if(blissOSFile !== null){
+          const file = blissOSFile.split('/').pop();
+          if(file.toLowerCase().startsWith('dock-leopard-tray')) return '';
+          const mapped = normalizeMigratedAssetFile(getReverseMappedFile(file));
+          const base = SHARED_THEME_ICON_FILES.has(mapped)
+            ? BLISSOS_ICON_MAP.sharedBase
+            : BLISSOS_ICON_MAP.bliss98Base;
+          return `${base}${mapped}${query}`;
+        }
+        return getMigratedIconAssetPath(src);
       }
 
       function getOverrideMappedFile(file){
@@ -2789,34 +2883,47 @@
       function getBlissOSAssetPath(src){
         if(!src || typeof src !== 'string') return null;
         const { path, query } = splitAssetQuery(src);
-        if(path.startsWith(BLISSOS_ICON_MAP.base)) return path + query;
-        const normalized = decodeAssetPath(path);
-        const iconSourceMatch =
-          normalized.startsWith(BLISSOS_ICON_MAP.sourceBase) ||
-          normalized.startsWith('/assets/icons/') ||
-          normalized.includes('/assets/icons/');
-        if(iconSourceMatch){
-          const file = getAssetFileName(normalized);
-          const mapped = getOverrideMappedFile(file);
-          return `${BLISSOS_ICON_MAP.base}${mapped}${query}`;
+        const normalized = decodeAssetPath(path).replace(/\\/g, '/');
+        const blissOSFile = getAssetFolderRemainder(normalized, 'themes/blissos/icons')
+          ?? getAssetFolderRemainder(normalized, 'BlissOS');
+        if(blissOSFile !== null){
+          const file = normalizeMigratedAssetFile(blissOSFile.split('/').pop());
+          if(file.startsWith('dock-leopard-tray')) return `./assets/themes/blissos/dock/${file}${query}`;
+          const base = SHARED_THEME_ICON_FILES.has(file)
+            ? BLISSOS_ICON_MAP.sharedBase
+            : BLISSOS_ICON_MAP.base;
+          return `${base}${file}${query}`;
         }
-        return src;
+
+        const commonIconFile =
+          getAssetFolderRemainder(normalized, 'icons') ??
+          getAssetFolderRemainder(normalized, 'themes/bliss98/icons') ??
+          getAssetFolderRemainder(normalized, 'shared/icons');
+        if(commonIconFile !== null){
+          const mapped = normalizeMigratedAssetFile(getOverrideMappedFile(commonIconFile.split('/').pop()));
+          const base = SHARED_THEME_ICON_FILES.has(mapped)
+            ? BLISSOS_ICON_MAP.sharedBase
+            : BLISSOS_ICON_MAP.base;
+          return `${base}${mapped}${query}`;
+        }
+        return getMigratedIconAssetPath(src);
       }
 
       function getBlissOSFallbackPath(src){
         if(!src || typeof src !== 'string') return null;
         const { path, query } = splitAssetQuery(src);
         const normalized = decodeAssetPath(path);
-        const blissMatch =
-          normalized.startsWith(BLISSOS_ICON_MAP.base) ||
-          normalized.startsWith('/assets/BlissOS/') ||
-          normalized.includes('/assets/BlissOS/');
-        if(blissMatch){
-          const file = getAssetFileName(normalized);
-          const mapped = getReverseMappedFile(file);
-          return `${BLISSOS_ICON_MAP.sourceBase}${mapped}${query}`;
+        const blissOSFile = getAssetFolderRemainder(normalized, 'themes/blissos/icons')
+          ?? getAssetFolderRemainder(normalized, 'BlissOS');
+        const blissDockFile = getAssetFolderRemainder(normalized, 'themes/blissos/dock');
+        if(blissDockFile !== null) return '';
+        if(blissOSFile !== null){
+          const file = blissOSFile.split('/').pop();
+          // No legacy source icon exists for this filename; keep the themed asset as the only candidate.
+          if(file.toLowerCase() === 'dock.png') return '';
+          return getCanonicalBliss98IconPath(`${BLISSOS_ICON_MAP.base}${file}${query}`);
         }
-        return src;
+        return getCanonicalBliss98IconPath(src);
       }
 
       function setImageWithFallback(img, primary, fallback){
@@ -2834,13 +2941,18 @@
           const name = img.dataset.settingsIcon;
           if(!name) return;
           const base = `./assets/icons/${name}`;
+          if(name.toLowerCase() === 'dock.png'){
+            const themedDockIcon = getIconFor('./assets/themes/blissos/icons/dock.png', state.settings.theme);
+            setImageWithFallback(img, themedDockIcon, '');
+            return;
+          }
           if(themed){
             const themedIcon = getIconFor(base, 'blissos');
-            const fallback = isAquaIconThemeActive('blissos') ? base : getBlissOSFallbackPath(themedIcon);
-            setImageWithFallback(img, themedIcon, fallback || base);
+            const fallback = isAquaIconThemeActive('blissos') ? getCanonicalBliss98IconPath(base) : getBlissOSFallbackPath(themedIcon);
+            setImageWithFallback(img, themedIcon, fallback || getCanonicalBliss98IconPath(base));
           } else {
             const bliss = getBlissOSAssetPath(base);
-            setImageWithFallback(img, base, bliss);
+            setImageWithFallback(img, getCanonicalBliss98IconPath(base), bliss);
           }
         });
       }

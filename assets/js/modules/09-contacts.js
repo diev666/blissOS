@@ -149,9 +149,26 @@ function sortContactBookContacts(contacts){
   );
 }
 
+function getContactBookSearchQuery(){
+  return contactBookUi.search.trim().toLocaleLowerCase();
+}
+
+function getContactBookFilteredContacts(book, { includeSearch = true } = {}){
+  const query = includeSearch ? getContactBookSearchQuery() : '';
+  return sortContactBookContacts(Array.isArray(book?.contacts) ? book.contacts : []).filter(contact=>
+    (contactBookUi.view !== 'favorites' || contact.favorite) &&
+    (!query || getContactBookSearchText(contact).includes(query))
+  );
+}
+
+function getContactBookCountLabel(count){
+  return count === 1
+    ? contactBookText('contato', 'contact')
+    : contactBookText('contatos', 'contacts');
+}
+
 function renderContactBookRows(book){
-  const sorted = sortContactBookContacts(book.contacts);
-  const filtered = sorted.filter(contact => contactBookUi.view !== 'favorites' || contact.favorite);
+  const filtered = getContactBookFilteredContacts(book, { includeSearch:false });
   if(!filtered.length){
     return `<div class="contact-book-empty-list">${contactBookUi.view === 'favorites' ? contactBookText('Nenhum favorito ainda.', 'No favorites yet.') : contactBookText('Nenhum contato.', 'No contacts yet.')}</div>`;
   }
@@ -159,7 +176,7 @@ function renderContactBookRows(book){
     const selected = contact.id === contactBookUi.selectedId;
     const company = !!contact.organization && contact.organization !== getContactBookName(contact);
     return `
-      <button class="contact-book-row${selected ? ' is-selected' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" data-contact-id="${escapeHTML(contact.id)}" data-search="${escapeHTML(getContactBookSearchText(contact))}">
+      <button class="contact-book-row${selected ? ' is-selected' : ''}" type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" data-contact-id="${escapeHTML(contact.id)}">
         <span class="contact-book-row-avatar" aria-hidden="true">${escapeHTML(getContactBookInitials(contact))}</span>
         <span class="contact-book-row-copy"><strong>${escapeHTML(getContactBookName(contact))}</strong>${company ? `<small>${escapeHTML(contact.organization)}</small>` : ''}</span>
         ${contact.favorite ? '<span class="contact-book-row-star" aria-label="Favorite">★</span>' : ''}
@@ -261,22 +278,25 @@ function renderContactBookEditor(contact, isNew){
   `;
 }
 
-function renderContactBookContent(){
-  const book = loadContactBookData();
-  const sorted = sortContactBookContacts(book.contacts);
-  if(!contactBookUi.selectedId || !book.contacts.some(contact => contact.id === contactBookUi.selectedId)){
-    contactBookUi.selectedId = book.selectedId && book.contacts.some(contact => contact.id === book.selectedId)
-      ? book.selectedId
-      : (sorted[0]?.id || null);
+function renderContactBookCurrentDetail(filteredContacts){
+  const selected = filteredContacts.find(contact => contact.id === contactBookUi.selectedId) || null;
+  if(contactBookUi.editingId === 'new' && !contactBookUi.search.trim()){
+    return renderContactBookEditor(contactBookUi.draft, true);
   }
-  const selected = book.contacts.find(contact => contact.id === contactBookUi.selectedId) || null;
-  let detail = renderContactBookDetail(selected);
-  if(contactBookUi.editingId){
-    const draft = contactBookUi.editingId === 'new'
-      ? contactBookUi.draft
-      : book.contacts.find(contact => contact.id === contactBookUi.editingId);
-    detail = renderContactBookEditor(draft, contactBookUi.editingId === 'new');
+  if(contactBookUi.editingId && contactBookUi.editingId !== 'new' && contactBookUi.editingId === selected?.id){
+    const draft = contactBookUi.draft || selected;
+    return renderContactBookEditor(draft, false);
   }
+  return renderContactBookDetail(selected);
+}
+
+function renderContactBookContent(book = loadContactBookData()){
+  const filteredContacts = getContactBookFilteredContacts(book);
+  if(!filteredContacts.some(contact => contact.id === contactBookUi.selectedId)){
+    contactBookUi.selectedId = filteredContacts[0]?.id || null;
+  }
+  const detail = renderContactBookCurrentDetail(filteredContacts);
+  const count = filteredContacts.length;
   const title = contactBookUi.view === 'favorites' ? contactBookText('Favoritos', 'Favorites') : contactBookText('Todos os Contatos', 'All Contacts');
   return `
     <div class="contact-book" data-contact-book data-view="${contactBookUi.layout}" data-group="${contactBookUi.view}">
@@ -289,7 +309,7 @@ function renderContactBookContent(){
       <section class="contact-book-left-page" aria-label="${contactBookText('Lista de contatos', 'Contacts list')}">
         <header class="contact-book-left-header">
           <h1 data-contact-list-title>${title}</h1>
-          <div class="contact-book-search"><span aria-hidden="true">⌕</span><input type="search" data-contact-search value="${escapeHTML(contactBookUi.search)}" placeholder="${contactBookText('Buscar', 'Search')}" aria-label="${contactBookText('Buscar contatos', 'Search contacts')}" /></div>
+          <div class="contact-book-search"><span aria-hidden="true">⌕</span><input type="search" name="contacts-search" data-contact-search value="${escapeHTML(contactBookUi.search)}" placeholder="${contactBookText('Buscar', 'Search')}" aria-label="${contactBookText('Buscar contatos', 'Search contacts')}" /></div>
         </header>
         <div class="contact-book-list" role="listbox" aria-label="${contactBookText('Contatos', 'Contacts')}">${renderContactBookRows(book)}<div class="contact-book-no-results" data-contact-no-results hidden>${contactBookText('Nenhum resultado.', 'No results found.')}</div></div>
         <footer class="contact-book-list-footer">
@@ -297,7 +317,7 @@ function renderContactBookContent(){
             <button type="button" data-contact-layout="list" class="${contactBookUi.layout === 'list' ? 'is-active' : ''}" aria-pressed="${contactBookUi.layout === 'list'}" title="${contactBookText('Lista', 'List view')}">☷</button>
             <button type="button" data-contact-layout="cards" class="${contactBookUi.layout === 'cards' ? 'is-active' : ''}" aria-pressed="${contactBookUi.layout === 'cards'}" title="${contactBookText('Cartões', 'Card view')}">▣</button>
           </div>
-          <span class="contact-book-count" data-contact-count>${book.contacts.length} ${contactBookText('contatos', 'contacts')}</span>
+          <span class="contact-book-count" data-contact-count>${count} ${getContactBookCountLabel(count)}</span>
           <button class="contact-book-add" type="button" data-contact-action="new" title="${contactBookText('Novo contato', 'New contact')}" aria-label="${contactBookText('Novo contato', 'New contact')}">+</button>
         </footer>
       </section>
@@ -315,23 +335,47 @@ function renderContactBookContent(){
 function renderContactBookInto(winEl){
   const content = winEl && winEl.querySelector('.content');
   if(!content) return;
-  content.innerHTML = renderContactBookContent();
-  updateContactBookFilter(content.querySelector('[data-contact-book]'));
+  const book = loadContactBookData();
+  content.innerHTML = renderContactBookContent(book);
+  updateContactBookFilter(content.querySelector('[data-contact-book]'), book);
 }
 
-function updateContactBookFilter(root){
+function updateContactBookFilter(root, book = loadContactBookData()){
   if(!root) return;
-  const query = contactBookUi.search.trim().toLocaleLowerCase();
-  let visible = 0;
+  const query = getContactBookSearchQuery();
+  const filteredContacts = getContactBookFilteredContacts(book);
+  const visibleIds = new Set(filteredContacts.map(contact => contact.id));
+  if(!visibleIds.has(contactBookUi.selectedId)) contactBookUi.selectedId = filteredContacts[0]?.id || null;
+  if(contactBookUi.editingId && contactBookUi.editingId !== 'new' && contactBookUi.editingId !== contactBookUi.selectedId){
+    contactBookUi.editingId = null;
+    contactBookUi.draft = null;
+  }
   root.querySelectorAll('.contact-book-row').forEach(row=>{
-    const show = (!query || (row.dataset.search || '').includes(query));
+    const show = visibleIds.has(row.dataset.contactId);
+    const selected = show && row.dataset.contactId === contactBookUi.selectedId;
     row.hidden = !show;
-    if(show) visible += 1;
+    row.classList.toggle('is-selected', selected);
+    row.setAttribute('aria-selected', selected ? 'true' : 'false');
   });
+  const emptyList = root.querySelector('.contact-book-empty-list');
+  if(emptyList) emptyList.hidden = !!query;
   const noResults = root.querySelector('[data-contact-no-results]');
-  if(noResults) noResults.hidden = visible !== 0 || !query;
+  if(noResults) noResults.hidden = filteredContacts.length !== 0 || !query;
   const count = root.querySelector('[data-contact-count]');
-  if(count) count.textContent = `${visible} ${contactBookText('contatos', 'contacts')}`;
+  if(count) count.textContent = `${filteredContacts.length} ${getContactBookCountLabel(filteredContacts.length)}`;
+
+  const detail = root.querySelector('[data-contact-detail]');
+  if(detail){
+    const selected = filteredContacts.find(contact => contact.id === contactBookUi.selectedId) || null;
+    const shouldShowEditor = (contactBookUi.editingId === 'new' && !query) ||
+      (!!contactBookUi.editingId && contactBookUi.editingId !== 'new' && contactBookUi.editingId === selected?.id);
+    const currentEditor = !!detail.querySelector('[data-contact-form]');
+    const currentDetailId = detail.querySelector('[data-contact-selected]')?.dataset.contactSelected || null;
+    const detailMatches = shouldShowEditor
+      ? currentEditor
+      : !currentEditor && currentDetailId === (selected?.id || null);
+    if(!detailMatches) detail.innerHTML = renderContactBookCurrentDetail(filteredContacts);
+  }
 }
 
 function resetContactBookToDIEV(winEl){
@@ -357,7 +401,7 @@ function bindContactBookWindow(winEl){
     const search = event.target.closest('[data-contact-search]');
     if(search){
       contactBookUi.search = search.value;
-      updateContactBookFilter(content);
+      updateContactBookFilter(content, loadContactBookData());
     }
   });
   content.addEventListener('click', event=>{
