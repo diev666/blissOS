@@ -481,6 +481,21 @@
         }
       }
 
+      function mpRefreshLanguage(){
+        const els = mpEls();
+        if(!els) return;
+        for(const [action, key] of [
+          ['prev', 'player.prev'],
+          ['next', 'player.next'],
+          ['add', 'player.addSongs'],
+          ['reimport', 'player.reimport'],
+        ]){
+          const button = els.win.querySelector(`[data-mp-action="${action}"]`);
+          if(button) button.title = t(key);
+        }
+        mpRender();
+      }
+
       function mpApplyVolume(els){
         if(!els || !els.audio) return;
         if(els.vol){

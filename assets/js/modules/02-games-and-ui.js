@@ -8884,52 +8884,11 @@ function arrangeIcons(parentId = null, containerEl = null){
     refreshOpenFolderWindows();
     return;
   }
-  const desktopAreaEl = $('#desktopArea');
-  const desktopRect = desktopAreaEl ? desktopAreaEl.getBoundingClientRect() : { width:window.innerWidth, height:window.innerHeight };
-  const availableWidth = desktopRect.width;
-  const availableHeight = desktopRect.height;
-  const metrics = getDesktopGridMetricsForSize(availableWidth, availableHeight);
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
-  const iconPosCache = loadIconPositions();
-  const occupied = new Map();
-  const placedIds = new Set();
-
-  const placeItem = (id, pos, pinRightEdge=false)=>{
-    const placed = placeOnFreeCell(pos.x, pos.y, occupied, metrics);
-    if(pinRightEdge && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
-      placed.changed = placed.changed || placed.x !== desktopMaxX;
-      placed.x = desktopMaxX;
-    }
-    upsertFsItem({ id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
-    placedIds.add(id);
-  };
-
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
-  const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const rootItems = Object.values(state.fs.items || {})
-    .filter(item => item.parentId == null && isDesktopVisibleItem(item))
-    .sort((a, b)=>getFsItemLabel(a).localeCompare(getFsItemLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id));
-  const usableRows = Math.max(1, metrics.rows);
-  const alignRight = shouldAlignDesktopIconsRight();
-  const maxCols = metrics.cols;
-  const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
-  const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;
-  rootItems.forEach((item, index)=>{
-    const col = Math.floor(index / usableRows);
-    const row = index % usableRows;
-    const actualCol = alignRight ? Math.max(0, maxCols - 1 - col) : col;
-    const pinRightEdge = shouldAlignDesktopIconsRight() && maxCols > 1 && actualCol === rightmostUsedCol;
-    const pos = {
-      x: pinRightEdge
-        ? desktopMaxX
-        : clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
-      y: clamp(row * metrics.stepY, 0, Math.max(0, (metrics.rows - 1) * metrics.stepY)),
-    };
-    placeItem(item.id, pos, pinRightEdge);
-  });
-
-  saveIconPositions(iconPosCache);
-  saveDesktopFs();
+    .filter(isDesktopVisibleItem)
+    .sort((a, b) => a.id < b.id ? -1 : (a.id > b.id ? 1 : 0));
+  saveDesktopArrangeOrder(rootItems.map(item => item.id));
   renderIcons();
 }
 
@@ -10377,19 +10336,13 @@ function applyOsTheme(){
 }
 
 function setOsTheme(theme){
-  const wasRightAligned = shouldAlignDesktopIconsRight();
   const nextTheme = normalizeOsThemeChoice(theme);
   const settingsWinOpen = !!document.getElementById('win_settings');
   const currentSettingsTab = settingsWinOpen ? (state.settings.tab || '') : '';
   syncOsProfile();
   applyOsProfile(nextTheme);
   saveOsTheme();
-  initDesktopFs();
   applyOsTheme();
-  const isRightAligned = shouldAlignDesktopIconsRight();
-  if(wasRightAligned !== isRightAligned){
-    arrangeIcons();
-  }
   if(settingsWinOpen){
     state.settings.pendingOpenTab = currentSettingsTab;
     renderSettingsWindow();
@@ -13151,6 +13104,11 @@ function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
   const icon = Array.from(document.querySelectorAll('#iconGrid .icon')).find(el => el.dataset.appId === id);
   const label = icon?.querySelector(':scope > span');
   if(!label) return;
+  const labelRect = label.getBoundingClientRect();
+  const stack = document.elementsFromPoint(labelRect.left + labelRect.width / 2, labelRect.top + labelRect.height / 2);
+  const iconIndex = stack.findIndex(el => icon.contains(el));
+  const windowIndex = stack.findIndex(el => el.closest('.window') && !el.closest('.dock-genie-ghost'));
+  if(iconIndex < 0 || (windowIndex >= 0 && windowIndex < iconIndex)) return;
   const input = document.createElement('textarea');
   input.rows = 1;
   input.className = 'icon-rename-input';

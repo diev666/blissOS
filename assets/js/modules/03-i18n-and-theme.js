@@ -2703,7 +2703,7 @@
             if(titleEl) titleEl.textContent = title;
 
             const c = winEl.querySelector('.content');
-            if(c && CONTENT[id]) {
+            if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer') {
               c.innerHTML = CONTENT[id]();
             }
             applyI18nTo(winEl);
@@ -2730,7 +2730,10 @@
             }
 
           if(id === 'mediaplayer') {
-            setTimeout(mpInitInWindow, 0);
+            mpRefreshLanguage();
+          }
+          if(id === 'ical') {
+            refreshICalLanguage(winEl);
           }
           if(id === 'trash'){
             updateTrashIconUI();

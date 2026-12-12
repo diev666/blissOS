@@ -1,6 +1,8 @@
 # BLISS — Design System
 
-**Snapshot:** 2026-12-11. Direção visual e decisões aprovadas; não é uma especificação completa de todos os valores CSS. Antes de alterar o design, extrair valores reais conforme o Simulation Method.
+**Snapshot:** 2026-12-12. Direção visual e decisões aprovadas; não é uma especificação completa de todos os valores CSS. Antes de alterar o design, extrair valores reais conforme o Simulation Method. Estados das fases e resultados de validação ficam em [ROADMAP.md](ROADMAP.md); este documento registra contratos visuais, não progresso.
+
+**Classificação da evidência visual:** APPROVED = aprovação visual explícita de DIEV; IMPLEMENTED = presente no código, sem implicar aceite visual; HISTORICAL = estado ou decisão anterior; PROPOSED = não aprovado; UNVERIFIED = evidência insuficiente. Automação funcional/geométrica não prova aprovação estética.
 
 ## 1. Princípio central
 
@@ -95,7 +97,9 @@ Os tokens geométricos aprovados estão centralizados na folha do shell. Light/D
 - Fullscreen permanece independente no canto direito e usa o mecanismo compartilhado existente. Não confundir fullscreen com Maximize/Restore do Window Manager.
 - Nunca apresentar Pause/Resume externos. O jogo controla seus menus internos.
 - O shell Aqua não apresenta toolbar adicional, menubar genérica ou statusbar inferior. Interfaces internas do runtime e do próprio jogo permanecem intactas.
-- O Game Center mantém o feltro verde. Nas janelas independentes de Minesweeper e Snake, o corpo voltou à superfície do tema, sem o feltro ao redor dos painéis.
+- **APPROVED — Game Center:** mantém o feltro verde da composição aprovada.
+- **HISTORICAL — T.4:** DIEV aprovou aplicar o feltro original do Minesweeper ao corpo das janelas independentes de Minesweeper e Snake em Aqua Light/Dark; essa aprovação precedeu revisões posteriores da D.1.
+- **APPROVED — revisão posterior D.1, conforme ROADMAP:** Snake e Minesweeper ficaram sem barras nos três sistemas; Minesweeper Platinum usa painel cinza sem feltro; Bliss98 e Aqua usam painéis próprios. **UNVERIFIED:** a evidência disponível não determina se o feltro Aqua aprovado em T.4 foi mantido ou substituído na revisão visual final D.1, nem especifica o material final dos painéis Bliss98/Aqua. CSS ou estado implementado, isoladamente, não resolve aprovação. Não inferir a textura final; requer recuperar evidência visual/aprovação da revisão D.1.
 - Slider e Mute reutilizam os controles e o estado de áudio por instância; novas instâncias mantêm `DEFAULT_GAME_AUDIO_VOLUME` em 50%. Iframes externos sem API documentada não recebem áudio fictício.
 - A área jogável de proporção fixa mantém proporção nativa; espaço excedente em preto. Responsivos mantêm comportamento legítimo.
 
@@ -103,7 +107,7 @@ Os tokens geométricos aprovados estão centralizados na folha do shell. Light/D
 
 O Volume Slider do shell usa a classe e a aparência canônicas do Aqua UI Kit; regras legadas globais de `input[type="range"]` não devem sobrepor `.aqua-ui-volume`. A B.5.4 corrige somente esse conflito do consumidor e mantém inalterados os estilos aprovados da galeria. A B.5.5 mantém seu Focus Ring por `:focus-visible` nos dois modos; a remoção de `:focus-within` evita que foco por ponteiro acione o indicador reservado a teclado, sem mudar a geometria. Volume Slider, Focus Ring e demais itens visuais foram aprovados na validação final B.5 de DIEV; ver matriz no relatório.
 
-A Titlebar Chrome Variant é a classe pública `aqua-ui-titlebar-chrome`, disponível na biblioteca canônica para controles metálicos inseridos em titlebars Aqua. Ela é opt-in; controles no conteúdo mantêm os estilos aprovados normais. B.5 reutiliza a biblioteca somente no Game Window Shell e foi aprovada manualmente; outras aplicações não foram migradas. Phase T é a próxima fase autorizada, e Phase C, D.1, D.2 e E aguardam sua conclusão. Valores e implementação estão em [AQUA_UI_KIT.md](AQUA_UI_KIT.md) e [B5_IMPLEMENTATION.md](audits/B5_IMPLEMENTATION.md).
+A Titlebar Chrome Variant é a classe pública `aqua-ui-titlebar-chrome`, disponível na biblioteca canônica para controles metálicos inseridos em titlebars Aqua. É opt-in; controles de conteúdo mantêm o acabamento aprovado normal. B.5 reutiliza a biblioteca somente no Game Window Shell; outras aplicações não foram migradas. Contrato e valores do kit ficam em [AQUA_UI_KIT.md](AQUA_UI_KIT.md); histórico da B.5 em [B5_IMPLEMENTATION.md](audits/B5_IMPLEMENTATION.md). A adoção integral não ocorreu; o planejamento da Phase U está previsto após as fases 08–10 e sua implementação não está autorizada. Progresso em [ROADMAP.md](ROADMAP.md).
 
 ### D.1 — Game Window Shell Platinum v1.5
 
@@ -113,11 +117,17 @@ Os PNGs originais verificados contra o manifesto v1.5 ficam em `assets/themes/bl
 
 **Regra BlissOS — ordem dos comandos:** barras de ações e grupos de botões começam à esquerda e seguem para a direita, sem espaçamento elástico entre os grupos. Os controles de janela na titlebar mantêm as posições próprias do chrome Platinum aprovado. A D.1 aplica a regra nas barras das janelas de jogos; não muda o Aqua nem migra os aplicativos comuns.
 
-**Painel dos jogos compactos:** Snake e Minesweeper usam placar e tabuleiro contínuos. A grade inteira do Minesweeper se ajusta ao espaço disponível, inclusive no Expert, sem barras de rolagem nem perda de células, e preserva os estados de foco e do jogo. O Snake preserva o tabuleiro quadrado sem barras de rolagem. No desktop, Bliss98 usa o cinza e os relevos do sistema; Aqua usa superfícies metálicas e bordas suaves; ambos eliminam o fundo branco e os materiais do Game Center dos painéis, e o canvas do Snake acompanha a paleta do tema. Platinum conserva seu painel cinza de Minesweeper e o acabamento de madeira do Snake. O chrome e as ações de cada sistema permanecem próprios. No desktop, os dois jogos abrem ajustados ao tabuleiro; no Bliss98, os controles ficam na mesma fileira à esquerda, reaproveitando os comandos nativos.
+**Painéis compactos — contrato e evidência:** Snake e Minesweeper abrem compactos conforme tabuleiro; Minesweeper ajusta a grade à área disponível inclusive em Expert, Snake preserva tabuleiro quadrado. A orientação final registrada por DIEV deixa ambos sem barras nos três sistemas. **APPROVED:** painel cinza Platinum do Minesweeper sem feltro. Bliss98 e Aqua usam painéis próprios, mas o acabamento/material exato não está comprovado neste registro. O acabamento de madeira do Snake e a descrição anterior de controles em barras pertencem a estados intermediários; não tratá-los como contrato final. CSS atual é implementação e não substitui aceite visual. Ver progresso e validações em [ROADMAP.md](ROADMAP.md); a aprovação final visual específica dos painéis Aqua/Bliss98 permanece **UNVERIFIED** sem evidência recuperável.
 
 ### D.2 — Janelas de jogos do Bliss98
 
 Visual Lab v1.0 e JSON aprovados por DIEV (base `d10f71e`). Nas janelas independentes de jogos do Bliss98 desktop: moldura reta de 2 px, titlebar de 21 px e 2 px entre Minimizar, Maximizar/Restaurar e Fechar. A janela ativa mantém a cor do título da preferência Bliss98; na janela inativa o título fica branco sobre o degradê cinza: Light `#656a73 → #969da4`, Dark `#444a54 → #737c86`. Sem menu genérico nem rodapé de janela. Ações dos jogos ficam à esquerda na ordem já existente, com os mesmos nós e handlers. Não altera tabuleiro, canvas, runtime, menu próprio dos jogos, Game Center, outros apps, Aqua, Platinum ou o fullscreen nativo.
+
+### Desktop — seleção e organização por tema
+
+**APPROVED:** organização funcional por ordem estável e posições manuais preservadas por tema. Os gaps registrados para a grade do Desktop são 4×3 px Bliss98, 8×4 px Platinum e 6×2 px Aqua. Os passos de célula relatados pela auditoria de espaçamento são 106×101, 104×100 e 102×94 px, respectivamente; não são valores publicados no ROADMAP nem dimensões universais dos ícones. São medidas do tile/layout e devem ser tratadas como observação contextual, não como novo parâmetro aprovado ou evidência de aprovação estética integral. Mudanças de viewport reprojetam sem gravar coordenadas temporárias. A autorização específica para implementar o lote funcional sem Visual Lab não revoga o Simulation Method.
+
+**APPROVED:** seleção Bliss98 com arte azul escurecida, rótulo branco sobre azul-marinho e pontilhado claro rente ao rótulo, sem contorno de célula. **IMPLEMENTED, visual approval unverified:** seleção Platinum e Aqua têm regras específicas no CSS; a auditoria não localizou aceite visual integral explícito desses acabamentos. Não apresentar o código como aprovação estética.
 
 ## 6. Diálogos de erro — comportamento aprovado
 

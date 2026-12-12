@@ -218,6 +218,7 @@
       }
 
       const ICON_POS_KEY = 'bliss98_icon_positions';
+      const DESKTOP_ARRANGE_ORDER_KEY = 'bliss98_desktop_arrange_order_v1';
       const ICON_SIZE = { w: 92, h: 88 };
       const ICON_GAP = { x: 12, y: 8 };
       function getDesktopIconGridStepX(){
@@ -611,6 +612,25 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         } catch {}
       }
 
+      function getDesktopArrangeOrderKey(){
+        return `${DESKTOP_ARRANGE_ORDER_KEY}_${getCurrentOsThemeChoice()}`;
+      }
+
+      function loadDesktopArrangeOrder(){
+        try{
+          const order = JSON.parse(safeStorage.getItem(getDesktopArrangeOrderKey()));
+          return Array.isArray(order) && order.every(id => typeof id === 'string') ? order : null;
+        } catch { return null; }
+      }
+
+      function saveDesktopArrangeOrder(ids){
+        try{ safeStorage.setItem(getDesktopArrangeOrderKey(), JSON.stringify(ids)); } catch {}
+      }
+
+      function clearDesktopArrangeOrder(){
+        try{ safeStorage.removeItem(getDesktopArrangeOrderKey()); } catch {}
+      }
+
       function getTxtIconPath(osMode){
         return getIconFor('./assets/themes/bliss98/icons/txt.png', osMode);
       }
@@ -709,7 +729,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           x: pos.x,
           y: pos.y,
         };
-        return upsertFsItem(item, { save: opts.save, syncIconPos: true });
+        return upsertFsItem(item, { save: opts.save, syncIconPos: opts.save !== false });
       }
 
       function initDesktopFs(){
@@ -718,20 +738,18 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const iconPosCache = loadIconPositions();
         const layout = getDefaultIconLayout();
-        const useThemeDefaultPositions = shouldAlignDesktopIconsRight() && !hasSavedIconPositionsForCurrentOs();
-        let iconPosDirty = false;
+        // Keep legacy filesystem coordinates as a fallback; theme projections are read-only.
 
         const syncAppItem = (id, type, titleKey)=>{
           const existing = getFsItem(id);
           const idx = APPS.findIndex(it => it.id === id);
           const def = layout[id] || legacyDefaultIconPos(Math.max(0, idx));
-          const hasSaved = !!iconPosCache[id];
-          const saved = hasSaved ? iconPosCache[id] : def;
+          const saved = iconPosCache[id] || def;
           const base = existing || { id, type, appId: id };
           const parentId = base.parentId || null;
           const needsPos = parentId == null;
-          const x = needsPos ? (hasSaved ? saved.x : (useThemeDefaultPositions ? saved.x : (Number.isFinite(base.x) ? base.x : saved.x))) : base.x;
-          const y = needsPos ? (hasSaved ? saved.y : (useThemeDefaultPositions ? saved.y : (Number.isFinite(base.y) ? base.y : saved.y))) : base.y;
+          const x = needsPos ? (Number.isFinite(base.x) ? base.x : saved.x) : base.x;
+          const y = needsPos ? (Number.isFinite(base.y) ? base.y : saved.y) : base.y;
           const next = {
             ...base,
             id,
@@ -743,8 +761,6 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           if(needsPos){
             next.x = x;
             next.y = y;
-            iconPosCache[id] = { x, y };
-            iconPosDirty = true;
           }
           state.fs.items[id] = next;
         };
@@ -752,7 +768,6 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => {
           syncAppItem(app.id, 'app', app.titleKey);
         });
-        if(iconPosDirty) saveIconPositions(iconPosCache);
         saveDesktopFs();
       }
 
@@ -1215,6 +1230,18 @@ function buildOccupiedFromFs(parentId, excludeIds, metrics, opts = {}){
   const occupied = new Map();
   const exclude = new Set(excludeIds || []);
   const visibleOnly = !!opts.visibleOnly && parentId == null;
+  if(visibleOnly){
+    $$('#iconGrid .icon').forEach(el => {
+      if(exclude.has(el.dataset.appId)) return;
+      const cell = gridCellFromPos(
+        parseInt(el.style.left || '0', 10),
+        parseInt(el.style.top || '0', 10),
+        metrics
+      );
+      occupied.set(`${cell.col},${cell.row}`, true);
+    });
+    return occupied;
+  }
   const baseItems = parentId == null ? getFsChildren(parentId) : getRenderableFsChildren(parentId);
   const items = visibleOnly ? baseItems.filter(isDesktopVisibleItem) : baseItems;
   items.forEach(it => {

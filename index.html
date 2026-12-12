@@ -3665,6 +3665,7 @@
         width:100%;
         height:100%;
       }
+      #iconGrid{ z-index:0; }
       .icon{
         position:absolute;
         width:92px;
@@ -3751,6 +3752,61 @@
       .icon.selected span{
         background:var(--select);
         outline:1px dotted var(--select-text);
+      }
+      /* Desktop selection stays on the art and label, never on the full cell. */
+      #iconGrid .icon{ height:84px; }
+      #iconGrid .icon span{ -webkit-line-clamp:2; }
+      #iconGrid .icon.selected{ border-color:transparent; background:transparent; }
+      #iconGrid .icon:focus-visible{ outline:none; }
+      #iconGrid .icon.selected span{
+        color:#fff;
+        background:#102d76;
+        outline:none;
+      }
+      #iconGrid .icon.selected:focus-visible span{
+        outline:1px dotted #fff;
+        outline-offset:-1px;
+      }
+      body[data-theme="bliss98"] #iconGrid .icon.selected .desktop-icon-art{
+        filter:brightness(.78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='blue'%3E%3CfeColorMatrix type='matrix' values='.27 0 0 0 0 0 .34 0 0 0 0 0 .72 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3C/svg%3E#blue");
+      }
+      body[data-theme="bliss98"] #iconGrid .icon.selected span{
+        outline:1px dotted #eef4ff;
+        outline-offset:-1px;
+      }
+      body[data-theme="blissos"] #iconGrid .icon{ height:82px; }
+      body[data-theme="blissos"] #iconGrid .icon.selected .desktop-icon-art{
+        filter:brightness(.56);
+      }
+      body[data-theme="blissos"] #iconGrid .icon.selected span{
+        color:#fff;
+        background:#08090c;
+        border-color:#08090c;
+        box-shadow:none;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #iconGrid .icon{
+        height:78px;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #iconGrid .icon.selected::before{
+        content:none;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #iconGrid .icon.selected .desktop-icon-art{
+        filter:none;
+        outline:1px solid rgba(220,235,255,.8);
+        border-radius:9px;
+        background:rgba(30,48,77,.25);
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #iconGrid .icon.selected span{
+        color:#fff;
+        background:#2f74be;
+        border:1px solid rgba(202,226,255,.8);
+        border-radius:11px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+        outline:none;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #iconGrid .icon.selected:focus-visible span{
+        outline:1px dotted #fff;
+        outline-offset:-1px;
       }
       .icon.trashed{
         opacity:0.65;
@@ -6453,6 +6509,17 @@
         line-height:1;
         opacity:0.92;
       }
+      .start-list .start-sub-trigger{
+        border:0;
+        background:transparent;
+        color:inherit;
+        cursor:pointer;
+        padding:2px 1px;
+        font:inherit;
+      }
+      .start-list .start-sub-trigger:focus-visible{ outline:1px dotted currentColor; }
+      .start-list .start-menu-has-sub.submenu-open > .start-submenu{ display:block; }
+      .start-list .start-menu-has-sub:focus-within:not(.submenu-open):not(:hover) > .start-submenu{ display:none; }
       .start-list .start-menu-has-sub > .start-submenu{
         min-width:214px;
         top:-2px;
@@ -6466,6 +6533,8 @@
         justify-content:flex-start;
         gap:8px;
       }
+      .start-list .start-submenu{ box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain; }
+      .start-list .start-sub-item:focus-visible{ outline:1px dotted currentColor; outline-offset:-2px; }
       .start-list .start-sub-item.disabled{
         opacity:0.62;
         pointer-events:none;
@@ -16562,6 +16631,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261211-e1-aqua-dock-fit-r1"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261212-sr2-start-submenu-bounds-r1"></script>
   </body>
 </html>

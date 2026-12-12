@@ -222,6 +222,7 @@
       }
 
       const ICON_POS_KEY = 'bliss98_icon_positions';
+      const DESKTOP_ARRANGE_ORDER_KEY = 'bliss98_desktop_arrange_order_v1';
       const ICON_SIZE = { w: 92, h: 88 };
       const ICON_GAP = { x: 12, y: 8 };
       function getDesktopIconGridStepX(){
@@ -615,6 +616,25 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         } catch {}
       }
 
+      function getDesktopArrangeOrderKey(){
+        return `${DESKTOP_ARRANGE_ORDER_KEY}_${getCurrentOsThemeChoice()}`;
+      }
+
+      function loadDesktopArrangeOrder(){
+        try{
+          const order = JSON.parse(safeStorage.getItem(getDesktopArrangeOrderKey()));
+          return Array.isArray(order) && order.every(id => typeof id === 'string') ? order : null;
+        } catch { return null; }
+      }
+
+      function saveDesktopArrangeOrder(ids){
+        try{ safeStorage.setItem(getDesktopArrangeOrderKey(), JSON.stringify(ids)); } catch {}
+      }
+
+      function clearDesktopArrangeOrder(){
+        try{ safeStorage.removeItem(getDesktopArrangeOrderKey()); } catch {}
+      }
+
       function getTxtIconPath(osMode){
         return getIconFor('./assets/themes/bliss98/icons/txt.png', osMode);
       }
@@ -713,7 +733,7 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           x: pos.x,
           y: pos.y,
         };
-        return upsertFsItem(item, { save: opts.save, syncIconPos: true });
+        return upsertFsItem(item, { save: opts.save, syncIconPos: opts.save !== false });
       }
 
       function initDesktopFs(){
@@ -722,20 +742,18 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
 
         const iconPosCache = loadIconPositions();
         const layout = getDefaultIconLayout();
-        const useThemeDefaultPositions = shouldAlignDesktopIconsRight() && !hasSavedIconPositionsForCurrentOs();
-        let iconPosDirty = false;
+        // Keep legacy filesystem coordinates as a fallback; theme projections are read-only.
 
         const syncAppItem = (id, type, titleKey)=>{
           const existing = getFsItem(id);
           const idx = APPS.findIndex(it => it.id === id);
           const def = layout[id] || legacyDefaultIconPos(Math.max(0, idx));
-          const hasSaved = !!iconPosCache[id];
-          const saved = hasSaved ? iconPosCache[id] : def;
+          const saved = iconPosCache[id] || def;
           const base = existing || { id, type, appId: id };
           const parentId = base.parentId || null;
           const needsPos = parentId == null;
-          const x = needsPos ? (hasSaved ? saved.x : (useThemeDefaultPositions ? saved.x : (Number.isFinite(base.x) ? base.x : saved.x))) : base.x;
-          const y = needsPos ? (hasSaved ? saved.y : (useThemeDefaultPositions ? saved.y : (Number.isFinite(base.y) ? base.y : saved.y))) : base.y;
+          const x = needsPos ? (Number.isFinite(base.x) ? base.x : saved.x) : base.x;
+          const y = needsPos ? (Number.isFinite(base.y) ? base.y : saved.y) : base.y;
           const next = {
             ...base,
             id,
@@ -747,8 +765,6 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           if(needsPos){
             next.x = x;
             next.y = y;
-            iconPosCache[id] = { x, y };
-            iconPosDirty = true;
           }
           state.fs.items[id] = next;
         };
@@ -756,7 +772,6 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
         APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => {
           syncAppItem(app.id, 'app', app.titleKey);
         });
-        if(iconPosDirty) saveIconPositions(iconPosCache);
         saveDesktopFs();
       }
 
@@ -1219,6 +1234,18 @@ function buildOccupiedFromFs(parentId, excludeIds, metrics, opts = {}){
   const occupied = new Map();
   const exclude = new Set(excludeIds || []);
   const visibleOnly = !!opts.visibleOnly && parentId == null;
+  if(visibleOnly){
+    $$('#iconGrid .icon').forEach(el => {
+      if(exclude.has(el.dataset.appId)) return;
+      const cell = gridCellFromPos(
+        parseInt(el.style.left || '0', 10),
+        parseInt(el.style.top || '0', 10),
+        metrics
+      );
+      occupied.set(`${cell.col},${cell.row}`, true);
+    });
+    return occupied;
+  }
   const baseItems = parentId == null ? getFsChildren(parentId) : getRenderableFsChildren(parentId);
   const items = visibleOnly ? baseItems.filter(isDesktopVisibleItem) : baseItems;
   items.forEach(it => {
@@ -10416,52 +10443,11 @@ function arrangeIcons(parentId = null, containerEl = null){
     refreshOpenFolderWindows();
     return;
   }
-  const desktopAreaEl = $('#desktopArea');
-  const desktopRect = desktopAreaEl ? desktopAreaEl.getBoundingClientRect() : { width:window.innerWidth, height:window.innerHeight };
-  const availableWidth = desktopRect.width;
-  const availableHeight = desktopRect.height;
-  const metrics = getDesktopGridMetricsForSize(availableWidth, availableHeight);
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
-  const iconPosCache = loadIconPositions();
-  const occupied = new Map();
-  const placedIds = new Set();
-
-  const placeItem = (id, pos, pinRightEdge=false)=>{
-    const placed = placeOnFreeCell(pos.x, pos.y, occupied, metrics);
-    if(pinRightEdge && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
-      placed.changed = placed.changed || placed.x !== desktopMaxX;
-      placed.x = desktopMaxX;
-    }
-    upsertFsItem({ id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
-    placedIds.add(id);
-  };
-
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save:false }));
-  const locale = state.lang === 'pt' ? 'pt-BR' : 'en';
   const rootItems = Object.values(state.fs.items || {})
-    .filter(item => item.parentId == null && isDesktopVisibleItem(item))
-    .sort((a, b)=>getFsItemLabel(a).localeCompare(getFsItemLabel(b), locale, { sensitivity:'base', numeric:true }) || a.id.localeCompare(b.id));
-  const usableRows = Math.max(1, metrics.rows);
-  const alignRight = shouldAlignDesktopIconsRight();
-  const maxCols = metrics.cols;
-  const usedCols = Math.min(maxCols, Math.max(1, Math.ceil(rootItems.length / usableRows)));
-  const rightmostUsedCol = alignRight ? maxCols - 1 : usedCols - 1;
-  rootItems.forEach((item, index)=>{
-    const col = Math.floor(index / usableRows);
-    const row = index % usableRows;
-    const actualCol = alignRight ? Math.max(0, maxCols - 1 - col) : col;
-    const pinRightEdge = shouldAlignDesktopIconsRight() && maxCols > 1 && actualCol === rightmostUsedCol;
-    const pos = {
-      x: pinRightEdge
-        ? desktopMaxX
-        : clamp(actualCol * metrics.stepX, 0, Math.max(0, (metrics.cols - 1) * metrics.stepX)),
-      y: clamp(row * metrics.stepY, 0, Math.max(0, (metrics.rows - 1) * metrics.stepY)),
-    };
-    placeItem(item.id, pos, pinRightEdge);
-  });
-
-  saveIconPositions(iconPosCache);
-  saveDesktopFs();
+    .filter(isDesktopVisibleItem)
+    .sort((a, b) => a.id < b.id ? -1 : (a.id > b.id ? 1 : 0));
+  saveDesktopArrangeOrder(rootItems.map(item => item.id));
   renderIcons();
 }
 
@@ -11909,19 +11895,13 @@ function applyOsTheme(){
 }
 
 function setOsTheme(theme){
-  const wasRightAligned = shouldAlignDesktopIconsRight();
   const nextTheme = normalizeOsThemeChoice(theme);
   const settingsWinOpen = !!document.getElementById('win_settings');
   const currentSettingsTab = settingsWinOpen ? (state.settings.tab || '') : '';
   syncOsProfile();
   applyOsProfile(nextTheme);
   saveOsTheme();
-  initDesktopFs();
   applyOsTheme();
-  const isRightAligned = shouldAlignDesktopIconsRight();
-  if(wasRightAligned !== isRightAligned){
-    arrangeIcons();
-  }
   if(settingsWinOpen){
     state.settings.pendingOpenTab = currentSettingsTab;
     renderSettingsWindow();
@@ -14683,6 +14663,11 @@ function startDesktopIconRename(id, currentValue, onCommit, opts = {}){
   const icon = Array.from(document.querySelectorAll('#iconGrid .icon')).find(el => el.dataset.appId === id);
   const label = icon?.querySelector(':scope > span');
   if(!label) return;
+  const labelRect = label.getBoundingClientRect();
+  const stack = document.elementsFromPoint(labelRect.left + labelRect.width / 2, labelRect.top + labelRect.height / 2);
+  const iconIndex = stack.findIndex(el => icon.contains(el));
+  const windowIndex = stack.findIndex(el => el.closest('.window') && !el.closest('.dock-genie-ghost'));
+  if(iconIndex < 0 || (windowIndex >= 0 && windowIndex < iconIndex)) return;
   const input = document.createElement('textarea');
   input.rows = 1;
   input.className = 'icon-rename-input';
@@ -17609,7 +17594,7 @@ function installLongPress(el, getTarget){
             if(titleEl) titleEl.textContent = title;
 
             const c = winEl.querySelector('.content');
-            if(c && CONTENT[id]) {
+            if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer') {
               c.innerHTML = CONTENT[id]();
             }
             applyI18nTo(winEl);
@@ -17636,7 +17621,10 @@ function installLongPress(el, getTarget){
             }
 
           if(id === 'mediaplayer') {
-            setTimeout(mpInitInWindow, 0);
+            mpRefreshLanguage();
+          }
+          if(id === 'ical') {
+            refreshICalLanguage(winEl);
           }
           if(id === 'trash'){
             updateTrashIconUI();
@@ -20646,6 +20634,32 @@ function initICalWindow(win){
 }
 function disposeICalWindow(win){if(icalRuntime&&(!win||icalRuntime.win===win)){icalSave();icalRuntime.dispose?.();}}
 
+function refreshICalLanguage(win){
+  if(!icalRuntime || icalRuntime.win !== win) return;
+  const root = icalRuntime.root;
+  const setLabel = (selector, key) => {
+    const element = root.querySelector(selector);
+    if(element) element.textContent = icalT(key);
+  };
+  setLabel('[data-ical-action="calendars"]', 'calendars');
+  setLabel('[data-ical-action="today"]', 'today');
+  for(const view of ['day', 'week', 'month', 'year']){
+    setLabel(`[data-ical-view="${view}"]`, view);
+  }
+  const add = root.querySelector('[data-ical-action="new"]');
+  if(add) add.setAttribute('aria-label', icalT('add'));
+  const search = root.querySelector('[data-ical-search]');
+  if(search){
+    search.placeholder = icalT('search');
+    search.setAttribute('aria-label', icalT('search'));
+  }
+  const prev = root.querySelector('[data-ical-action="prev"]');
+  const next = root.querySelector('[data-ical-action="next"]');
+  if(prev) prev.setAttribute('aria-label', icalT('previous'));
+  if(next) next.setAttribute('aria-label', icalT('next'));
+  icalRender();
+}
+
 /* ===== Module: 05-media-player.js ===== */
       // --- BLISS Media Player ---
       // NOTE: Browsers cannot scan/list a folder on static hosting (GitHub Pages). We use a manifest file.
@@ -21128,6 +21142,21 @@ function disposeICalWindow(win){if(icalRuntime&&(!win||icalRuntime.win===win)){i
         if(mp.loaded && mp.tracks.length > 0){
           mpHydrateTrackDurations();
         }
+      }
+
+      function mpRefreshLanguage(){
+        const els = mpEls();
+        if(!els) return;
+        for(const [action, key] of [
+          ['prev', 'player.prev'],
+          ['next', 'player.next'],
+          ['add', 'player.addSongs'],
+          ['reimport', 'player.reimport'],
+        ]){
+          const button = els.win.querySelector(`[data-mp-action="${action}"]`);
+          if(button) button.title = t(key);
+        }
+        mpRender();
       }
 
       function mpApplyVolume(els){
@@ -21820,6 +21849,41 @@ function eventPathMatchesSelector(event, selector){
   return !!target?.closest?.(selector);
 }
 
+function getDesktopProjectionMetrics(width, height, count){
+  const probe = document.createElement('div');
+  probe.className = 'icon';
+  probe.style.visibility = 'hidden';
+  $('#iconGrid').appendChild(probe);
+  const tileWidth = probe.offsetWidth;
+  const tileHeight = probe.offsetHeight;
+  probe.remove();
+  const margin = 6;
+  const theme = getCurrentOsThemeChoice();
+  const gapX = theme === 'bliss98' ? 4 : (theme === 'blissaqua' ? 6 : 8);
+  const gapY = theme === 'bliss98' ? 3 : (theme === 'blissaqua' ? 2 : 4);
+  const stepX = tileWidth + gapX;
+  const stepY = tileHeight + gapY;
+  const cols = Math.max(1, Math.floor((width - tileWidth - margin * 2) / stepX) + 1);
+  const visibleRows = Math.max(1, Math.floor((height - tileHeight - margin * 2) / stepY) + 1);
+  const overflow = count > cols * visibleRows;
+  const rows = overflow ? Math.max(visibleRows, Math.ceil(count / cols)) : visibleRows;
+  return { width, height, tileWidth, tileHeight, margin, stepX, stepY, cols, rows, visibleRows, overflow };
+}
+
+function getOrganizedDesktopPosition(index, metrics){
+  const col = Math.floor(index / metrics.rows);
+  const row = index % metrics.rows;
+  const x = shouldAlignDesktopIconsRight()
+    ? metrics.width - metrics.margin - metrics.tileWidth - col * metrics.stepX
+    : metrics.margin + col * metrics.stepX;
+  return { x: Math.max(0, Math.floor(x)), y: metrics.margin + row * metrics.stepY };
+}
+
+function desktopPositionsOverlap(a, b, metrics){
+  return a.x < b.x + metrics.tileWidth && a.x + metrics.tileWidth > b.x
+    && a.y < b.y + metrics.tileHeight && a.y + metrics.tileHeight > b.y;
+}
+
 function renderIcons(){
   const grid = $('#iconGrid');
   if(!grid) return;
@@ -21828,25 +21892,8 @@ function renderIcons(){
   APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).forEach(app => ensureFsItemForApp(app.id, { save: false }));
   const areaEl = $('#desktopArea');
   const areaRect = areaEl ? areaEl.getBoundingClientRect() : { width: 0, height: 0 };
-  const previousLayoutWidth = Number(grid.dataset.layoutViewportWidth);
-  const previousLayoutMaxX = Number.isFinite(previousLayoutWidth) && previousLayoutWidth > 0
-    ? Math.max(0, Math.floor(previousLayoutWidth - ICON_SIZE.w - (state.isMobile ? 0 : 6)))
-    : NaN;
-  const canLayoutDesktop =
-    areaRect.width > (ICON_SIZE.w + 6) &&
-    areaRect.height > (ICON_SIZE.h + 6);
-  const metrics = canLayoutDesktop
-    ? getGridMetrics()
-    : getDesktopGridMetricsForSize(
-      Math.max(ICON_SIZE.w + 6, window.innerWidth || 0),
-      Math.max(ICON_SIZE.h + 6, (window.innerHeight || 0) - 36)
-    );
-  const desktopMaxX = Math.max(0, (metrics.cols - 1) * metrics.stepX);
-  const occupied = new Map();
   const iconPosCache = loadIconPositions();
   const defaultLayout = getDefaultIconLayout();
-  let fsDirty = false;
-  let iconPosDirty = false;
 
   const orderedIds = APPS.filter(app => app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app)).map(app => app.id);
   const orderIndex = new Map(orderedIds.map((id, idx) => [id, idx]));
@@ -21858,66 +21905,75 @@ function renderIcons(){
     const ca = a.createdAt || 0;
     const cb = b.createdAt || 0;
     if(ca !== cb) return ca - cb;
-    return getFsItemLabel(a).localeCompare(getFsItemLabel(b));
+    return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
   });
 
+  let metrics = getDesktopProjectionMetrics(grid.clientWidth, grid.clientHeight, rootItems.length);
+  grid.style.overflowY = metrics.overflow ? 'auto' : 'visible';
+  grid.style.overflowX = 'hidden';
+  if(metrics.overflow){
+    metrics = getDesktopProjectionMetrics(grid.clientWidth, grid.clientHeight, rootItems.length);
+  }
+  const savedOrder = loadDesktopArrangeOrder();
+  const currentIds = new Set(rootItems.map(item => item.id));
+  const arrangedIds = savedOrder
+    ? [...savedOrder.filter(id => currentIds.has(id)), ...rootItems.map(item => item.id).filter(id => !savedOrder.includes(id))]
+    : null;
+  const arrangedIndex = arrangedIds
+    ? new Map(arrangedIds.map((id, index) => [id, index]))
+    : null;
+  const positions = new Map();
+  const reserved = [];
+  if(arrangedIndex){
+    rootItems.forEach(item => positions.set(item.id, getOrganizedDesktopPosition(arrangedIndex.get(item.id), metrics)));
+  } else {
+    const pending = [];
+    rootItems.forEach((item, index) => {
+      const saved = iconPosCache[item.id];
+      const legacy = Number.isFinite(item.x) && Number.isFinite(item.y) ? { x: item.x, y: item.y } : null;
+      const base = saved || (getCurrentOsThemeChoice() === 'bliss98' || !isAppLikeItem(item) ? legacy : null)
+        || defaultLayout[item.id] || legacyDefaultIconPos(index);
+      const pos = { x: Math.floor(base.x), y: Math.floor(base.y) };
+      const fits = pos.x >= 0 && pos.y >= 0
+        && pos.x + metrics.tileWidth <= metrics.width
+        && pos.y + metrics.tileHeight <= metrics.height;
+      if(fits && !reserved.some(other => desktopPositionsOverlap(pos, other, metrics))){
+        positions.set(item.id, pos);
+        reserved.push(pos);
+      } else {
+        pending.push(item);
+      }
+    });
+    pending.forEach(item => {
+      let pos;
+      for(let index = 0; index < metrics.cols * metrics.rows; index++){
+        const candidate = getOrganizedDesktopPosition(index, metrics);
+        if(!reserved.some(other => desktopPositionsOverlap(candidate, other, metrics))){
+          pos = candidate;
+          break;
+        }
+      }
+      if(!pos){
+        pos = getOrganizedDesktopPosition(reserved.length, metrics);
+      }
+      positions.set(item.id, pos);
+      reserved.push(pos);
+    });
+  }
   const fragment = document.createDocumentFragment();
 
   rootItems.forEach((item, idx) => {
     const id = item.id;
     const el = document.createElement('div');
     el.className = 'icon';
+    el.tabIndex = 0;
     el.dataset.appId = id;
     el.dataset.itemType = item.type || 'app';
     if(item.type === 'folder') el.dataset.folderId = id;
 
-    const hasStoredPos = Number.isFinite(item.x) && Number.isFinite(item.y);
-    const basePos = hasStoredPos
-      ? { x: item.x, y: item.y }
-      : (defaultLayout[id] || legacyDefaultIconPos(idx));
-    const rightmostGridX = (metrics.cols - 1) * metrics.stepX;
-    const legacyGridStepX = ICON_SIZE.w + ICON_GAP.x;
-    const legacyGridCols = Math.max(1, Math.floor((areaRect.width - 6) / legacyGridStepX));
-    const legacyRightmostGridX = (legacyGridCols - 1) * legacyGridStepX;
-    const rightEdgeCandidate = shouldAlignDesktopIconsRight() && metrics.cols > 1 && (
-      Math.abs(basePos.x - desktopMaxX) <= 2 ||
-      (Number.isFinite(previousLayoutMaxX) && Math.abs(basePos.x - previousLayoutMaxX) <= 2) ||
-      (state.gridSnap && Math.abs(basePos.x - legacyRightmostGridX) <= 2) ||
-      basePos.x >= rightmostGridX - 2
-    );
-    const layoutPos = rightEdgeCandidate ? { ...basePos, x:desktopMaxX } : basePos;
-    let placed;
-    if(!canLayoutDesktop && hasStoredPos){
-      placed = {
-        x: Math.floor(basePos.x),
-        y: Math.floor(basePos.y),
-        changed: false
-      };
-    } else if(state.gridSnap || !hasStoredPos){
-      placed = placeOnFreeCell(layoutPos.x, layoutPos.y, occupied, metrics);
-      if(rightEdgeCandidate && Math.round(placed.x / metrics.stepX) === metrics.cols - 1){
-        placed.changed = placed.changed || desktopMaxX !== Math.floor(basePos.x);
-        placed.x = desktopMaxX;
-      }
-    } else {
-      const clamped = clampIconPos(layoutPos.x, layoutPos.y);
-      placed = {
-        x: clamped.x,
-        y: clamped.y,
-        changed: clamped.x !== Math.floor(basePos.x) || clamped.y !== Math.floor(basePos.y)
-      };
-    }
+    const placed = positions.get(id);
     el.style.left = placed.x + 'px';
     el.style.top = placed.y + 'px';
-
-    if(canLayoutDesktop && (placed.changed || !hasStoredPos) && item.parentId == null){
-      upsertFsItem({ id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
-      fsDirty = true;
-      if(isAppLikeItem(item)) iconPosDirty = true;
-    } else if(isAppLikeItem(item) && item.parentId == null && !iconPosCache[id] && Number.isFinite(item.x) && Number.isFinite(item.y)){
-      iconPosCache[id] = { x: item.x, y: item.y };
-      iconPosDirty = true;
-    }
 
     const label = getFsItemLabel(item);
     const displayLabel = getDesktopIconDisplayLabel(label);
@@ -21939,6 +21995,8 @@ function renderIcons(){
       }
       selectIcon(id);
     });
+
+    el.addEventListener('focus', ()=>selectIcon(id));
 
     el.addEventListener('dblclick', (e)=>{
       e.stopPropagation();
@@ -21974,9 +22032,8 @@ function renderIcons(){
 
   grid.appendChild(fragment);
   grid.dataset.layoutViewportWidth = String(Math.round(areaRect.width));
+  grid.dataset.layoutViewportHeight = String(Math.round(areaRect.height));
   applyDesktopIconsVisibility();
-  if(iconPosDirty) saveIconPositions(iconPosCache);
-  if(fsDirty) saveDesktopFs();
 }
       function clearIconSelectionExcept(containerEl){
         $$('.icon.selected').forEach(el => {
@@ -22097,8 +22154,6 @@ function renderIcons(){
 	                    const occupied = state.gridSnap
 	                      ? buildOccupiedFromFs(null, ids, metrics, { visibleOnly: true })
 	                      : null;
-	                    let fsDirty = false;
-	                    let iconPosDirty = false;
 
 	                    startPositions.forEach(p => {
 	                      const dx = e.clientX - startX;
@@ -22115,18 +22170,19 @@ function renderIcons(){
 	                      p.el.style.left = placed.x + 'px';
 	                      p.el.style.top = placed.y + 'px';
 	                      p.el.style.transform = '';
-	                      const current = getFsItem(p.id);
-	                      const changed = !current || current.parentId != null || current.x !== placed.x || current.y !== placed.y;
-	                      if(changed){
-	                        upsertFsItem({ id: p.id, parentId: null, x: placed.x, y: placed.y }, { save: false, syncIconPos: true, iconPosCache });
-	                        fsDirty = true;
-	                        if(isAppLikeItem(current || { type: p.el.dataset.itemType })) iconPosDirty = true;
-	                      }
 	                      p.el.dataset.dragged = '1';
 	                    });
 
-	                    if(iconPosDirty) debounceIconSave(()=> saveIconPositions(iconPosCache));
-	                    if(fsDirty) saveDesktopFs();
+	                    // A drag is an explicit manual layout. Snapshot this theme only;
+	                    // viewport projections and the legacy filesystem remain untouched.
+	                    $('#iconGrid').querySelectorAll('.icon').forEach(el => {
+	                      iconPosCache[el.dataset.appId] = {
+	                        x: parseInt(el.style.left || '0', 10),
+	                        y: parseInt(el.style.top || '0', 10)
+	                      };
+	                    });
+	                    clearDesktopArrangeOrder();
+	                    saveIconPositions(iconPosCache);
 	                  }
 	                }
 	              }
@@ -22499,6 +22555,8 @@ function renderIcons(){
           const settingsLabel = getIconLabel(settingsApp) || t('app.settings');
           const settingsItem = document.createElement('div');
           settingsItem.className = 'menu-item has-sub start-menu-has-sub';
+          settingsItem.tabIndex = 0;
+          settingsItem.dataset.startMain = 'settings';
           const settingsSubmenu = settingsTabs.map(tab => {
             const tabLabel = t(tab.labelKey);
             return `
@@ -22511,7 +22569,7 @@ function renderIcons(){
           settingsItem.innerHTML = `
             <span style="width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;">${getThemedIconHtml(settingsApp, settingsLabel, 16)}</span>
             <span>${escapeHTML(settingsLabel)}</span>
-            <span class="menu-arrow" aria-hidden="true">▶</span>
+            <button class="menu-arrow start-sub-trigger" type="button" aria-label="${escapeHTML(settingsLabel)} submenu" aria-expanded="false">▶</button>
             <div class="menu-sub start-submenu" role="menu" aria-label="${escapeHTML(settingsLabel)}">
               ${settingsSubmenu}
             </div>
@@ -22524,7 +22582,10 @@ function renderIcons(){
               closeStartMenu();
               return;
             }
+            if(e.target.closest('.start-sub-trigger')){ e.stopPropagation(); const open = settingsItem.classList.toggle('submenu-open'); e.target.closest('.start-sub-trigger').setAttribute('aria-expanded', String(open)); return; }
             e.stopPropagation();
+            openApp('settings');
+            closeStartMenu();
           });
           return settingsItem;
         };
@@ -22574,17 +22635,22 @@ function renderIcons(){
             : `<div class="menu-item start-sub-item disabled" role="menuitem" tabindex="-1"><span>${escapeHTML(t('seeker.empty'))}</span></div>`;
           const docsItem = document.createElement('div');
           docsItem.className = 'menu-item has-sub start-menu-has-sub';
+          docsItem.tabIndex = 0;
+          docsItem.dataset.startMain = 'documents';
           docsItem.innerHTML = `
             <span style="width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;">${docsIcon}</span>
             <span>${escapeHTML(docsLabel)}</span>
-            <span class="menu-arrow" aria-hidden="true">▶</span>
+            <button class="menu-arrow start-sub-trigger" type="button" aria-label="${escapeHTML(docsLabel)} submenu" aria-expanded="false">▶</button>
             <div class="menu-sub start-submenu" role="menu" aria-label="${escapeHTML(docsLabel)}">
               ${docsSubmenu}
             </div>
           `;
           docsItem.addEventListener('click', (e)=>{
             const subItem = e.target && e.target.closest ? e.target.closest('[data-start-doc-kind]') : null;
-            if(!subItem || !subItem.dataset) return;
+            if(!subItem || !subItem.dataset){
+              if(e.target.closest('.start-sub-trigger')){ e.stopPropagation(); const open = docsItem.classList.toggle('submenu-open'); e.target.closest('.start-sub-trigger').setAttribute('aria-expanded', String(open)); return; }
+              openApp('seeker'); closeStartMenu(); return;
+            }
             const kind = subItem.dataset.startDocKind;
             const id = subItem.dataset.startDocId;
             if(kind === 'txt' && id){
@@ -22612,6 +22678,29 @@ function renderIcons(){
           return docsItem;
         };
 
+        const makeGamesItem = ()=>{
+          const app = getAppById('games');
+          const label = getIconLabel(app);
+          const item = document.createElement('div');
+          item.className = 'menu-item has-sub start-menu-has-sub';
+          item.tabIndex = 0;
+          item.dataset.startMain = 'games';
+          item.innerHTML = `
+            <span style="width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;">${getThemedIconHtml(app, label, 16)}</span>
+            <span>${escapeHTML(label)}</span>
+            <button class="menu-arrow start-sub-trigger" type="button" aria-label="${escapeHTML(label)} submenu" aria-expanded="false">▶</button>
+            <div class="menu-sub start-submenu" role="menu" aria-label="${escapeHTML(label)}">
+              ${getRegisteredGames().map(game => `<div class="menu-item start-sub-item" data-start-game-id="${escapeHTML(game.id)}" role="menuitem" tabindex="-1"><span style="width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;">${getThemedIconHtml({ ...game, iconFile:getRegisteredGameIconFile(game.id) }, getIconLabel(game), 16)}</span><span>${escapeHTML(getIconLabel(game))}</span></div>`).join('')}
+            </div>`;
+          item.addEventListener('click', e=>{
+            const game = e.target.closest('[data-start-game-id]');
+            if(game){ e.stopPropagation(); openGameFromHub(game.dataset.startGameId); closeStartMenu(); return; }
+            if(e.target.closest('.start-sub-trigger')){ e.stopPropagation(); const open = item.classList.toggle('submenu-open'); e.target.closest('.start-sub-trigger').setAttribute('aria-expanded', String(open)); return; }
+            openApp('games'); closeStartMenu();
+          });
+          return item;
+        };
+
         const orderedEntries = [
           { type:'app', id:'about' },
           { type:'app', id:'contact' },
@@ -22619,13 +22708,13 @@ function renderIcons(){
           { type:'app', id:'seeker' },
           { type:'documents' },
           { type:'settings' },
+          { type:'games' },
           { type:'app', id:'mediaplayer' },
           { type:'app', id:'music' },
           { type:'app', id:'videos' },
           { type:'app', id:'clothes' },
           { type:'app', id:'poetry' },
           { type:'app', id:'art' },
-          { type:'app', id:'games' },
           { type:'app', id:'diev' },
           { type:'sep' },
           { type:'logoff' },
@@ -22644,6 +22733,10 @@ function renderIcons(){
             fragment.appendChild(makeSettingsItem());
             return;
           }
+          if(entry.type === 'games'){
+            fragment.appendChild(makeGamesItem());
+            return;
+          }
           if(entry.type === 'logoff'){
             const logout = document.createElement('div');
             logout.className = 'menu-item';
@@ -22658,6 +22751,95 @@ function renderIcons(){
           }
         });
         list.appendChild(fragment);
+        window.removeEventListener('resize', positionOpenStartSubmenus);
+        window.addEventListener('resize', positionOpenStartSubmenus, { passive:true });
+        list.onpointerover = e=>{
+          const branch = e.target.closest('.start-menu-has-sub');
+          if(branch && branch.parentElement === list) positionStartSubmenu(branch);
+        };
+        if(list._startMenuFocusInHandler){
+          list.removeEventListener('focusin', list._startMenuFocusInHandler);
+        }
+        list._startMenuFocusInHandler = e=>{
+          const branch = e.target.closest('.start-menu-has-sub');
+          if(branch && branch.parentElement === list) positionStartSubmenu(branch);
+          if(e.target.classList.contains('start-sub-item')){
+            const panel = e.target.closest('.start-submenu');
+            const itemRect = e.target.getBoundingClientRect();
+            const panelRect = panel.getBoundingClientRect();
+            const scale = panelRect.width / panel.offsetWidth || 1;
+            if(itemRect.bottom > panelRect.bottom) panel.scrollTop += (itemRect.bottom - panelRect.bottom) / scale;
+            if(itemRect.top < panelRect.top) panel.scrollTop -= (panelRect.top - itemRect.top) / scale;
+          }
+        };
+        list.addEventListener('focusin', list._startMenuFocusInHandler);
+        list.onkeydown = e=>{
+          const main = e.target.closest('[data-start-main]');
+          if(!main) return;
+          const submenuItems = Array.from(main.querySelectorAll('.start-sub-item:not(.disabled)'));
+          const subIndex = submenuItems.indexOf(e.target);
+          if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.target.classList.contains('start-sub-trigger') || subIndex >= 0)){
+            e.preventDefault();
+            const next = e.key === 'ArrowDown' ? subIndex + 1 : (subIndex < 0 ? submenuItems.length - 1 : subIndex - 1);
+            submenuItems[Math.max(0, Math.min(submenuItems.length - 1, next))]?.focus();
+            return;
+          }
+          if(e.key === 'ArrowRight' && e.target === main){
+            e.preventDefault();
+            const trigger = main.querySelector('.start-sub-trigger');
+            main.classList.add('submenu-open');
+            trigger.setAttribute('aria-expanded', 'true');
+            trigger.focus();
+          } else if(e.key === 'Enter' && e.target === main){
+            e.preventDefault();
+            main.click();
+          } else if(e.key === 'Escape' && main.classList.contains('submenu-open')){
+            main.classList.remove('submenu-open');
+            main.querySelector('.start-sub-trigger').setAttribute('aria-expanded', 'false');
+            main.focus();
+            e.stopPropagation();
+          }
+        };
+      }
+
+      function positionOpenStartSubmenus(){
+        requestAnimationFrame(()=>{
+          if($('#startMenu')?.classList.contains('hidden')) return;
+          $$('#startList > .start-menu-has-sub').forEach(branch => positionStartSubmenu(branch));
+        });
+      }
+
+      function positionStartSubmenu(branch){
+        const panel = branch.querySelector(':scope > .start-submenu');
+        if(!panel || !$('#startMenu') || $('#startMenu').classList.contains('hidden')) return;
+        panel.style.setProperty('display', 'block');
+        panel.style.setProperty('visibility', 'hidden');
+        panel.style.setProperty('max-height', 'none', 'important');
+        const parent = branch.getBoundingClientRect();
+        const scale = parent.width / branch.offsetWidth || 1;
+        panel.style.setProperty('max-width', `${Math.max(1, window.innerWidth - 8) / scale}px`, 'important');
+        const taskbar = $('#taskbar');
+        const barTop = taskbar && getComputedStyle(taskbar).display !== 'none'
+          ? taskbar.getBoundingClientRect().top : window.innerHeight;
+        const margin = 4;
+        const topLimit = margin;
+        const bottomLimit = Math.max(topLimit + 1, Math.min(window.innerHeight, barTop) - margin);
+        const usableHeight = bottomLimit - topLimit;
+        const width = panel.getBoundingClientRect().width;
+        const height = Math.min(panel.getBoundingClientRect().height, usableHeight);
+        const right = parent.right - 2;
+        const left = parent.left - width + 2;
+        const availableRight = window.innerWidth - margin - right;
+        const availableLeft = parent.left - margin;
+        const preferredLeft = availableRight >= width || availableRight >= availableLeft ? right : left;
+        const x = Math.max(margin, Math.min(preferredLeft, window.innerWidth - margin - width));
+        const y = Math.max(topLimit, Math.min(parent.top - 2, bottomLimit - height));
+        panel.style.setProperty('left', `${(x - parent.left) / scale}px`, 'important');
+        panel.style.setProperty('top', `${(y - parent.top) / scale}px`, 'important');
+        panel.style.setProperty('max-height', `${usableHeight / scale}px`, 'important');
+        panel.style.setProperty('overflow-y', 'auto');
+        panel.style.removeProperty('visibility');
+        panel.style.removeProperty('display');
       }
 
       function openStartMenu(){
@@ -23491,6 +23673,9 @@ function releaseMobileKeyboardScroll(){
 }
 
 function handleViewportRelayout(){
+  if(!$('#startMenu')?.classList.contains('hidden')){
+    $$('#startList > .start-menu-has-sub').forEach(branch => positionStartSubmenu(branch));
+  }
   if(isMobileKeyboardViewportOpen()){
     lockMobileKeyboardScroll();
     return;
@@ -23503,8 +23688,13 @@ function handleViewportRelayout(){
   const desktop = $('#desktop');
   if(desktopArea && iconGrid && desktop && !desktop.classList.contains('hidden')){
     const width = Math.round(desktopArea.getBoundingClientRect().width);
+    const height = Math.round(desktopArea.getBoundingClientRect().height);
     const previousWidth = Number(iconGrid.dataset.layoutViewportWidth);
-    if(width > 0 && Number.isFinite(previousWidth) && width !== previousWidth){
+    const previousHeight = Number(iconGrid.dataset.layoutViewportHeight);
+    if(width > 0 && height > 0 && (
+      (Number.isFinite(previousWidth) && width !== previousWidth)
+      || (Number.isFinite(previousHeight) && height !== previousHeight)
+    )){
       renderIcons();
     }
   }
@@ -25979,7 +26169,7 @@ function renderBlissOSDock(){
             iconPath:getDockItemIconPath('app', win.id),
             ephemeral:true,
           }));
-        const dockItemsForRender = normalized.filter(item=>!isTrashDockItem(item))
+        const dockItemsForRender = normalized.filter(item=>!isTrashDockItem(item) && isDockItemAvailable(item))
           .concat(runningGameDockItems, normalized.filter(isTrashDockItem));
         const inner = document.createElement('div');
         inner.className = 'blissos-dock-inner';
@@ -26151,6 +26341,10 @@ function renderBlissOSDock(){
             }
             if(document.body.classList.contains('aqua-launchpad-open') && typeof closeAquaLaunchpad === 'function'){
               closeAquaLaunchpad(true);
+            }
+            if(item.type === 'folder'){
+              openFolderWindow(item.refId, { sourceEl: btn });
+              return;
             }
             if(win){
               if(win.minimized){
@@ -26376,6 +26570,36 @@ function toggleBlissOSAppMenu(forceOpen){
   btn.classList.toggle('active', willOpen);
 }
 
+function getViewportSafeRestoreRect(appId, w, winEl, preferredRect = null){
+  if(winEl.classList.contains('mobile-game')) return preferredRect || getWindowRectFromState(w);
+  const styledRect = {
+    left: parseFloat(winEl.style.left),
+    top: parseFloat(winEl.style.top),
+    width: parseFloat(winEl.style.width),
+    height: parseFloat(winEl.style.height),
+  };
+  const rect = preferredRect || (Object.values(styledRect).every(Number.isFinite)
+    ? styledRect
+    : getWindowRectFromState(w));
+  const area = $('#desktopArea')?.getBoundingClientRect();
+  if(!rect || !area || area.width <= 0 || area.height <= 0) return rect;
+  if(rect.left >= 0 && rect.top >= 0 &&
+      rect.left + rect.width <= area.width && rect.top + rect.height <= area.height) return rect;
+
+  const gamesHub = appId === 'games' && winEl.querySelector('.content')?.dataset.gamesView === 'list';
+  if(w.fit){
+    if(gamesHub) return getGamesHubWindowRect(area);
+    if(appId === 'contact') return getContactBookFitRect();
+    if(appId === 'ical') return getICalFitRect();
+    return getMobileMaximizedRect();
+  }
+  if(gamesHub) return getGamesHubWindowRect(area, rect);
+  if(appId === 'contact' || appId === 'ical'){
+    return constrainFixedAspectWindowRect(appId, rect, area, 16);
+  }
+  return normalizeWindowRect(rect, area, 16);
+}
+
 function restoreWindow(appId){
   const w = state.windows.get(appId);
   if(!w || !w.minimized) return;
@@ -26390,6 +26614,7 @@ function restoreWindow(appId){
   notifyGameRuntimeLifecycle(appId, 'restore');
   const el = document.getElementById(`win_${appId}`);
   if(el){
+    assignWindowRect(el, w, getViewportSafeRestoreRect(appId, w, el));
     el.classList.remove('hidden');
     animateWindowFromTaskbar(el, appId);
   }
@@ -26747,7 +26972,7 @@ function normalizeDockItems(items){
     }
     const key = getDockItemKey(type, refId);
     if(seen.has(key)) return;
-    if(type === 'app' && !getAppById(refId)) return;
+    // Keep an unavailable app pin in storage; only the Dock projection hides it.
     if((type === 'folder' || type === 'txt')){
       const fsItem = getFsItem(refId);
       if(!fsItem || fsItem.type !== type || state.trash.has(refId)) return;
@@ -26761,6 +26986,20 @@ function normalizeDockItems(items){
     });
   });
   return ensureTrashDockItem(trash ? out.concat(trash) : out);
+}
+
+function isDockItemAvailable(item){
+  return item?.type !== 'app' || !!getAppById(item.refId);
+}
+
+function getDockStoredInsertIndex(items, visibleIndex){
+  let visible = 0;
+  for(let index = 0; index < items.length; index++){
+    if(!isDockItemAvailable(items[index])) continue;
+    if(visible === visibleIndex) return index;
+    visible += 1;
+  }
+  return items.length;
 }
 
 function isDockableItem(type, refId){
@@ -27061,7 +27300,7 @@ function addDockItemsAt(entries, index){
   let changed = false;
   let normal = getDockItemsWithoutTrash();
   const minInsertIndex = getDockMinInsertIndex(normal);
-  let insertAt = clamp(index, minInsertIndex, normal.length);
+  let insertAt = getDockStoredInsertIndex(normal, clamp(index, minInsertIndex, normal.filter(isDockItemAvailable).length));
   entries.forEach(entry => {
     if(!entry) return;
     const type = entry.type === 'trash' || entry.refId === 'trash' ? 'trash' : entry.type;
@@ -27258,7 +27497,7 @@ function bindDockDrag(btn, item, midEl, innerEl){
     if(fromIndex !== -1){
       const moved = normal.splice(fromIndex, 1)[0];
       const dropIndex = targetIndex >= 0 ? targetIndex : getDockInsertIndexFromClientX(e.clientX, btn);
-      const insertAt = clamp(dropIndex, minInsertIndex, normal.length);
+      const insertAt = getDockStoredInsertIndex(normal, clamp(dropIndex, minInsertIndex, normal.filter(isDockItemAvailable).length));
       normal.splice(insertAt, 0, moved);
       state.dockItems = ensureTrashDockItem(normal);
       saveDockItems();
@@ -27480,7 +27719,7 @@ function restoreFromDock(appId){
   cancelDockAnimation(appId);
   const dockItem = getDockItemEl(appId);
   if (dockItem) dockItem.classList.remove('minimized');
-  const last = w.lastRect || { left: w.left, top: w.top, width: w.width, height: w.height };
+  const last = getViewportSafeRestoreRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
   w.minimized = false;
   notifyGameRuntimeLifecycle(appId, 'restore');
   w.left = last.left;
@@ -28237,6 +28476,8 @@ function renderBlissOSAppMenu(){
 /* ===== Module: 08-launchpad-aqua.js ===== */
 const AQUA_LAUNCHPAD_STORAGE_KEY = 'bliss98_aqua_launchpad_v1';
 let aquaLaunchpadLayout = null;
+let aquaLaunchpadStoredLayout = null;
+let aquaLaunchpadPageChanged = false;
 let aquaLaunchpadCatalog = [];
 let aquaLaunchpadRoot = null;
 let aquaLaunchpadPreviousFocus = null;
@@ -28344,7 +28585,7 @@ function normalizeAquaLaunchpadLayout(raw, catalog){
     if(!folder || typeof folder.id !== 'string' || !folder.id || folderIds.has(folder.id)) return;
     const items = Array.from(new Set((Array.isArray(folder.items) ? folder.items : [])
       .filter(id => typeof id === 'string' && catalogIds.has(id) && !nestedIds.has(id))));
-    if(items.length < 2) return;
+    if(items.length < 1) return;
     items.forEach(id => nestedIds.add(id));
     folderIds.add(folder.id);
     folders.push({
@@ -28401,19 +28642,66 @@ function normalizeAquaLaunchpadLayout(raw, catalog){
 function saveAquaLaunchpadLayout(){
   if(!aquaLaunchpadLayout) return;
   try{
-    safeStorage.setItem(AQUA_LAUNCHPAD_STORAGE_KEY, JSON.stringify({
+    const saved = mergeAquaLaunchpadUnavailable({
       version:1,
       order:aquaLaunchpadLayout.order,
       folders:aquaLaunchpadLayout.folders,
       page:aquaLaunchpadLayout.page,
       openFolderId:aquaLaunchpadLayout.openFolderId || '',
-    }));
+    });
+    safeStorage.setItem(AQUA_LAUNCHPAD_STORAGE_KEY, JSON.stringify(saved));
+    aquaLaunchpadStoredLayout = saved;
   } catch {}
+}
+
+function mergeAquaLaunchpadUnavailable(visible){
+  const source = aquaLaunchpadStoredLayout;
+  if(!source || !Array.isArray(source.order)) return visible;
+  const available = new Set(aquaLaunchpadCatalog.map(entry => entry.id));
+  const sourceFolders = Array.isArray(source.folders) ? source.folders : [];
+  const visibleFolders = new Map(visible.folders.map(folder => [folder.id, folder]));
+  const releasedHidden = [];
+  const folders = visible.folders.map(folder => {
+    const original = sourceFolders.find(item => item.id === folder.id);
+    if(!original) return folder;
+    const items = folder.items.slice();
+    (original.items || []).forEach((id, index) => {
+      if(!available.has(id) && !items.includes(id)) items.splice(Math.min(index, items.length), 0, id);
+    });
+    return { ...folder, items };
+  });
+  sourceFolders.forEach(folder => {
+    if(!visibleFolders.has(folder.id) && Array.isArray(folder.items) && folder.items.length
+      && folder.items.every(id => !available.has(id))) folders.push(folder);
+    else if(!visibleFolders.has(folder.id)){
+      (folder.items || []).forEach(id => { if(!available.has(id)) releasedHidden.push({ id, folderId:folder.id }); });
+    }
+  });
+  const order = visible.order.slice();
+  source.order.forEach((token, index) => {
+    const folderId = getAquaLaunchpadFolderIdFromToken(token);
+    const hiddenFolder = folderId && folders.some(folder => folder.id === folderId);
+    if((hiddenFolder || (!folderId && !available.has(token))) && !order.includes(token)){
+      order.splice(Math.min(index, order.length), 0, token);
+    }
+    if(folderId && !hiddenFolder){
+      releasedHidden.filter(item => item.folderId === folderId).forEach(item => {
+        if(!order.includes(item.id)) order.splice(Math.min(index, order.length), 0, item.id);
+      });
+    }
+  });
+  const hasUnavailable = source.order.some(token =>
+    !getAquaLaunchpadFolderIdFromToken(token) && !available.has(token)) || sourceFolders.some(folder =>
+    (folder.items || []).some(id => !available.has(id)));
+  const page = !aquaLaunchpadPageChanged && hasUnavailable && source.page > visible.page ? source.page : visible.page;
+  return { ...visible, order, folders, page };
 }
 
 function ensureAquaLaunchpadLayout(){
   aquaLaunchpadCatalog = getAquaLaunchpadCatalog();
   const raw = readAquaLaunchpadRaw();
+  aquaLaunchpadStoredLayout = raw;
+  aquaLaunchpadPageChanged = false;
   const before = raw ? JSON.stringify(raw) : '';
   aquaLaunchpadLayout = normalizeAquaLaunchpadLayout(raw, aquaLaunchpadCatalog);
   const after = JSON.stringify({
@@ -28472,6 +28760,7 @@ function arrangeAquaLaunchpadIconsAlphabetically(){
     });
   });
   aquaLaunchpadLayout.page = 0;
+  aquaLaunchpadPageChanged = true;
   aquaLaunchpadLayout.openFolderId = '';
   saveAquaLaunchpadLayout();
   renderAquaLaunchpad(true);
@@ -28885,6 +29174,7 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
   const next = Math.max(0, Math.min(pageCount - 1, Number(pageIndex) || 0));
   if(next === aquaLaunchpadLayout.page) return;
   aquaLaunchpadLayout.page = next;
+  aquaLaunchpadPageChanged = true;
   if(aquaLaunchpadLayout.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     aquaLaunchpadEditingFolderId = '';

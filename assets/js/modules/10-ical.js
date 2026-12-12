@@ -388,3 +388,29 @@ function initICalWindow(win){
   icalRender();
 }
 function disposeICalWindow(win){if(icalRuntime&&(!win||icalRuntime.win===win)){icalSave();icalRuntime.dispose?.();}}
+
+function refreshICalLanguage(win){
+  if(!icalRuntime || icalRuntime.win !== win) return;
+  const root = icalRuntime.root;
+  const setLabel = (selector, key) => {
+    const element = root.querySelector(selector);
+    if(element) element.textContent = icalT(key);
+  };
+  setLabel('[data-ical-action="calendars"]', 'calendars');
+  setLabel('[data-ical-action="today"]', 'today');
+  for(const view of ['day', 'week', 'month', 'year']){
+    setLabel(`[data-ical-view="${view}"]`, view);
+  }
+  const add = root.querySelector('[data-ical-action="new"]');
+  if(add) add.setAttribute('aria-label', icalT('add'));
+  const search = root.querySelector('[data-ical-search]');
+  if(search){
+    search.placeholder = icalT('search');
+    search.setAttribute('aria-label', icalT('search'));
+  }
+  const prev = root.querySelector('[data-ical-action="prev"]');
+  const next = root.querySelector('[data-ical-action="next"]');
+  if(prev) prev.setAttribute('aria-label', icalT('previous'));
+  if(next) next.setAttribute('aria-label', icalT('next'));
+  icalRender();
+}

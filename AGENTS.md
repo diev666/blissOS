@@ -1,6 +1,8 @@
 # BLISS — Agent Instructions
 
-BLISS is DIEV's artistic web OS, with Bliss98, BlissOS and Bliss Aqua sharing functional infrastructure while preserving distinct visual identities. DIEV owns product decisions, art direction and final approval. Work only within the requested scope.
+BLISS is DIEV's artistic web OS, with Bliss98, BlissOS and Bliss Aqua sharing functional infrastructure while preserving distinct visual identities. DIEV — Steve Jobs (CEO, Founder & Creative Director) holds final authority over direction, scope, approvals and phase closure. Jony Ive (Chief Design & Strategy Officer), Andy Hertzfeld (Lead Software Engineer) and Tim Cook (Cloudy, Chief Operating Officer) act within the responsibilities defined in `docs/DEVELOPMENT_STANDARDS.md`. Work only within the requested scope; agents must not advance phases automatically.
+
+Use `docs/DEVELOPMENT_STANDARDS.md` as the authority for team responsibilities, methodology, policies, phase completion and the Internal Communication Protocol. Begin BLISS communications with the English `From`, `To` and `Subject` header and use optional fields only when relevant; do not invent approvals or responsibilities.
 
 ## Context Verification Policy
 
@@ -12,15 +14,15 @@ BLISS is DIEV's artistic web OS, with Bliss98, BlissOS and Bliss Aqua sharing fu
 
 ## Context: read selectively
 
-Do not load every document for every task. For a new phase, substantial change, audit or resumed session, consult the relevant sections of `docs/ROADMAP.md` and `docs/DEVELOPMENT_STANDARDS.md` before proceeding. For a small isolated fix, read only the guidance and source code needed. Use headings and targeted searches rather than rereading entire documents unnecessarily.
+Do not load every document for every task. For a new phase, substantial change, audit or resumed session, consult the relevant sections of `docs/ROADMAP.md` and `docs/DEVELOPMENT_STANDARDS.md` before proceeding. For a small isolated fix, read applicable guidance and source code. Scope and dependencies can guide additional reading, but proportionality must not excuse skipping mandatory instructions or relevant approved decisions. Earlier conversation context does not replace checking current files. Use headings and targeted searches.
 
 | Document | Consult when |
 |---|---|
+| `docs/DEVELOPMENT_STANDARDS.md` | Methodology, authority, implementation, debugging, testing and Simulation Method; consult relevant required sections for new phases, substantial changes or resumed work. |
 | `docs/PROJECT_VISION.md` | Product direction, identity or a new feature |
 | `docs/ROADMAP.md` | Phase boundaries, priorities, resuming work and approval status |
 | `docs/ARCHITECTURE.md` | Shared components, registries, lifecycle, data and runtime integrations |
 | `docs/DESIGN_SYSTEM.md` | UI, CSS, themes, assets and approved visual parameters |
-| `docs/DEVELOPMENT_STANDARDS.md` | Implementation, debugging, testing and Simulation Method |
 | `docs/DECISIONS.md` | Prior decisions, regressions and reasons for existing behavior |
 | `docs/TECHNICAL_DEBT.md` | Deferred issues and the phases assigned to resolve them |
 | `docs/ADDING_GAMES.md` | Adding, removing or modifying game integrations |

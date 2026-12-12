@@ -1,5 +1,7 @@
 const AQUA_LAUNCHPAD_STORAGE_KEY = 'bliss98_aqua_launchpad_v1';
 let aquaLaunchpadLayout = null;
+let aquaLaunchpadStoredLayout = null;
+let aquaLaunchpadPageChanged = false;
 let aquaLaunchpadCatalog = [];
 let aquaLaunchpadRoot = null;
 let aquaLaunchpadPreviousFocus = null;
@@ -107,7 +109,7 @@ function normalizeAquaLaunchpadLayout(raw, catalog){
     if(!folder || typeof folder.id !== 'string' || !folder.id || folderIds.has(folder.id)) return;
     const items = Array.from(new Set((Array.isArray(folder.items) ? folder.items : [])
       .filter(id => typeof id === 'string' && catalogIds.has(id) && !nestedIds.has(id))));
-    if(items.length < 2) return;
+    if(items.length < 1) return;
     items.forEach(id => nestedIds.add(id));
     folderIds.add(folder.id);
     folders.push({
@@ -164,19 +166,66 @@ function normalizeAquaLaunchpadLayout(raw, catalog){
 function saveAquaLaunchpadLayout(){
   if(!aquaLaunchpadLayout) return;
   try{
-    safeStorage.setItem(AQUA_LAUNCHPAD_STORAGE_KEY, JSON.stringify({
+    const saved = mergeAquaLaunchpadUnavailable({
       version:1,
       order:aquaLaunchpadLayout.order,
       folders:aquaLaunchpadLayout.folders,
       page:aquaLaunchpadLayout.page,
       openFolderId:aquaLaunchpadLayout.openFolderId || '',
-    }));
+    });
+    safeStorage.setItem(AQUA_LAUNCHPAD_STORAGE_KEY, JSON.stringify(saved));
+    aquaLaunchpadStoredLayout = saved;
   } catch {}
+}
+
+function mergeAquaLaunchpadUnavailable(visible){
+  const source = aquaLaunchpadStoredLayout;
+  if(!source || !Array.isArray(source.order)) return visible;
+  const available = new Set(aquaLaunchpadCatalog.map(entry => entry.id));
+  const sourceFolders = Array.isArray(source.folders) ? source.folders : [];
+  const visibleFolders = new Map(visible.folders.map(folder => [folder.id, folder]));
+  const releasedHidden = [];
+  const folders = visible.folders.map(folder => {
+    const original = sourceFolders.find(item => item.id === folder.id);
+    if(!original) return folder;
+    const items = folder.items.slice();
+    (original.items || []).forEach((id, index) => {
+      if(!available.has(id) && !items.includes(id)) items.splice(Math.min(index, items.length), 0, id);
+    });
+    return { ...folder, items };
+  });
+  sourceFolders.forEach(folder => {
+    if(!visibleFolders.has(folder.id) && Array.isArray(folder.items) && folder.items.length
+      && folder.items.every(id => !available.has(id))) folders.push(folder);
+    else if(!visibleFolders.has(folder.id)){
+      (folder.items || []).forEach(id => { if(!available.has(id)) releasedHidden.push({ id, folderId:folder.id }); });
+    }
+  });
+  const order = visible.order.slice();
+  source.order.forEach((token, index) => {
+    const folderId = getAquaLaunchpadFolderIdFromToken(token);
+    const hiddenFolder = folderId && folders.some(folder => folder.id === folderId);
+    if((hiddenFolder || (!folderId && !available.has(token))) && !order.includes(token)){
+      order.splice(Math.min(index, order.length), 0, token);
+    }
+    if(folderId && !hiddenFolder){
+      releasedHidden.filter(item => item.folderId === folderId).forEach(item => {
+        if(!order.includes(item.id)) order.splice(Math.min(index, order.length), 0, item.id);
+      });
+    }
+  });
+  const hasUnavailable = source.order.some(token =>
+    !getAquaLaunchpadFolderIdFromToken(token) && !available.has(token)) || sourceFolders.some(folder =>
+    (folder.items || []).some(id => !available.has(id)));
+  const page = !aquaLaunchpadPageChanged && hasUnavailable && source.page > visible.page ? source.page : visible.page;
+  return { ...visible, order, folders, page };
 }
 
 function ensureAquaLaunchpadLayout(){
   aquaLaunchpadCatalog = getAquaLaunchpadCatalog();
   const raw = readAquaLaunchpadRaw();
+  aquaLaunchpadStoredLayout = raw;
+  aquaLaunchpadPageChanged = false;
   const before = raw ? JSON.stringify(raw) : '';
   aquaLaunchpadLayout = normalizeAquaLaunchpadLayout(raw, aquaLaunchpadCatalog);
   const after = JSON.stringify({
@@ -235,6 +284,7 @@ function arrangeAquaLaunchpadIconsAlphabetically(){
     });
   });
   aquaLaunchpadLayout.page = 0;
+  aquaLaunchpadPageChanged = true;
   aquaLaunchpadLayout.openFolderId = '';
   saveAquaLaunchpadLayout();
   renderAquaLaunchpad(true);
@@ -648,6 +698,7 @@ function setAquaLaunchpadPage(pageIndex, persist=true){
   const next = Math.max(0, Math.min(pageCount - 1, Number(pageIndex) || 0));
   if(next === aquaLaunchpadLayout.page) return;
   aquaLaunchpadLayout.page = next;
+  aquaLaunchpadPageChanged = true;
   if(aquaLaunchpadLayout.openFolderId){
     aquaLaunchpadLayout.openFolderId = '';
     aquaLaunchpadEditingFolderId = '';

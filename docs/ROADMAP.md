@@ -1,6 +1,6 @@
 # BLISS — Development Roadmap
 
-**Snapshot:** 2026-12-11. Atualizar após cada fase aprovada. Não inferir progresso a partir de build ou código escrito.
+**Snapshot:** 2026-12-12. Atualizar após cada fase aprovada. Não inferir progresso a partir de build ou código escrito.
 
 ## 1. Roadmap geral de Single Source of Truth
 
@@ -8,22 +8,24 @@ O plano é consolidar o projeto por domínios, sem uma refatoração geral de um
 
 | Fase | Domínio | Estado no snapshot | Objetivo / critério orientador |
 | --- | --- | --- | --- |
-| 01 | Game Registry | Concluída e aprovada — 11/12/2026 | Catálogo, integrações e validação final dos jogos aprovados. Fase E: 19/19 automatizados, verificadores estáticos aprovados e aceite manual de DIEV. |
-| 02 | Application Registry | Auditoria e checagem concluídas — 11/12/2026 | APPS já centraliza os 14 registros não-game; preservadas as projeções e preferências de cada superfície. Verificador estático no gate local: unicidade de IDs, títulos EN/PT, ícones e rotas de abertura/conteúdo. Base aprovada (14 apps, 19 caminhos de ícones); teste negativo isolado rejeitou ID duplicado. Sem mudanças de runtime; Playwright não foi repetido neste lote exclusivamente estático. Checkpoint local autorizado por DIEV, sem publicação. |
-| 03 | Icon System | Planejada | Resolver ícones por identidade e tema sem duplicar fontes. |
-| 04 | Application Lifecycle | Planejada | Consolidar criação, ativação, atualização e encerramento dos aplicativos. |
-| 05 | Window Management | Planejada | Revisar geometria, foco, resize, maximização e restauração compartilhados. |
-| 06 | Desktop, Dock & Launchpad | Planejada | Unificar projeções de apps e respeitar organização, atalhos e pins pessoais. |
-| 07 | Seeker & Virtual File System | Planejada | Centralizar navegação e representação do sistema de arquivos virtual. |
-| 08 | Theme System | Planejada | Separar estilos de tema da infraestrutura funcional e evitar overrides divergentes. |
-| 09 | Internationalization (i18n) | Planejada | Centralizar traduções, chaves e fallback; preservar EN/PT. |
-| 10 | Settings & Preferences | Planejada | Revisar fontes de preferências, escopo e aplicação por componente. |
-| 11 | User Data & Persistence | Planejada | Identidade persistente e migração segura dos dados. Inclui TD-001. |
-| 12 | Content Registry | Planejada | Avaliar catálogos de conteúdo e suas projeções. |
-| 13 | Architecture Cleanup | Planejada | Remover apenas código comprovadamente obsoleto. Inclui TD-002. |
-| 14 | Developer Documentation | Planejada | Consolidar guias, contratos, decisões e manutenção. Documentação já deve acompanhar cada fase. |
+| 01 | Game Registry | APPROVED & CLOSED | Catálogo, integrações e validação final dos jogos aprovados. Fase E: 19/19 automatizados, verificadores estáticos aprovados e aceite manual de DIEV. |
+| 02 | Application Registry | AUDITED — NO CHANGE REQUIRED | APPS centraliza os 14 registros não-game; verificador estático cobre IDs, títulos EN/PT, ícones e rotas. 14 apps, 19 caminhos; teste negativo isolado rejeitou ID duplicado. Sem mudança de runtime. Checkpoint `28bbd0b`, sem publicação. |
+| 03 | Icon System | AUDITED — NO CHANGE REQUIRED | 78 seleções nos três temas; 55 caminhos ativos, 31 destinos Aqua e 15 candidatos a fallback Platinum conferidos com grafia Git/disco. Sem divergência confirmada; verificação estática não valida renderização ou caminhos dinâmicos fora do escopo. |
+| 04 | Application Lifecycle | PARTIALLY APPROVED | Troca de idioma com iCal e Media Player abertos corrigida sem remontar sessões; 2/2 testes dirigidos e aceite manual de DIEV. Consolidação geral do lifecycle permanece aberta. |
+| 05 | Window Management | PARTIALLY APPROVED | Restauração após reduzir viewport corrige retângulos que não cabem e preserva instância/geometria que ainda cabe. Seeker: 3/3 testes dirigidos em Bliss98, Platinum e Aqua (1280×800 → 800×600), com aceite manual de DIEV. Correção aprovada; domínio geral aberto. |
+| 06 | Desktop, Dock & Launchpad | PARTIALLY APPROVED | Organização por ID, posições manuais por tema e fallback legado preservados. Oito checks funcionais dirigidos; seleção Bliss98 e Start aprovados por DIEV. Navegação da pasta fixada aprovada; escurecimento do ícone não reproduzido. Camada de novos ícones: 4/4 Aqua, sem aceite manual atribuído. Retenção de pins/ordem/pastas em indisponibilidade: 1/1 dirigido, aceite de DIEV baseado na evidência automatizada. Dock/Launchpad e consolidação geral permanecem em revisão. |
+| 07 | Seeker & Virtual File System | AUDIT IN PROGRESS | Validação manual por DIEV de TXT avulso e de pasta com três TXT após reinício; nome, conteúdo do TXT de controle e itens preservados. Não encerra o domínio VFS. |
+| 08 | Theme System | AUDIT IN PROGRESS — PAUSED FOR SR | Uma auditoria inicial foi relatada; detalhes/evidência original não estão disponíveis nesta rodada. Pausada durante Stabilization & Reconciliation. |
+| 09 | Internationalization (i18n) | PLANNED | Centralizar traduções, chaves e fallback; preservar EN/PT. |
+| 10 | Settings & Preferences | PLANNED | Revisar fontes de preferências, escopo e aplicação por componente. |
+| 11 | User Data & Persistence | PLANNED | Identidade persistente e migração segura dos dados; TD-001 destinada à fase 11. |
+| 12 | Content Registry | PLANNED | Avaliar catálogos de conteúdo e suas projeções. |
+| 13 | Architecture Cleanup | PLANNED | Remover apenas código comprovadamente obsoleto. Inclui TD-002 e TD-004; TD-003 permanece sem fase programada e só será considerada se medições demonstrarem necessidade. |
+| 14 | Developer Documentation | PLANNED | Consolidar guias, contratos, decisões e manutenção. Documentação acompanha cada fase. |
 
-Esses objetivos são orientações, não garantias de que cada domínio precise de uma nova implementação. As fases 03–14 ainda exigem auditorias próprias.
+**Legenda de status:** PLANNED — ainda não iniciada; AUDIT IN PROGRESS — auditoria ativa; PLANNING — escopo/aceite em definição; IMPLEMENTATION — implementação autorizada em andamento; VALIDATION PENDING — implementação aguarda validação; PARTIALLY APPROVED — entregas delimitadas aprovadas, fase/domínio ainda aberto; AUDITED — NO CHANGE REQUIRED — auditoria concluída sem necessidade de implementação no escopo; APPROVED & CLOSED — escopo e validação aprovados por DIEV, fase encerrada; DEFERRED — trabalho deliberadamente adiado. Auditoria sem mudança não é falha; encerramento depende de escopo, evidências e aceite aplicável.
+
+Esses objetivos são orientações, não garantias de que cada domínio precise de uma nova implementação. A Fase 04 ainda requer consolidação geral; as fases 05–14 exigem auditorias próprias.
 
 ## 2. Games — roadmap detalhado da fase 01
 
@@ -80,11 +82,26 @@ Esses objetivos são orientações, não garantias de que cada domínio precise 
 | C Dynamic Game Settings | Escopo aprovado, implementado e validado por DIEV — 11/12/2026 | No Aqua, a engrenagem agrupa áudio, ações reais e créditos nessa ordem, com separadores somente entre grupos presentes. Fullscreen segue na titlebar e a configuração nativa de Minesweeper permanece íntegra. Composição dos 12 jogos verificada pela interface em Chromium headless, com tráfego externo bloqueado. Gate local 13/13. A automação cobre composição e abertura dos menus. DIEV testou e aprovou a entrega em 11/12/2026. |
 | D.1 BlissOS Platinum Game Window | Concluída e aprovada por DIEV — 11/12/2026 | Chrome Platinum restrito às janelas independentes, com moldura e PNGs aprovados, sem rodapé. DOOM encaixado na proporção do registro, controles nativos preservados e fullscreen de Snake exposto pela ação existente. Gate local do lote inicial: 15/15. Verificados quatro estados Light/Dark × Active/Inactive e isolamento em troca ao vivo para Aqua e Bliss98. Na revisão de DIEV, barras Platinum alinhadas à esquerda, controles nativos de Snake/Minesweeper nas barras, slider Platinum e janelas iniciais compactas sem reduzir tabuleiros. Reteste automatizado: 15/15 em Chromium isolado e verificadores estáticos passaram. Revisão adicional: painel único sem rolagem no Snake e Minesweeper com placar e tabuleiro em painel cinza Platinum, sem feltro, frase introdutória ou mensagens inferiores. Três testes dirigidos passaram: resize do Snake, painel cinza Platinum, troca ao vivo de tema e escopo Platinum. Após nova orientação de DIEV, ambos os jogos ficam sem barras nos três sistemas e abrem compactos pelo tamanho do tabuleiro; Minesweeper encaixa a grade por dificuldade. Bliss98/Aqua usam painéis próprios, sem fundo branco, e Bliss98 agrupa os controles à esquerda em uma só fileira. Validação de DIEV concluída no site; gate final 16/16 em Chromium isolado e verificadores estáticos aprovados. Checkpoint local autorizado, sem publicação. |
 | D.2 Bliss98 Game Window | Concluída e aprovada por DIEV — 11/12/2026 | Janelas independentes desktop no Bliss98: moldura 2 px, título 21 px, 2 px entre botões, título inativo cinza, sem menu genérico nem rodapé. Ações alinhadas à esquerda; mecanismos, tabuleiros e outros temas preservados. Gate final 17/17 em Chromium isolado, verificadores estáticos aprovados e checkpoint local sem publicação. |
-| E Final Polish & Validation | Concluída e aprovada por DIEV — 11/12/2026 | 12 janelas abertas no Aqua; prontidão ou interação confirmada nos 10 jogos locais em teste isolado. As janelas de GTA Vice City e NZ Portable foram verificadas de forma isolada, mas o carregamento e os controles desses jogos externos foram aprovados manualmente por DIEV, junto à rodada de DOOM. Dock Aqua a 900×650 mantém os itens acessíveis e restaura a mesma janela de Dope Skate; em Bliss98 a 390×844, Beginner e Expert mantêm placar, controles e grade acessíveis, sem ajuste visual. Testes dirigidos 2/2; gate final 19/19 e verificadores estáticos aprovados. DIEV aprovou as correções e a última rodada manual; o toque do DOOM em dispositivo não foi reportado separadamente. Checkpoint local autorizado por DIEV e registrado neste commit, sem publicação. |
+| E Final Polish & Validation | Concluída e aprovada por DIEV — 11/12/2026 | 12 janelas abertas no Aqua; prontidão ou interação confirmada nos 10 jogos locais em teste isolado. As janelas de GTA Vice City e NZ Portable foram verificadas de forma isolada, mas o carregamento e os controles desses jogos externos foram aprovados manualmente por DIEV, junto à rodada de DOOM. Dock Aqua a 900×650 mantém os itens acessíveis e restaura a mesma janela de Dope Skate; em Bliss98 a 390×844, Beginner e Expert mantêm placar, controles e grade acessíveis, sem ajuste visual. Testes dirigidos 2/2; gate final 19/19 e verificadores estáticos aprovados. DIEV aprovou as correções e a última rodada manual; o toque do DOOM em dispositivo não foi reportado separadamente. O checkpoint local autorizado corresponde ao histórico `ce349ec`, sem publicação. |
 
-**Checkpoint atual:** A manutenção **M.1–M.5 está oficialmente encerrada**. B.1–B.4.3 estão aprovadas; B.5 foi oficialmente concluída em 11/12/2026 com 65/65 e B.5.7 R2 8/8, preservando os placares intermediários no relatório. Phase T concluída: 12/12 em Chromium isolado, validação manual funcional 3/3 e revisão final do ajuste visual por DIEV; checkpoint local sem publicação. Phase C validada e D.1 concluída e aprovada por DIEV. D.2 concluída e aprovada no site por DIEV, com checkpoint local sem publicação. Phase E concluída e aprovada por DIEV: gate 19/19 e validação manual final aprovada. Checkpoint aprovado da Fase E: este commit, salvo localmente, sem publicação. Phase U continua proposta e sua posição definitiva aguarda aprovação. A migração de outros diálogos bloqueantes fica para planejamento posterior a T. A manutenção M não substitui a futura Phase 13 — Architecture Cleanup do roadmap geral.
+**Checkpoints históricos locais confirmados:** `4e5d461` — baseline pré-T; `293ec17` — Phase T; `d10f71e` — C e D.1; `509d239` — D.2; `ce349ec` — E; `28bbd0b` — Application Registry. `cef352a` é somente a referência remota local observada (`origin/main`), não uma verificação ao vivo do GitHub. Esses commits são marcos históricos, não descrição do working tree atual.
 
-**Phase U — proposta:** adoção gradual do Aqua UI Kit. Continua sem autorização de execução e com posição definitiva no roadmap a aprovar por DIEV; não altera a sequência autorizada da Phase T.
+**Checkpoint e progresso:** M.1–M.5 oficialmente encerradas. B.1–B.4.3 aprovadas; B.5 concluída em 11/12/2026 com 65/65 e B.5.7 R2 8/8. Phase T aprovada (12/12 automatizados; validação manual funcional 3/3 e revisão final visual por DIEV). C, D.1, D.2 e E aprovadas; E teve gate 19/19 e validação manual final. Referências específicas de checkpoint estão listadas acima; nenhum commit representa o estado não commitado atual. A migração de outros diálogos bloqueantes permanece para planejamento autorizado. A manutenção M não substitui Phase 13 — Architecture Cleanup.
+
+**Phase U — planejamento aprovado:** DIEV autorizou planejar a adoção gradual do Aqua UI Kit após as fases 08–10. A implementação permanece não autorizada; ordem de migração, escopo dos lotes e critérios serão definidos posteriormente. Phase U não altera a sequência das fases gerais.
+
+## Stabilization & Reconciliation
+
+Bloco aprovado por DIEV, sem renumerar as fases gerais:
+
+| Etapa | Escopo | Estado |
+| --- | --- | --- |
+| SR.1 | Documentation Reconciliation | Concluída e aprovada por DIEV ao autorizar a SR.2; atualização documental da SR.1.4 preservada. |
+| SR.2 | Regression Baseline | Encerrada e aprovada por DIEV após aprovação técnica de Jony. SR.2-R1: rodada inicial 38/40 e dois verificadores Aqua reprovados; corrigidas a medição da borda do submenu Start, a preparação do teste Dock (Media Player cobria legitimamente a pasta) e a expectativa histórica de cache. Gate final 40/40, zero falhas/ignorados, saída 0 em 5,2 min; verificadores estáticos, sintaxe e whitespace do escopo do gate aprovados. Sem validação manual/visual nova; aprovação automatizada não substitui revisão visual. |
+| SR.3 | Stable Git Checkpoint | Checkpoint local consolidado nesta operação em um commit explícito de 20 caminhos; três diferenças históricas somente CRLF excluídas e preservadas. Hash e mensagem constam na entrega SR.3; sem push. |
+| SR.4 | Operational Safety | Planejada; não iniciada. |
+
+Após concluir SR.1–SR.4, revisar as fases 04–07 antes de concluir a Fase 08.
 
 ## 3. Gates de avanço
 
@@ -96,7 +113,7 @@ Esses objetivos são orientações, não garantias de que cada domínio precise 
 - A reconciliação do iCloud fechou sem divergências: 266/266 assets e hashes corretos em duas leituras, sem mudanças inesperadas no Git.
 - B.1–B.3.1 estão aprovadas; a validação manual da B.3.1 passou 21/21. Build e checks estáticos permanecem distintos da aprovação manual.
 - B.4.1–B.4.3 estão concluídas, com B.4.3 aprovada por DIEV. A B.5 está encerrada e aprovada por DIEV (65/65 na validação manual final); B.5.3 está coberta pela aprovação consolidada. Os resultados históricos permanecem em `docs/audits/B5_IMPLEMENTATION.md`.
-- Phase C validada. D.1 aprovada por DIEV após revisão no site, com gate final 16/16. D.2 aprovada no site por DIEV, com gate final 17/17. E aprovada por DIEV, com gate 19/19. Fase 02 concluída com auditoria, checagem estática e checkpoint local; próximo domínio planejado: fase 03, Icon System.
+- Phase C validada. D.1 aprovada por DIEV após revisão no site, com gate final 16/16. D.2 aprovada no site por DIEV, com gate final 17/17. E aprovada por DIEV, com gate 19/19. Fase 02 concluída com auditoria, checagem estática e checkpoint local; Fase 03 concluída apenas com auditoria estática. Lote iCal/Media Player da Fase 04 aprovado por DIEV, com consolidação geral pendente; Fase 05 em auditoria.
 - M.4 é limpeza segura restrita à manutenção, não a Phase 13 — Architecture Cleanup.
 
 ### T.3 → T.4
@@ -121,7 +138,8 @@ Validar regressões em uma matriz razoável de runtimes e temas; registrar limit
 
 - TD-001 — identidade persistente e histórico: fase 11.
 - TD-002 — código legado: fase 13.
-- TD-003 — virtualização de catálogo: somente se medições demonstrarem necessidade.
+- TD-003 — virtualização de catálogo: sem fase programada; considerar somente se medições demonstrarem necessidade.
+- TD-004 — Dope Skate Sprite Fallback with Query Parameters: fase 13.
 
 Ver [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) para os critérios de conclusão. Essas pendências não são bloqueios para a próxima fase visual e não devem desaparecer do roadmap.
 
