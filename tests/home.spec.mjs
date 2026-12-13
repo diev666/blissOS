@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.route('**/*', route => {
+    const origin = new URL(route.request().url()).origin;
+    return origin === baseURL ? route.continue() : route.abort();
+  });
+  await context.routeWebSocket('**/*', socket => socket.close());
+});
+
 test('Aqua keeps unavailable app preferences without showing the app', async ({ page, context, baseURL }) => {
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
@@ -17,7 +25,7 @@ test('Aqua keeps unavailable app preferences without showing the app', async ({ 
   const enterAqua = async () => {
     await page.goto('/');
     const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss Aqua', exact:true }).click();
+    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
     await login.getByLabel('Name:', { exact:true }).fill('Preference Test');
     await login.getByRole('button', { name:'Enter', exact:true }).click();
     await expect(page.locator('#blissosDock')).toBeVisible();
@@ -92,8 +100,101 @@ test('BLISS loads its home page', async ({ page, baseURL }) => {
   const response = await page.goto('/');
 
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle('BLISS 98');
+  await expect(page).toHaveTitle('BlissOS — BLISS®');
   await expect(page.locator('#login')).toBeVisible();
+});
+
+test('official system names render in login and Settings EN/PT without changing theme IDs', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page).toHaveTitle('BlissOS — BLISS®');
+  await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'BlissOS');
+
+  const login = page.locator('#login');
+  await expect(login.locator('h1')).toHaveText('BlissOS');
+  await expect(login.locator('.login-meta')).toContainText('© BLISS / DIEV — BlissOS');
+  const expectedNames = [
+    ['bliss98', 'Bliss98'],
+    ['blissos', 'Bliss Platinum'],
+    ['blissaqua', 'Bliss X'],
+  ];
+  const checkButtonsFit = async locator => {
+    const result = await locator.evaluateAll(buttons => {
+      const rects = buttons.map(button => {
+        const rect = button.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, width: rect.width, clientWidth: button.clientWidth, scrollWidth: button.scrollWidth };
+      });
+      return {
+        fits: rects.every(rect => rect.scrollWidth <= rect.clientWidth + 1),
+        noOverlap: rects.every((rect, index) => rects.slice(index + 1).every(other => rect.right <= other.left + 1 || other.right <= rect.left + 1)),
+        inViewport: rects.every(rect => rect.left >= 0 && rect.right <= innerWidth),
+      };
+    });
+    expect(result).toEqual({ fits: true, noOverlap: true, inViewport: true });
+  };
+  const loginButtons = login.locator('#loginOsButtons button');
+  await checkButtonsFit(loginButtons);
+  for (const [themeId, label] of expectedNames) {
+    const button = login.getByRole('button', { name: label, exact: true });
+    await expect(button).toBeVisible();
+    await button.click();
+    expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe(themeId);
+  }
+  await login.locator('#langBtn').click();
+  for (const [, label] of expectedNames) await expect(login.getByRole('button', { name: label, exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe('blissaqua');
+  await login.locator('#langBtn').click();
+  for (const [, label] of expectedNames) await expect(login.getByRole('button', { name: label, exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('Naming Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const profilesBeforeSettings = await page.evaluate(() => localStorage.getItem('bliss98_os_profiles'));
+  const platformMenuButton = page.locator('#blissosMenubar [data-blissos-menu="apple"]');
+  const aboutMenuLabel = page.locator('#blissosAppleMenu [data-blissos-action="about"] .menu-label');
+  await platformMenuButton.click();
+  await expect(aboutMenuLabel).toHaveText('About BlissOS');
+  await platformMenuButton.click();
+  await page.locator('#blissosDock button[data-dock-win-id="settings"]').click();
+  const settings = page.locator('#win_settings');
+  await expect(settings).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
+  await expect(settings.locator('.statusbar')).toContainText('BlissOS');
+  await expect(settings.locator('.statusbar')).not.toContainText('BLISS 98');
+  const openSettingsSection = async tabId => {
+    const tile = settings.locator('[data-settings-open="' + tabId + '"]');
+    if (!(await tile.isVisible())) await settings.locator('[data-settings-show-all="1"]').click();
+    await tile.click();
+  };
+  await openSettingsSection('language');
+  await settings.locator('[data-set-lang="pt"]').click();
+  const settingsAboutLabel = page.locator('#blissosAppleMenu [data-blissos-action="about"] .menu-label');
+  await platformMenuButton.click();
+  await expect(settingsAboutLabel).toHaveText('Sobre o BlissOS');
+  await platformMenuButton.click();
+  await openSettingsSection('system');
+
+  const systemPicker = settings.locator('#settingsOsTheme');
+  const settingsButtons = systemPicker.locator('.settings-actions button');
+  for (const [, label] of expectedNames) await expect(systemPicker.getByRole('button', { name: label, exact: true })).toBeVisible();
+  await expect(systemPicker).not.toContainText(/Bliss Aqua|BlissOS/);
+  await checkButtonsFit(settingsButtons);
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe('blissaqua');
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_profiles'))).toBe(profilesBeforeSettings);
+  await openSettingsSection('general');
+  await expect(settings.locator('#settingsPanel_general')).toContainText('BlissOS — Build 98.0');
+  await openSettingsSection('language');
+  await settings.locator('[data-set-lang="en"]').click();
+  await openSettingsSection('system');
+  for (const [, label] of expectedNames) await expect(systemPicker.getByRole('button', { name: label, exact: true })).toBeVisible();
+  await expect(systemPicker).not.toContainText(/Bliss Aqua|BlissOS/);
+  await checkButtonsFit(settingsButtons);
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe('blissaqua');
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_profiles'))).toBe(profilesBeforeSettings);
+  await platformMenuButton.click();
+  await expect(aboutMenuLabel).toHaveText('About BlissOS');
+  await platformMenuButton.click();
 });
 
 test('Aqua Dock folder opens the same Seeker at its folder', async ({ page, context, baseURL }) => {
@@ -101,14 +202,14 @@ test('Aqua Dock folder opens the same Seeker at its folder', async ({ page, cont
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name:'Bliss Aqua', exact:true }).click();
+  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
   await login.getByLabel('Name:', { exact:true }).fill('Dock Folder Test');
   await login.getByRole('button', { name:'Enter', exact:true }).click();
   const mediaPlayer = page.locator('#windows > #win_mediaplayer');
   await expect(mediaPlayer).toBeVisible();
   await mediaPlayer.locator('.mp-app-titlebar .title-controls [data-action="min"]').click();
   await expect(mediaPlayer).toBeHidden();
-  await page.locator('#desktopArea').click({ button:'right', position:{ x:100, y:100 } });
+  await openDesktopContextMenu(page, { point:{ x:100, y:100 }, action:'newFolder' });
   await page.locator('#ctxMenu [data-ctx-action="newFolder"]').click();
   const folder = page.locator('#iconGrid .icon[data-item-type="folder"]').last();
   await expect(folder).toBeVisible();
@@ -147,7 +248,7 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await page.setViewportSize({ width:1280, height:800 });
     await page.goto('/');
     const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss Aqua', exact:true }).click();
+    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
     await login.getByLabel('Name:', { exact:true }).fill('Layer Test');
     await login.getByRole('button', { name:'Enter', exact:true }).click();
     await page.locator('#blissosDock [data-ref-id="seeker"]').click();
@@ -155,7 +256,7 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await expect(seeker).toBeVisible();
     await seeker.evaluate(el => { el.style.left='180px'; el.style.top='0px'; el.style.width='1090px'; el.style.height='700px'; });
     const before = await seeker.boundingBox();
-    await page.locator('#desktopArea').click({ button:'right', position:{ x:100, y:100 } });
+    await openDesktopContextMenu(page, { point:{ x:100, y:100 }, action });
     await page.locator(`#ctxMenu [data-ctx-action="${action}"]`).click();
     const icon = page.locator(`#iconGrid .icon[data-item-type="${kind}"]`).last();
     await expect(icon).toHaveCount(1);
@@ -182,14 +283,48 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await context.routeWebSocket('**/*', socket => socket.close());
     await page.goto('/');
     const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss Aqua', exact:true }).click();
+    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
     await login.getByLabel('Name:', { exact:true }).fill('Visible Rename Test');
     await login.getByRole('button', { name:'Enter', exact:true }).click();
-    await page.locator('#desktopArea').click({ button:'right', position:{ x:100, y:100 } });
+    await closeLoginAutostartWindows(page);
+    await openDesktopContextMenu(page, { action });
     await page.locator(`#ctxMenu [data-ctx-action="${action}"]`).click();
     const icon = page.locator(`#iconGrid .icon[data-item-type="${kind}"]`).last();
-    await expect(icon.locator('.icon-rename-input')).toBeFocused();
+    const rename = icon.locator('.icon-rename-input');
+    const diagnostic = await icon.evaluate(element => {
+      const label = element.querySelector(':scope > span');
+      const rect = label?.getBoundingClientRect();
+      const stack = rect ? document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) : [];
+      const describe = node => node ? `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${typeof node.className === 'string' && node.className.trim() ? `.${node.className.trim().split(/\s+/).join('.')}` : ''}` : null;
+      return {
+        icon:{ x:element.getBoundingClientRect().x, y:element.getBoundingClientRect().y, width:element.getBoundingClientRect().width, height:element.getBoundingClientRect().height, classes:element.className },
+        label:rect ? { x:rect.x, y:rect.y, width:rect.width, height:rect.height } : null,
+        stack:stack.slice(0, 8).map(describe),
+        iconIndex:stack.findIndex(node => element.contains(node)),
+        windowIndex:stack.findIndex(node => node.closest?.('.window') && !node.closest('.dock-genie-ghost')),
+        renameCount:element.querySelectorAll('.icon-rename-input').length,
+        activeElement:describe(document.activeElement),
+      };
+    });
+    await expect(rename, `Immediate rename was not focused. Hit-test: ${JSON.stringify(diagnostic)}`).toBeFocused();
   });
+}
+
+async function closeLoginAutostartWindows(page){
+  const mediaPlayer = page.locator('#windows > #win_mediaplayer');
+  if(await mediaPlayer.count()){
+    const audio = mediaPlayer.locator('#mpAudio');
+    if(await audio.count()) await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThan(0);
+    if(await mediaPlayer.isVisible()){
+      await mediaPlayer.locator('.mp-app-titlebar .title-controls [data-action="close"]').click();
+      await expect(mediaPlayer).toHaveCount(0);
+    }
+  }
+  const music = page.locator('#windows > #win_music');
+  if(await music.count() && await music.isVisible()){
+    await music.locator('[data-action="close"]').first().click();
+    await expect(music).toHaveCount(0);
+  }
 }
 
 test('Bliss98 Start separates main actions and submenu arrows', async ({ page, context, baseURL }) => {
@@ -202,6 +337,7 @@ test('Bliss98 Start separates main actions and submenu arrows', async ({ page, c
   const start = page.locator('#startMenu');
   const open = async () => { await page.locator('#startBtn').click(); await expect(start).toBeVisible(); };
   await open();
+  await expect(start.locator('.start-side')).toHaveText('Bliss98');
   const rows = start.locator('#startList > .menu-item');
   const ids = await rows.evaluateAll(els => els.map(el => el.dataset.startMain || el.textContent.trim()));
   expect(ids.indexOf('games')).toBe(ids.indexOf('settings') + 1);
@@ -267,12 +403,19 @@ test('Bliss98 Start submenus fit short and narrow viewports', async ({ page, con
   });
   await page.setViewportSize({ width:429, height:299 });
   await expect.poll(fits).toBe(true);
-  await panel.locator('.start-sub-item').last().focus();
-  expect(await panel.locator('.start-sub-item').last().evaluate(el => {
+  const lastTemporary = panel.locator('.start-sub-item').last();
+  await lastTemporary.focus();
+  const lastMetrics = await lastTemporary.evaluate(el => {
     const r=el.getBoundingClientRect(), p=el.parentElement.getBoundingClientRect();
     const hit=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);
-    return r.top >= p.top && r.bottom <= p.bottom && hit?.closest('.start-sub-item') === el;
-  })).toBe(true);
+    return {
+      row:{top:r.top,bottom:r.bottom,height:r.height},
+      panel:{top:p.top,bottom:p.bottom,height:p.height,scrollTop:el.parentElement.scrollTop,scrollHeight:el.parentElement.scrollHeight,clientHeight:el.parentElement.clientHeight},
+      fullyVisible:r.top >= p.top && r.bottom <= p.bottom,
+      hitTarget:hit?.closest('.start-sub-item') === el,
+    };
+  });
+  expect(lastMetrics, JSON.stringify(lastMetrics)).toMatchObject({fullyVisible:true,hitTarget:true});
 });
 
 test('iCal keeps its calendar and navigation through Settings language changes', async ({ page, context, baseURL }) => {
@@ -280,7 +423,7 @@ test('iCal keeps its calendar and navigation through Settings language changes',
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('Lifecycle Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -324,7 +467,7 @@ test('Media Player keeps its audio session through Settings language changes', a
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('Lifecycle Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -353,19 +496,27 @@ test('Media Player keeps its audio session through Settings language changes', a
   await volume.focus();
   await volume.press('ArrowRight');
   await expect.poll(() => audio.evaluate(el => el.volume)).toBeGreaterThan(0.1);
-  const before = await audio.evaluate(el => ({ src: el.currentSrc, time: el.currentTime, volume: el.volume }));
+  const before = await audio.evaluate(el => ({ src: el.currentSrc, time: el.currentTime, volume: el.volume, muted:el.muted }));
+  const playerElement = await player.elementHandle();
+  const playlistBefore = await player.locator('[data-mp-pick]').allTextContents();
+  const trackCountBefore = playlistBefore.length;
   await page.evaluate(() => { window.__lifecycleAudio = document.querySelector('#mpAudio'); });
 
   await dock.locator('[data-dock-win-id="settings"]').click();
   const settings = page.locator('#win_settings');
   await settings.locator('[data-settings-open="language"]').click();
   await settings.locator('[data-set-lang="pt"]').click();
-  const afterPortuguese = await audio.evaluate(el => ({ same: el === window.__lifecycleAudio, src: el.currentSrc, time: el.currentTime, paused: el.paused, volume: el.volume }));
+  const afterPortuguese = await audio.evaluate(el => ({ same: el === window.__lifecycleAudio, src: el.currentSrc, time: el.currentTime, paused: el.paused, volume: el.volume, muted:el.muted }));
   expect(afterPortuguese.same).toBe(true);
   expect(afterPortuguese.src).toBe(before.src);
   expect(afterPortuguese.time).toBeGreaterThanOrEqual(before.time);
   expect(afterPortuguese.paused).toBe(false);
   expect(afterPortuguese.volume).toBe(before.volume);
+  expect(afterPortuguese.muted).toBe(before.muted);
+  expect(await player.evaluate((element, original) => element === original, playerElement)).toBe(true);
+  expect(await player.locator('[data-mp-pick]').allTextContents()).toEqual(playlistBefore);
+  await expect(player.locator('[data-mp-pick].active .mp-item-title')).toHaveText('lifecycle');
+  await expect(player.locator('#mpStats')).toContainText(`${trackCountBefore} músicas`);
   await expect(player.locator('[data-mp-action="prev"]')).toHaveAttribute('title', 'Anterior');
   await dock.locator('[data-dock-win-id="mediaplayer"]').click();
   await player.locator('[data-mp-action="toggle"]').click();
@@ -375,16 +526,138 @@ test('Media Player keeps its audio session through Settings language changes', a
   await dock.locator('[data-dock-win-id="settings"]').click();
   await settings.locator('[data-settings-open="language"]').click();
   await settings.locator('[data-set-lang="en"]').click();
-  const afterEnglish = await audio.evaluate(el => ({ same: el === window.__lifecycleAudio, src: el.currentSrc, time: el.currentTime, paused: el.paused, volume: el.volume }));
+  const afterEnglish = await audio.evaluate(el => ({ same: el === window.__lifecycleAudio, src: el.currentSrc, time: el.currentTime, paused: el.paused, volume: el.volume, muted:el.muted }));
   expect(afterEnglish.same).toBe(true);
   expect(afterEnglish.src).toBe(before.src);
   expect(Math.abs(afterEnglish.time - pausedTime)).toBeLessThan(0.1);
   expect(afterEnglish.paused).toBe(true);
   expect(afterEnglish.volume).toBe(before.volume);
+  expect(afterEnglish.muted).toBe(before.muted);
+  expect(await player.evaluate((element, original) => element === original, playerElement)).toBe(true);
+  expect(await player.locator('[data-mp-pick]').allTextContents()).toEqual(playlistBefore);
+  await expect(player.locator('[data-mp-pick].active .mp-item-title')).toHaveText('lifecycle');
+  await expect(player.locator('#mpStats')).toContainText(`${trackCountBefore} songs`);
   await expect(player.locator('[data-mp-action="prev"]')).toHaveAttribute('title', 'Prev');
   await dock.locator('[data-dock-win-id="mediaplayer"]').click();
   await player.locator('[data-mp-action="toggle"]').click();
   await expect.poll(() => audio.evaluate(el => el.paused)).toBe(false);
+});
+
+test('Portuguese labels update in open apps and accessibility controls', async ({ page, context, baseURL }) => {
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('Disposable i18n Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+
+  const dock = page.locator('#blissosDock');
+  const player = page.locator('#win_mediaplayer');
+  await dock.locator('[data-dock-win-id="mediaplayer"]').click();
+  await expect(player).toBeVisible();
+  const playerElement = await player.elementHandle();
+  const expectVisiblePlayerLabels = async language => {
+    const labels = language === 'pt'
+      ? { search:['Buscar', 'Procurar'], source:'Fonte', sources:['Biblioteca', 'Podcasts', 'Reprodução aleatória', 'Rádio', 'Loja de músicas', 'Reproduzidas recentemente', '25 mais tocadas'], columns:['Nome', 'Tempo', 'Artista', 'Álbum'], count:/\d+ músicas?(, .*)?/ }
+      : { search:['Search', 'Browse'], source:'Source', sources:['Library', 'Podcasts', 'Party Shuffle', 'Radio', 'Music Store', 'Recently Played', 'Top 25 Most Played'], columns:['Name', 'Time', 'Artist', 'Album'], count:/\d+ songs?(, .*)?/ };
+    await expect(player.locator('.mp-search-labels span')).toHaveText(labels.search);
+    await expect(player.locator('#mpSearch')).toHaveAttribute('placeholder', labels.search[0]);
+    await expect(player.locator('.mp-source-head')).toHaveText(labels.source);
+    await expect(player.locator('.mp-source-item span:last-child')).toHaveText(labels.sources);
+    for(const [index, text] of labels.columns.entries()) await expect(player.locator('.mp-track-head span').nth(index === 0 ? 0 : index + 1)).toHaveText(text);
+    await expect(player.locator('#mpStats')).toHaveText(labels.count);
+  };
+  await expectVisiblePlayerLabels('en');
+
+  const gameCenter = await openGameCenterFromDock(page);
+  await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
+  await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="minesweeper"]').click();
+  const minesweeper = page.locator('#win_minesweeper');
+  await expect(minesweeper).toBeVisible();
+  const minesweeperElement = await minesweeper.elementHandle();
+
+  await dock.locator('[data-dock-win-id="settings"]').click();
+  const settings = page.locator('#win_settings');
+  await settings.locator('[data-settings-open="language"]').click();
+  await settings.locator('[data-set-lang="pt"]').click();
+
+  await expectVisiblePlayerLabels('pt');
+  await expect(page.locator('#iconGrid .icon[data-app-id="art"] > span')).toHaveText('Artistas');
+  await expect(minesweeper.locator('[data-mine-setting="difficulty"] option[value="expert"]')).toHaveText('Especialista');
+  await expect(minesweeper.getByText('Pontuação:', { exact: true })).toBeVisible();
+  await expect(settings.locator('.settings-tabs')).toHaveAttribute('aria-label', 'Configurações');
+  await expect(settings.locator('button[data-tab="performance"]')).toHaveText('Desempenho');
+  await expect(settings.locator('.wallpaper-mode-options')).toHaveAttribute('aria-label', 'Modo de exibição');
+  await expect(settings.locator('#settingsBlissOSDarkMode span[data-i18n="settings.darkMode.title"]')).toHaveText('Modo Escuro');
+  await expect(page.locator('#blissosMenubar')).toHaveAttribute('aria-label', 'Barra de menus do BlissOS');
+  await expect(page.locator('#blissosDock')).toHaveAttribute('aria-label', 'Dock do BlissOS');
+  await expect(page.locator('#blissosClock')).toHaveAttribute('aria-label', 'Calendário');
+  await expect(player.locator('.mp-browse-btn')).toHaveAttribute('aria-label', 'Procurar arquivos de áudio');
+  await expect(player.locator('.mp-tool-btn-mini').nth(0)).toHaveAttribute('aria-label', 'Opções de visualização');
+  await expect(player.locator('.mp-tool-btn-mini').nth(1)).toHaveAttribute('aria-label', 'Marcar como favorita');
+  await expect(player.locator('.mp-tool-btn-mini').nth(2)).toHaveAttribute('aria-label', 'Mais opções');
+  const portuguesePlayLabel = await player.evaluate(element => ({
+    paused: element.querySelector('#mpAudio').paused,
+    title: element.querySelector('[data-mp-action="toggle"]').title,
+  }));
+  expect(portuguesePlayLabel.title).toBe(portuguesePlayLabel.paused ? 'Reproduzir' : 'Pausar');
+  await expect(player.locator('.mp-vol-icon')).toHaveText('Vol.');
+  expect(await player.evaluate((element, original) => element === original, playerElement)).toBe(true);
+  expect(await minesweeper.evaluate((element, original) => element === original, minesweeperElement)).toBe(true);
+
+  await settings.locator('[data-settings-open="language"]').click();
+  await settings.locator('[data-set-lang="en"]').click();
+  await expectVisiblePlayerLabels('en');
+  await expect(page.locator('#iconGrid .icon[data-app-id="art"] > span')).toHaveText('Artists');
+  await expect(player.locator('.mp-browse-btn')).toHaveAttribute('aria-label', 'Browse audio files');
+  await expect(minesweeper.locator('[data-mine-setting="difficulty"] option[value="expert"]')).toHaveText('Expert');
+  expect(await player.evaluate((element, original) => element === original, playerElement)).toBe(true);
+  expect(await minesweeper.evaluate((element, original) => element === original, minesweeperElement)).toBe(true);
+});
+
+test('Videos preserves playback through Settings language changes', async ({ page, context, baseURL }) => {
+  await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('Disposable Video Lifecycle Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+
+  const dock = page.locator('#blissosDock');
+  await dock.locator('[data-dock-win-id="videos"]').click();
+  const videos = page.locator('#win_videos');
+  const video = videos.locator('video').first();
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute('src', /assets\/media\/videos\/feb\.22\.mp4/);
+  await video.evaluate(async element => { await element.play(); });
+  await expect.poll(() => video.evaluate(element => element.currentTime)).toBeGreaterThan(0.2);
+  await page.evaluate(() => { window.__phase04Video = document.querySelector('#win_videos video'); });
+
+  const settings = page.locator('#win_settings');
+  await dock.locator('[data-dock-win-id="settings"]').click();
+  await settings.locator('[data-settings-open="language"]').click();
+  await settings.locator('[data-set-lang="pt"]').click();
+  await expect(videos.locator('.videos-link-btn')).toHaveText('Assistir no Youtube');
+  const afterPortuguese = await page.evaluate(() => {
+    const previous = window.__phase04Video;
+    return { same: document.querySelector('#win_videos video') === previous, connected: previous.isConnected, time: previous.currentTime, paused: previous.paused };
+  });
+  expect(afterPortuguese.same).toBe(true);
+  expect(afterPortuguese.connected).toBe(true);
+  expect(afterPortuguese.paused).toBe(false);
+
+  await settings.locator('[data-settings-open="language"]').click();
+  await settings.locator('[data-set-lang="en"]').click();
+  await expect(videos.locator('.videos-link-btn')).toHaveText('Watch on Youtube');
+  const afterEnglish = await page.evaluate(() => {
+    const previous = window.__phase04Video;
+    return { same: document.querySelector('#win_videos video') === previous, connected: previous.isConnected, time: previous.currentTime, paused: previous.paused };
+  });
+  expect(afterEnglish.same).toBe(true);
+  expect(afterEnglish.connected).toBe(true);
+  expect(afterEnglish.time).toBeGreaterThanOrEqual(afterPortuguese.time);
+  expect(afterEnglish.paused).toBe(false);
 });
 
 test('a local login opens Game Center Home from the desktop', async ({ page, context, baseURL }) => {
@@ -445,7 +718,7 @@ test('All Games shows the baseline catalog and opens Minesweeper in its own wind
   await expect(page.locator('#win_minesweeper.game-window-independent')).toBeVisible();
 });
 
-test('Games opens after switching the desktop between BlissOS, Bliss98 and Aqua', async ({ page, context, baseURL }) => {
+test('Games opens after switching the desktop between Bliss Platinum, Bliss98 and Bliss X', async ({ page, context, baseURL }) => {
   await context.route('**/*', route => {
     const origin = new URL(route.request().url()).origin;
     return origin === baseURL ? route.continue() : route.abort();
@@ -454,7 +727,7 @@ test('Games opens after switching the desktop between BlissOS, Bliss98 and Aqua'
 
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Smoke Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -479,7 +752,7 @@ test('Games opens after switching the desktop between BlissOS, Bliss98 and Aqua'
   await appleMenu.locator('[data-blissos-settings-tab="system"]').click();
 
   const osSettings = desktop.locator('#settingsOsTheme');
-  await osSettings.getByRole('button', { name: 'Bliss 98', exact: true }).click();
+  await osSettings.getByRole('button', { name: 'Bliss98', exact: true }).click();
   await expect(body).toHaveAttribute('data-theme', 'bliss98');
   await expect(desktop).toBeVisible();
   await desktop.locator('#startBtn').click();
@@ -488,7 +761,7 @@ test('Games opens after switching the desktop between BlissOS, Bliss98 and Aqua'
   await closeGameCenter.click();
   await expect(gameCenter).toHaveCount(0);
 
-  await osSettings.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await osSettings.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await expect(body).toHaveAttribute('data-theme', 'blissos');
   await expect(body).toHaveAttribute('data-blissos-style', 'aqua');
   await expect(desktop).toBeVisible();
@@ -505,7 +778,7 @@ test('Aqua restores the same Minesweeper window from the Dock', async ({ page, c
 
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Functional Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
@@ -599,10 +872,185 @@ async function enterDesktopForLayout(page, context, baseURL, theme){
 }
 
 async function organizeDesktopForLayout(page){
-  const area = page.locator('#desktopArea');
-  const box = await area.boundingBox();
-  await area.click({ button:'right', position:{ x:Math.floor(box.width / 2), y:Math.floor(box.height / 2) } });
+  await openDesktopContextMenu(page, { action:'arrange' });
   await page.locator('#ctxMenu [data-ctx-action="arrange"]').click();
+}
+
+async function findVisibleBlankDesktopPoint(page, { clearIconSlot = false } = {}){
+  return page.locator('#desktopArea').evaluate((element, options) => {
+    const clearIconSlot = options.clearIconSlot;
+    const rect = element.getBoundingClientRect();
+    const windows = Array.from(document.querySelectorAll('#windows > .window')).filter(window => {
+      const style = getComputedStyle(window);
+      const bounds = window.getBoundingClientRect();
+      return !window.classList.contains('hidden') && style.display !== 'none' && style.visibility !== 'hidden' && bounds.width > 0 && bounds.height > 0;
+    }).map(window => window.getBoundingClientRect());
+    const sampleIcon = document.querySelector('#iconGrid .icon');
+    const iconRect = sampleIcon?.getBoundingClientRect() || null;
+    const slotWidth = iconRect?.width || 0;
+    const slotHeight = iconRect?.height || 0;
+    if(clearIconSlot && (!slotWidth || !slotHeight)) return null;
+    const candidates = [];
+    const columns = 11;
+    const rows = 9;
+    for(let row=0; row<rows; row++){
+      for(let column=0; column<columns; column++){
+        const x = rect.width * (column + 0.5) / columns;
+        const y = rect.height * (row + 0.5) / rows;
+        candidates.push({ x, y, distance:Math.hypot(x - rect.width / 2, y - rect.height / 2) });
+      }
+    }
+    candidates.sort((a,b)=>a.distance-b.distance);
+    for(const candidate of candidates){
+      const x = Math.round(rect.left + candidate.x);
+      const y = Math.round(rect.top + candidate.y);
+      const hit = document.elementFromPoint(x, y);
+      if(!hit || !element.contains(hit)) continue;
+      if(hit.closest('#windows .window, #blissosDock, #taskbar, #startMenu, #ctxMenu, .icon')) continue;
+      if(windows.some(window => x >= window.left - 2 && x <= window.right + 2 && y >= window.top - 2 && y <= window.bottom + 2)) continue;
+      if(clearIconSlot && windows.some(window => x + slotWidth / 2 + 2 > window.left && x - slotWidth / 2 - 2 < window.right && y + slotHeight / 2 + 2 > window.top && y - slotHeight / 2 - 2 < window.bottom)) continue;
+      return { x:candidate.x, y:candidate.y };
+    }
+    return null;
+  }, { clearIconSlot });
+}
+
+async function openDesktopContextMenu(page, { point = null, action = null } = {}){
+  const desktop = page.locator('#desktopArea');
+  await expect(page.locator('#desktop')).toBeVisible();
+  // Login opens Music and BLISS Media Player. Wait for any startup window
+  // that remains open to finish its deferred reveal before choosing a target.
+  for(const windowId of ['win_mediaplayer', 'win_music']){
+    const startupWindow = page.locator(`#windows > #${windowId}`);
+    if(await startupWindow.count() && !(await startupWindow.evaluate(window => window.classList.contains('hidden')))){
+      await expect(startupWindow).toBeVisible();
+    }
+  }
+  await expect(page.locator('#windows > .window.anim-open, #windows > .window.anim-close, #windows > .window.anim-minimize, #windows > .window.anim-restore')).toHaveCount(0);
+
+  const clearIconSlot = !point && (action === 'newTxt' || action === 'newFolder');
+  const target = point || await findVisibleBlankDesktopPoint(page, { clearIconSlot });
+  expect(target, 'Desktop context menu requires a visible blank target').not.toBeNull();
+  const before = await desktop.evaluate((area, options) => {
+    const position = options.position;
+    const clearIconSlot = options.clearIconSlot;
+    const rect = area.getBoundingClientRect();
+    const x = Math.round(rect.left + position.x);
+    const y = Math.round(rect.top + position.y);
+    const stack = document.elementsFromPoint(x, y);
+    const hit = stack[0] || null;
+    const blocked = hit?.closest('#windows .window, #blissosDock, #taskbar, #startMenu, #ctxMenu, .icon') || null;
+    const windows = Array.from(document.querySelectorAll('#windows > .window')).filter(window => {
+      const style = getComputedStyle(window);
+      const bounds = window.getBoundingClientRect();
+      return !window.classList.contains('hidden') && style.display !== 'none' && style.visibility !== 'hidden' && bounds.width > 0 && bounds.height > 0;
+    }).map(window => {
+      const bounds = window.getBoundingClientRect();
+      return { id:window.id, x:bounds.x, y:bounds.y, width:bounds.width, height:bounds.height, zIndex:getComputedStyle(window).zIndex };
+    });
+    const windowAtPoint = windows.find(window => x >= window.x - 2 && x <= window.x + window.width + 2 && y >= window.y - 2 && y <= window.y + window.height + 2) || null;
+    const sampleIcon = document.querySelector('#iconGrid .icon');
+    const sampleRect = sampleIcon?.getBoundingClientRect() || null;
+    const iconFootprint = sampleRect ? { left:x-sampleRect.width/2-2, right:x+sampleRect.width/2+2, top:y-sampleRect.height/2-2, bottom:y+sampleRect.height/2+2 } : null;
+    const windowOverlapsIcon = clearIconSlot && iconFootprint && windows.some(window => iconFootprint.right > window.x && iconFootprint.left < window.x + window.width && iconFootprint.bottom > window.y && iconFootprint.top < window.y + window.height) || false;
+    const describe = el => el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}` : null;
+    return {
+      position,
+      clearIconSlot,
+      iconFootprint,
+      windowOverlapsIcon,
+      clientPoint:{ x, y },
+      viewport: { width:innerWidth, height:innerHeight },
+      desktop: { x:rect.x, y:rect.y, width:rect.width, height:rect.height },
+      windows,
+      windowAtPoint,
+      hitStack: stack.slice(0, 5).map(describe),
+      valid: !!hit && area.contains(hit) && !blocked && !windowAtPoint && !windowOverlapsIcon,
+      activeElement: describe(document.activeElement),
+      openingWindows: Array.from(document.querySelectorAll('#windows > .window.anim-open, #windows > .window.anim-close, #windows > .window.anim-minimize, #windows > .window.anim-restore')).map(describe),
+    };
+  }, { position:target, clearIconSlot });
+  expect(before.valid, `Desktop context-menu hit-test rejected target: ${JSON.stringify(before)}`).toBe(true);
+
+  await page.evaluate(() => {
+    const previous = window.__blissDesktopContextProbe;
+    if(previous?.handler) document.removeEventListener('contextmenu', previous.handler, true);
+    const probe = { events:[], handler:null };
+    probe.handler = event => {
+      const area = document.querySelector('#desktopArea');
+      if(!area?.contains(event.target)) return;
+      const menu = document.querySelector('#ctxMenu');
+      const describe = el => el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}` : null;
+      const item = {
+        type:event.type,
+        target:describe(event.target),
+        clientX:event.clientX,
+        clientY:event.clientY,
+        button:event.button,
+        defaultPrevented:event.defaultPrevented,
+        window:event.target.closest?.('.window')?.id || null,
+        path:Array.from(event.composedPath()).slice(0, 6).map(describe),
+        activeElement:describe(document.activeElement),
+      };
+      probe.events.push({ phase:'capture', ...item });
+      queueMicrotask(() => probe.events.push({ phase:'after-dispatch', ...item, defaultPrevented:event.defaultPrevented, menuClass:menu?.className || null }));
+    };
+    document.addEventListener('contextmenu', probe.handler, true);
+    window.__blissDesktopContextProbe = probe;
+  });
+
+  await page.mouse.move(before.clientPoint.x, before.clientPoint.y);
+  const pointer = await page.evaluate(({ x, y, clearIconSlot }) => {
+    const stack = document.elementsFromPoint(x, y);
+    const hit = stack[0] || null;
+    const describe = el => el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).join('.')}` : ''}` : null;
+    const windows = Array.from(document.querySelectorAll('#windows > .window')).filter(window => {
+      const style = getComputedStyle(window);
+      const bounds = window.getBoundingClientRect();
+      return !window.classList.contains('hidden') && style.display !== 'none' && style.visibility !== 'hidden' && bounds.width > 0 && bounds.height > 0;
+    }).map(window => {
+      const bounds = window.getBoundingClientRect();
+      return { id:window.id, x:bounds.x, y:bounds.y, width:bounds.width, height:bounds.height, zIndex:getComputedStyle(window).zIndex };
+    });
+    const windowAtPoint = windows.find(window => x >= window.x - 2 && x <= window.x + window.width + 2 && y >= window.y - 2 && y <= window.y + window.height + 2) || null;
+    const sampleIcon = document.querySelector('#iconGrid .icon');
+    const sampleRect = sampleIcon?.getBoundingClientRect() || null;
+    const iconFootprint = sampleRect ? { left:x-sampleRect.width/2-2, right:x+sampleRect.width/2+2, top:y-sampleRect.height/2-2, bottom:y+sampleRect.height/2+2 } : null;
+    const windowOverlapsIcon = clearIconSlot && iconFootprint && windows.some(window => iconFootprint.right > window.x && iconFootprint.left < window.x + window.width && iconFootprint.bottom > window.y && iconFootprint.top < window.y + window.height) || false;
+    const blocked = hit?.closest('#windows .window, #blissosDock, #taskbar, #startMenu, #ctxMenu, .icon') || null;
+    const area = document.querySelector('#desktopArea');
+    return {
+      clientPoint:{ x, y },
+      windows,
+      windowAtPoint,
+      iconFootprint,
+      windowOverlapsIcon,
+      hitStack:stack.slice(0, 5).map(describe),
+      valid:!!hit && area?.contains(hit) && !blocked && !windowAtPoint && !windowOverlapsIcon,
+      activeElement:describe(document.activeElement),
+    };
+  }, { ...before.clientPoint, clearIconSlot });
+  expect(pointer.valid, `Desktop context-menu target changed under pointer movement: ${JSON.stringify({ before, pointer })}`).toBe(true);
+  await page.mouse.click(before.clientPoint.x, before.clientPoint.y, { button:'right' });
+  const menu = page.locator('#ctxMenu');
+  const after = await page.evaluate(pointer => {
+    const menu = document.querySelector('#ctxMenu');
+    const rect = menu?.getBoundingClientRect();
+    const active = document.activeElement;
+    return {
+      events:window.__blissDesktopContextProbe?.events || [],
+      pointer,
+      menuClass:menu?.className || null,
+      menuRect:rect ? { x:rect.x, y:rect.y, width:rect.width, height:rect.height } : null,
+      actions:Array.from(menu?.querySelectorAll('[data-ctx-action]') || []).map(item => ({ action:item.dataset.ctxAction, hidden:item.offsetParent === null })),
+      activeElement:active ? `${active.tagName.toLowerCase()}${active.id ? `#${active.id}` : ''}${typeof active.className === 'string' && active.className.trim() ? `.${active.className.trim().split(/\s+/).join('.')}` : ''}` : null,
+    };
+  }, pointer);
+  const diagnostic = JSON.stringify({ before, after });
+  await expect(menu, `Desktop context menu did not become visible. Diagnostics: ${diagnostic}`).toBeVisible();
+  if(action){
+    await expect(menu.locator(`[data-ctx-action="${action}"]`), `Desktop context action ${action} did not become visible. Diagnostics: ${diagnostic}`).toBeVisible();
+  }
 }
 
 async function desktopLayoutSnapshot(page){
@@ -654,8 +1102,8 @@ async function expectDesktopLayoutFits(page, rightAligned, checkEdge = true){
 
 for(const { theme, rightAligned } of [
   { theme:'Bliss98', rightAligned:false },
-  { theme:'BlissOS', rightAligned:true },
-  { theme:'Bliss Aqua', rightAligned:true }
+  { theme:'Bliss Platinum', rightAligned:true },
+  { theme:'Bliss X', rightAligned:true }
 ]){
   test(`Desktop icons stay in ordered columns across viewport changes in ${theme}`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width:1440, height:900 });
@@ -663,7 +1111,7 @@ for(const { theme, rightAligned } of [
     await organizeDesktopForLayout(page);
     const wide = await expectDesktopLayoutFits(page, rightAligned);
     const order = wide.icons.slice().sort((a,b) => a.id.localeCompare(b.id)).map(icon => icon.id);
-    if(theme === 'Bliss Aqua'){
+    if(theme === 'Bliss X'){
       await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
       const settings = page.locator('#win_settings');
       await settings.locator('[data-settings-open="language"]').click();
@@ -691,7 +1139,7 @@ for(const { theme, rightAligned } of [
 
 test('Desktop manual layout survives resize and Aqua to Bliss98 to Aqua', async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width:1440, height:900 });
-  await enterDesktopForLayout(page, context, baseURL, 'Bliss Aqua');
+  await enterDesktopForLayout(page, context, baseURL, 'Bliss X');
   await organizeDesktopForLayout(page);
   const icon = page.locator('#iconGrid .icon').first();
   const id = await icon.getAttribute('data-app-id');
@@ -718,9 +1166,9 @@ test('Desktop manual layout survives resize and Aqua to Bliss98 to Aqua', async 
   await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
   await page.locator('#win_settings [data-settings-open="system"]').click();
   const osSettings = page.locator('#settingsOsTheme');
-  await osSettings.getByRole('button', { name:'Bliss 98', exact:true }).click();
+  await osSettings.getByRole('button', { name:'Bliss98', exact:true }).click();
   await expectDesktopLayoutFits(page, false, false);
-  await osSettings.getByRole('button', { name:'Bliss Aqua', exact:true }).click();
+  await osSettings.getByRole('button', { name:'Bliss X', exact:true }).click();
   const returned = await expectDesktopLayoutFits(page, true, false);
   expect(returned.icons.find(item => item.id === id)).toEqual(moved);
   expect(await page.evaluate(() => localStorage.getItem('bliss98_icon_positions_blissaqua'))).toBe(saved);
@@ -728,9 +1176,9 @@ test('Desktop manual layout survives resize and Aqua to Bliss98 to Aqua', async 
 
 test('Desktop free drag recovers its saved position after resize', async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width:1440, height:900 });
-  await enterDesktopForLayout(page, context, baseURL, 'Bliss Aqua');
+  await enterDesktopForLayout(page, context, baseURL, 'Bliss X');
   await organizeDesktopForLayout(page);
-  await page.locator('#desktopArea').click({ button:'right', position:{ x:20, y:20 } });
+  await openDesktopContextMenu(page, { action:'grid' });
   await page.locator('#ctxMenu [data-ctx-action="grid"]').click();
   const icon = page.locator('#iconGrid .icon').first();
   const id = await icon.getAttribute('data-app-id');
@@ -752,8 +1200,8 @@ test('Desktop free drag recovers its saved position after resize', async ({ page
 
 for(const { theme, stepX, stepY } of [
   { theme:'Bliss98', stepX:106, stepY:101 },
-  { theme:'BlissOS', stepX:104, stepY:100 },
-  { theme:'Bliss Aqua', stepX:102, stepY:94 }
+  { theme:'Bliss Platinum', stepX:104, stepY:100 },
+  { theme:'Bliss X', stepX:102, stepY:94 }
 ]){
   test(`Desktop selection and compact grid stay within the cell in ${theme}`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width:1280, height:800 });
@@ -764,7 +1212,7 @@ for(const { theme, stepX, stepY } of [
     expect(byId[1].y - byId[0].y).toBe(stepY);
     const columns = [...new Set(layout.icons.map(item => item.x))].sort((a,b) => a-b);
     expect(columns[1] - columns[0]).toBe(stepX);
-    if(theme === 'Bliss Aqua') expect(new Set(layout.icons.map(item => item.y)).size).toBe(7);
+    if(theme === 'Bliss X') expect(new Set(layout.icons.map(item => item.y)).size).toBe(7);
     const icon = page.locator('#iconGrid .icon').first();
     await icon.click();
     await expect(icon).toHaveClass(/selected/);
@@ -798,7 +1246,7 @@ for(const { theme, stepX, stepY } of [
       await icon.click();
       await expect(icon).toHaveClass(/selected/);
     }
-    if(theme === 'Bliss Aqua') expect(styles.artOutline).toBe('solid');
+    if(theme === 'Bliss X') expect(styles.artOutline).toBe('solid');
     else expect(styles.artFilter).not.toBe('none');
     await icon.focus();
     await expect(icon).toHaveClass(/selected/);
@@ -823,7 +1271,7 @@ test('Aqua closes Minesweeper and reopens one active window', async ({ page, con
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Window Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
@@ -855,7 +1303,7 @@ test('Recently Played keeps a new game after reload for the same user', async ({
   const login = page.locator('#login');
   const username = login.getByLabel('Name:', { exact: true });
   const enter = login.getByRole('button', { name: 'Enter', exact: true });
-  await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
   await username.fill(playerName);
   await enter.click();
 
@@ -892,7 +1340,7 @@ test('Aqua Minesweeper geometry stays invariant across color and focus states', 
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Geometry Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -973,7 +1421,7 @@ async function openAquaMinesweeper(page, context, baseURL) {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Geometry Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
@@ -1077,7 +1525,7 @@ async function expectWholeMineGrid(content, count) {
   })).toEqual({ fits:true, noOverflow:true, contentFits:true });
 }
 
-for (const { theme, loginName } of [{ theme: 'Aqua', loginName: 'Bliss Aqua' }, { theme: '98', loginName: 'Bliss98' }]) {
+for (const { theme, loginName } of [{ theme: 'Aqua', loginName: 'Bliss X' }, { theme: '98', loginName: 'Bliss98' }]) {
   test(`Bliss ${theme} game cleanup fits both games and keeps Game Center felt`, async ({ page, context, baseURL }) => {
     test.setTimeout(90_000);
     await blockExternalTraffic(context, baseURL);
@@ -1217,7 +1665,7 @@ test('Aqua Settings Gear reflects the controls of all 12 registered games', asyn
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Settings Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -1295,7 +1743,7 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
     const dark = mode === 'dark';
     await page.goto('/');
     const login = page.locator('#login');
-    await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+    await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
     const darkToggle = login.locator('#loginDarkMode');
     if ((await darkToggle.getAttribute('aria-pressed')) !== String(dark)) await darkToggle.click();
     await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Test');
@@ -1585,11 +2033,11 @@ test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay
   }
 });
 
-test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', async ({ page, context, baseURL }) => {
+test('Platinum chrome stays scoped during live switches to Bliss X and Bliss98', async ({ page, context, baseURL }) => {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'BlissOS', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Scope Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -1609,7 +2057,7 @@ test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', as
   await appleMenu.locator('[data-blissos-settings-tab="system"]').click();
   const osSettings = page.locator('#settingsOsTheme');
   await expect(page.locator('#win_settings .title-controls [data-action="close"]')).not.toHaveCSS('background-image', /game-window-close\.png/);
-  await osSettings.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await osSettings.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await expect(mine).toHaveClass(/\baqua-game-window-v2\b/);
   await expect(titlebar).toHaveCSS('height', '28.5px');
   await expect(close).not.toHaveCSS('background-image', /game-window-close\.png/);
@@ -1619,7 +2067,7 @@ test('Platinum chrome stays scoped during live switches to Aqua and Bliss98', as
   await expect(mine.locator('.mine-header .mine-controls [data-mine-setting="difficulty"]')).toHaveCount(1);
   expect(await mine.evaluate((element, original) => element === original, originalWindow)).toBe(true);
 
-  await osSettings.getByRole('button', { name: 'Bliss 98', exact: true }).click();
+  await osSettings.getByRole('button', { name: 'Bliss98', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-theme', 'bliss98');
   await expect(mine).not.toHaveClass(/\baqua-game-window-v2\b/);
   await expect(close).not.toHaveCSS('background-image', /game-window-close\.png/);
@@ -1634,7 +2082,7 @@ test('Aqua compact viewport keeps the Dope Skate Dock item reachable', async ({ 
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
   const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Aqua', exact: true }).click();
+  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await login.getByLabel('Name:', { exact: true }).fill('BLISS Compact Dock Test');
   await login.getByRole('button', { name: 'Enter', exact: true }).click();
 
@@ -1699,6 +2147,129 @@ test('Aqua compact viewport keeps the Dope Skate Dock item reachable', async ({ 
   await expect(gameWindow).toHaveClass(/\bactive\b/);
 });
 
+test('Bliss X Dock fits its glass and icons across viewport and transient app changes', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width:1280, height:800 });
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
+  await login.getByLabel('Name:', { exact:true }).fill('BLISS Dock Fit Test');
+  await login.getByRole('button', { name:'Enter', exact:true }).click();
+
+  const dock = page.locator('#blissosDock');
+  await dock.locator('[data-dock-win-id="settings"]').click();
+  const settings = page.locator('#win_settings');
+  await expect(settings).toBeVisible();
+  await settings.locator('[data-settings-open="dock"]').click();
+  const requestedSize = settings.locator('#settingsDockSize');
+  await requestedSize.focus();
+  await page.keyboard.press('End');
+  await expect(requestedSize).toHaveValue('100');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('bliss98_os_profiles') || '{}').blissaqua?.dockSize)).toBe(100);
+  await settings.locator('[data-action="close"]').click();
+  await expect(settings).toBeHidden();
+
+  const measureDock = () => dock.evaluate(element => {
+    const inner = element.querySelector('.blissos-dock-inner');
+    const tray = inner.querySelector('.aqua-dock-tray-canvas').getBoundingClientRect();
+    const transform = new DOMMatrixReadOnly(getComputedStyle(element).transform);
+    const items = Array.from(inner.querySelectorAll('.blissos-dock-item')).map(item => {
+      const rect = item.querySelector('.dock-icon').getBoundingClientRect();
+      const button = item.getBoundingClientRect();
+      const hit = document.elementFromPoint(button.left + button.width / 2, button.top + button.height / 2);
+      return {
+        key:item.dataset.refId || item.dataset.dockWinId || item.title,
+        iconLeft:rect.left,
+        iconRight:rect.right,
+        buttonLeft:button.left,
+        buttonRight:button.right,
+        clickable:!!hit && hit.closest('.blissos-dock-item') === item,
+        visible:getComputedStyle(item).display !== 'none' && getComputedStyle(item).visibility !== 'hidden',
+      };
+    });
+    const innerRect = inner.getBoundingClientRect();
+    return {
+      viewportWidth:innerWidth,
+      scale:Number.parseFloat(getComputedStyle(element).getPropertyValue('--blissos-dock-scale')),
+      actualScale:Math.hypot(transform.a, transform.b),
+      inner:{ left:innerRect.left, right:innerRect.right, width:innerRect.width, scrollWidth:inner.scrollWidth, clientWidth:inner.clientWidth },
+      tray:{ left:tray.left, right:tray.right, width:tray.width },
+      items,
+      allVisibleAndClickable:items.every(item => item.visible && item.clickable),
+      allInsideViewport:items.every(item => item.iconLeft >= 0 && item.iconRight <= innerWidth),
+      trayCoversIcons:items.every(item => item.iconLeft >= tray.left - 1 && item.iconRight <= tray.right + 1),
+      requestedSize:JSON.parse(localStorage.getItem('bliss98_os_profiles') || '{}').blissaqua?.dockSize,
+    };
+  });
+
+  const expectDockSettled = async () => {
+    await expect.poll(async () => {
+      const metrics = await measureDock();
+      return Math.abs(metrics.actualScale - metrics.scale) < 0.01;
+    }).toBe(true);
+  };
+
+  await expectDockSettled();
+  const wide = await measureDock();
+  expect(wide.requestedSize).toBe(100);
+  expect(wide.allVisibleAndClickable, JSON.stringify(wide)).toBe(true);
+  expect(wide.allInsideViewport, JSON.stringify(wide)).toBe(true);
+  expect(wide.trayCoversIcons, JSON.stringify(wide)).toBe(true);
+
+  await page.setViewportSize({ width:720, height:800 });
+  await expect.poll(async () => (await measureDock()).scale).toBeLessThan(wide.scale - 0.01);
+  await expectDockSettled();
+  let compact = await measureDock();
+  expect(compact.allVisibleAndClickable, JSON.stringify(compact)).toBe(true);
+  expect(compact.allInsideViewport, JSON.stringify(compact)).toBe(true);
+  expect(compact.trayCoversIcons, JSON.stringify(compact)).toBe(true);
+  expect(compact.requestedSize).toBe(100);
+
+  const magnifiedItem = dock.locator('.blissos-dock-item').nth(2);
+  await magnifiedItem.hover();
+  await expect.poll(() => magnifiedItem.locator('.dock-icon').evaluate(icon => {
+    const transform = getComputedStyle(icon).transform;
+    if(transform === 'none') return 1;
+    const matrix = new DOMMatrixReadOnly(transform);
+    return Math.hypot(matrix.a, matrix.b);
+  })).toBeGreaterThan(1.01);
+  compact = await measureDock();
+  expect(compact.allVisibleAndClickable, JSON.stringify(compact)).toBe(true);
+  expect(compact.allInsideViewport, JSON.stringify(compact)).toBe(true);
+  expect(compact.trayCoversIcons, JSON.stringify(compact)).toBe(true);
+
+  await openGameCenterFromDock(page);
+  const gameCenter = page.locator('#win_games');
+  await gameCenter.getByRole('tab', { name:'All Games', exact:true }).click();
+  await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="dope-skate"]').click();
+  const gameWindow = page.locator('#windows #win_dope-skate.game-window-independent');
+  await expect(gameWindow).toBeVisible();
+  const temporaryItem = dock.locator('[data-dock-win-id="dope-skate"]');
+  await expect(temporaryItem).toBeVisible();
+  await expect.poll(async () => (await measureDock()).allInsideViewport).toBe(true);
+  compact = await measureDock();
+  expect(compact.allVisibleAndClickable, JSON.stringify(compact)).toBe(true);
+  expect(compact.trayCoversIcons, JSON.stringify(compact)).toBe(true);
+
+  await gameWindow.locator('.title-controls [data-action="close"]').click();
+  await expect(gameWindow).toHaveCount(0);
+  await expect(temporaryItem).toHaveCount(0);
+  compact = await measureDock();
+  expect(compact.allVisibleAndClickable, JSON.stringify(compact)).toBe(true);
+  expect(compact.allInsideViewport, JSON.stringify(compact)).toBe(true);
+  expect(compact.trayCoversIcons, JSON.stringify(compact)).toBe(true);
+
+  await page.setViewportSize({ width:1280, height:800 });
+  await expect.poll(async () => (await measureDock()).scale).toBeGreaterThan(wide.scale - 0.01);
+  await expectDockSettled();
+  const restored = await measureDock();
+  expect(restored.scale).toBeCloseTo(wide.scale, 2);
+  expect(restored.requestedSize).toBe(100);
+  expect(restored.allVisibleAndClickable, JSON.stringify(restored)).toBe(true);
+  expect(restored.allInsideViewport, JSON.stringify(restored)).toBe(true);
+  expect(restored.trayCoversIcons, JSON.stringify(restored)).toBe(true);
+});
+
 test('Bliss98 mobile Minesweeper keeps Beginner and Expert content accessible', async ({ browser, baseURL }) => {
   const mobileContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -1761,7 +2332,7 @@ test('Bliss98 mobile Minesweeper keeps Beginner and Expert content accessible', 
   await mobileContext.close();
 });
 
-for (const theme of ['Bliss98', 'BlissOS', 'Bliss Aqua']) {
+for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
   test(`${theme} restores the same Seeker window inside a smaller viewport`, async ({ page, context, baseURL }) => {
     await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
     await context.routeWebSocket('**/*', socket => socket.close());
@@ -1798,3 +2369,461 @@ for (const theme of ['Bliss98', 'BlissOS', 'Bliss Aqua']) {
     await expect(win.locator('[data-seeker-shell]')).toBeVisible();
   });
 }
+
+for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
+  test(`${theme} keeps a minimized Seeker inside the viewport when reopened from its system menu`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    const login = page.locator('#login');
+    await login.getByRole('button', { name: theme, exact: true }).click();
+    await login.getByLabel('Name:', { exact: true }).fill('Window Restore Route Test');
+    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const openSeekerFromSystemMenu = async () => {
+      if (theme === 'Bliss98') {
+        await page.locator('#startBtn').click();
+        await page.locator('#startMenu [data-start-main="documents"]').click({ position: { x: 42, y: 12 } });
+      } else {
+        await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+        await page.locator('#blissosAppleMenu [data-blissos-open-app="seeker"]').click();
+      }
+    };
+    await openSeekerFromSystemMenu();
+    const win = page.locator('#windows > #win_seeker');
+    await expect(win).toBeVisible();
+    const original = await win.elementHandle();
+    const initialStyle = await win.evaluate(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height }));
+    await win.locator('[data-action="min"]').first().click();
+    await expect(win).toBeHidden();
+
+    await page.setViewportSize({ width: 800, height: 600 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+    const minimizedStyle = await win.evaluate(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, hidden: el.classList.contains('hidden') }));
+    await openSeekerFromSystemMenu();
+    await expect(win).toBeVisible();
+    const restoredStyle = await win.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const area = document.querySelector('#desktopArea').getBoundingClientRect();
+      return { left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, rect: { x:rect.x, y:rect.y, width:rect.width, height:rect.height }, area: { x:area.x, y:area.y, width:area.width, height:area.height } };
+    });
+    expect(restoredStyle.rect.x, JSON.stringify({ initialStyle, minimizedStyle, restoredStyle })).toBeGreaterThanOrEqual(restoredStyle.area.x);
+    expect(restoredStyle.rect.y).toBeGreaterThanOrEqual(restoredStyle.area.y);
+    expect(restoredStyle.rect.x + restoredStyle.rect.width).toBeLessThanOrEqual(restoredStyle.area.x + restoredStyle.area.width + 1);
+    expect(restoredStyle.rect.y + restoredStyle.rect.height).toBeLessThanOrEqual(restoredStyle.area.y + restoredStyle.area.height + 1);
+    expect(await win.evaluate((element, prior) => element === prior, original)).toBe(true);
+    await expect(page.locator('#windows > #win_seeker')).toHaveCount(1);
+    await expect(win.locator('[data-seeker-shell]')).toBeVisible();
+  });
+}
+
+async function enterVfsRecoverySession(page, { reload = false } = {}) {
+  if (reload) await page.reload();
+  else await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('Phase 07 VFS Recovery Test');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  await expect(page.locator('#desktop')).toBeVisible();
+  // Login schedules the local Media Player autoplay flow, which can reopen
+  // its window after an immediate close. Let that one-shot flow settle first.
+  await page.waitForTimeout(3500);
+  const startupWindowIds = await page.locator('#windows > [id^="win_"]').evaluateAll(windows => windows.map(window => window.id));
+  for (const windowId of startupWindowIds) {
+    const openWindow = page.locator('#windows > #' + windowId);
+    if (await openWindow.isVisible()) {
+      const closeControl = windowId === 'win_mediaplayer'
+        ? openWindow.locator('.mp-app-titlebar .title-controls [data-action="close"]')
+        : openWindow.locator('[data-action="close"]').first();
+      await expect(closeControl).toBeVisible();
+      await closeControl.click();
+      await expect(openWindow).toHaveCount(0);
+    }
+  }
+}
+
+async function createVfsRecoveryText(page, content) {
+  const beforeIds = new Set(Object.keys((await readVfsRecoveryState(page)).fs.items || {}));
+  await openDesktopContextMenu(page, { action:'newTxt' });
+  const create = page.locator('#ctxMenu [data-ctx-action="newTxt"]');
+  await expect(create).toBeVisible();
+  await create.click();
+
+  const createdIds = Object.keys((await readVfsRecoveryState(page)).fs.items).filter(id => !beforeIds.has(id));
+  expect(createdIds).toHaveLength(1);
+  const id = createdIds[0];
+  const icon = page.locator('#iconGrid .icon[data-app-id="' + id + '"]');
+  await expect(icon).toBeVisible();
+  const rename = icon.locator('.icon-rename-input');
+  if (await rename.count()) await rename.press('Enter');
+
+  await icon.dblclick();
+  const win = page.locator('#windows').locator('[id="win_txt_' + id + '"]');
+  await expect(win).toBeVisible();
+  await expect(win.locator('[data-txt-shell="1"]')).toHaveAttribute('data-bound', '1');
+  await win.locator('[data-txt-editor="1"]').fill(content);
+  await win.locator('[data-txt-action="save"]').click();
+  await expect.poll(() => page.evaluate(({ id: itemId }) => {
+    const fs = JSON.parse(localStorage.getItem('bliss98_desktop_fs_v1') || '{}');
+    return fs.items?.find(item => item.id === itemId)?.content ?? null;
+  }, { id })).toBe(content);
+  await win.locator('[data-action="close"]').click();
+  await expect(win).toHaveCount(0);
+  return id;
+}
+
+async function createVfsRecoveryFolder(page) {
+  const beforeIds = new Set(Object.keys((await readVfsRecoveryState(page)).fs.items || {}));
+  await openDesktopContextMenu(page, { action:'newFolder' });
+  const create = page.locator('#ctxMenu [data-ctx-action="newFolder"]');
+  await expect(create).toBeVisible();
+  await create.click();
+
+  const createdIds = Object.keys((await readVfsRecoveryState(page)).fs.items).filter(id => !beforeIds.has(id));
+  expect(createdIds).toHaveLength(1);
+  const id = createdIds[0];
+  const rename = page.locator('#iconGrid .icon[data-app-id="' + id + '"] .icon-rename-input');
+  if (await rename.count()) await rename.press('Enter');
+  return id;
+}
+
+async function readVfsRecoveryState(page) {
+  return page.evaluate(() => {
+    const fs = JSON.parse(localStorage.getItem('bliss98_desktop_fs_v1') || '{}');
+    return {
+      fs: { ...fs, items: Object.fromEntries((fs.items || []).map(item => [item.id, item])) },
+      trash: JSON.parse(localStorage.getItem('bliss98_trash') || '[]'),
+    };
+  });
+}
+
+async function openVfsRecoverySeeker(page) {
+  await page.locator('#iconGrid .icon[data-app-id="seeker"]').dblclick();
+  const seeker = page.locator('#windows > #win_seeker');
+  await expect(seeker).toBeVisible();
+  await seeker.locator('[data-seeker-open="desktop"]').click();
+  return seeker;
+}
+
+async function moveDesktopVfsItemToFolder(page, itemId, folderId) {
+  const icon = page.locator('#iconGrid .icon[data-app-id="' + itemId + '"]');
+  const folder = page.locator('#iconGrid .icon[data-app-id="' + folderId + '"]');
+  await expect(icon).toBeVisible();
+  await expect(folder).toBeVisible();
+  const sourceBox = await icon.boundingBox();
+  const targetBox = await folder.boundingBox();
+  expect(sourceBox).not.toBeNull();
+  expect(targetBox).not.toBeNull();
+  const mouse = page.mouse;
+  await mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+  await mouse.down();
+  await mouse.move(sourceBox.x + sourceBox.width / 2 + 8, sourceBox.y + sourceBox.height / 2 + 4, { steps: 3 });
+  await mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 10 });
+  await mouse.up();
+  await expect.poll(async () => (await readVfsRecoveryState(page)).fs.items[itemId]?.parentId).toBe(folderId);
+}
+
+async function moveDesktopVfsItemToTrash(page, itemId) {
+  await page.locator('#iconGrid .icon[data-app-id="' + itemId + '"]').click({ button: 'right' });
+  const move = page.locator('#ctxMenu [data-ctx-action="moveTrash"]');
+  await expect(move).toBeVisible();
+  await move.click();
+}
+
+async function restoreVfsSeekerTrashItem(page, seeker, itemId) {
+  await seeker.locator('[data-seeker-open="trash"]').click();
+  const row = seeker.locator('[data-seeker-item="fs:' + itemId + '"]');
+  await expect(row).toBeVisible();
+  await row.click({ button: 'right' });
+  const restore = page.locator('#ctxMenu [data-ctx-action="restoreTrashItems"]');
+  await expect(restore).toBeVisible();
+  await expect(restore).toBeEnabled();
+  await restore.click();
+  await expect(row).toHaveCount(0);
+}
+
+test('Bliss98 restores a saved TXT from Trash after reload with its ID, location, and content', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterVfsRecoverySession(page);
+  const content = 'Phase 07 standalone recovery content.';
+  const fileId = await createVfsRecoveryText(page, content);
+  const fileName = (await readVfsRecoveryState(page)).fs.items[fileId].name;
+  await moveDesktopVfsItemToTrash(page, fileId);
+  const seeker = await openVfsRecoverySeeker(page);
+
+  let saved = await readVfsRecoveryState(page);
+  expect(saved.trash).toContain(fileId);
+  expect(saved.fs.items[fileId]).toMatchObject({ id: fileId, name: fileName, parentId: null, content });
+
+  await enterVfsRecoverySession(page, { reload: true });
+  const restoredSeeker = await openVfsRecoverySeeker(page);
+  await restoreVfsSeekerTrashItem(page, restoredSeeker, fileId);
+
+  saved = await readVfsRecoveryState(page);
+  expect(saved.trash).not.toContain(fileId);
+  expect(saved.fs.items[fileId]).toMatchObject({ id: fileId, name: fileName, parentId: null, content });
+  await expect(page.locator('#iconGrid .icon[data-app-id="' + fileId + '"]')).toBeVisible();
+
+  await restoredSeeker.locator('[data-seeker-open="desktop"]').click();
+  const restoredFileRow = restoredSeeker.locator('[data-seeker-item="fs:' + fileId + '"]');
+  await expect(restoredFileRow).toBeVisible();
+  await restoredFileRow.dblclick();
+  const fileWindow = page.locator('#windows').locator('[id="win_txt_' + fileId + '"]');
+  await expect(fileWindow).toBeVisible();
+  await expect(fileWindow.locator('[data-txt-editor="1"]')).toHaveValue(content);
+});
+
+test('Bliss98 restores a trashed folder and its three TXT children after reload', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterVfsRecoverySession(page);
+  const folderId = await createVfsRecoveryFolder(page);
+  const folderName = (await readVfsRecoveryState(page)).fs.items[folderId].name;
+  const files = [
+    { content: 'Recovery document one.' },
+    { content: 'Recovery document two.' },
+    { content: 'Recovery document three.' },
+  ];
+  for (const file of files) file.id = await createVfsRecoveryText(page, file.content);
+
+  for (const file of files) {
+    await moveDesktopVfsItemToFolder(page, file.id, folderId);
+  }
+
+  let saved = await readVfsRecoveryState(page);
+  for (const file of files) {
+    expect(saved.fs.items[file.id]).toMatchObject({ id: file.id, parentId: folderId, content: file.content });
+  }
+  const seeker = await openVfsRecoverySeeker(page);
+  const desktopFolderRow = seeker.locator('[data-seeker-item="fs:' + folderId + '"]');
+  await expect(desktopFolderRow).toBeVisible();
+  await desktopFolderRow.dblclick();
+  await expect(seeker.locator('[data-seeker-location-name="1"]')).toHaveText(folderName);
+  for (const file of files) await expect(seeker.locator('[data-seeker-item="fs:' + file.id + '"]')).toBeVisible();
+  await seeker.locator('[data-action="close"]').click();
+  await expect(seeker).toHaveCount(0);
+  await moveDesktopVfsItemToTrash(page, folderId);
+  saved = await readVfsRecoveryState(page);
+  expect(saved.trash).toContain(folderId);
+  expect(saved.fs.items[folderId]).toMatchObject({ id: folderId, name: folderName, parentId: null });
+  for (const file of files) {
+    expect(saved.fs.items[file.id]).toMatchObject({ id: file.id, parentId: folderId, content: file.content });
+  }
+
+  await enterVfsRecoverySession(page, { reload: true });
+  const restoredSeeker = await openVfsRecoverySeeker(page);
+  await restoreVfsSeekerTrashItem(page, restoredSeeker, folderId);
+
+  saved = await readVfsRecoveryState(page);
+  expect(saved.trash).not.toContain(folderId);
+  expect(saved.fs.items[folderId]).toMatchObject({ id: folderId, name: folderName, parentId: null });
+  expect(Object.values(saved.fs.items).filter(item => item.parentId === folderId).map(item => item.id).sort())
+    .toEqual(files.map(file => file.id).sort());
+  for (const file of files) {
+    expect(saved.fs.items[file.id]).toMatchObject({ id: file.id, parentId: folderId, content: file.content });
+  }
+
+  await restoredSeeker.locator('[data-seeker-open="desktop"]').click();
+  await restoredSeeker.locator('[data-seeker-item="fs:' + folderId + '"]').dblclick();
+  await expect(restoredSeeker.locator('[data-seeker-location-name="1"]')).toHaveText(folderName);
+  for (const file of files) {
+    const row = restoredSeeker.locator('[data-seeker-item="fs:' + file.id + '"]');
+    await expect(row).toBeVisible();
+    await row.dblclick();
+    const fileWindow = page.locator('#windows').locator('[id="win_txt_' + file.id + '"]');
+    await expect(fileWindow).toBeVisible();
+    await expect(fileWindow.locator('[data-txt-editor="1"]')).toHaveValue(file.content);
+    await fileWindow.locator('[data-action="close"]').click();
+    await expect(fileWindow).toHaveCount(0);
+  }
+});
+
+test('Media Player visible labels initialize and update in both languages across all systems', async ({ browser, baseURL }) => {
+  test.setTimeout(90000);
+  const systems = [
+    { id:'bliss98', label:'Bliss98' },
+    { id:'blissos', label:'Bliss Platinum' },
+    { id:'blissaqua', label:'Bliss X' },
+  ];
+  const expected = {
+    en:{ search:['Search', 'Browse'], source:'Source', sources:['Library', 'Podcasts', 'Party Shuffle', 'Radio', 'Music Store', 'Recently Played', 'Top 25 Most Played'], columns:['Name', 'Time', 'Artist', 'Album'] },
+    pt:{ search:['Buscar', 'Procurar'], source:'Fonte', sources:['Biblioteca', 'Podcasts', 'Reprodução aleatória', 'Rádio', 'Loja de músicas', 'Reproduzidas recentemente', '25 mais tocadas'], columns:['Nome', 'Tempo', 'Artista', 'Álbum'] },
+  };
+  const assertLabels = async (player, language) => {
+    const labels = expected[language];
+    await expect(player.locator('.mp-search-labels span')).toHaveText(labels.search);
+    await expect(player.locator('#mpSearch')).toHaveAttribute('placeholder', labels.search[0]);
+    await expect(player.locator('.mp-source-head')).toHaveText(labels.source);
+    await expect(player.locator('.mp-source-item span:last-child')).toHaveText(labels.sources);
+    for(const [index, text] of labels.columns.entries()) await expect(player.locator('.mp-track-head span').nth(index === 0 ? 0 : index + 1)).toHaveText(text);
+  };
+  const openLanguageSettings = async (page, settings, themeId) => {
+    if(themeId === 'bliss98'){
+      await page.locator('#startBtn').click();
+      const row = page.locator('#startMenu [data-start-main="settings"]');
+      await row.locator('.start-sub-trigger').click();
+      await row.locator('[data-start-settings-tab="language"]').click();
+    } else {
+      await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+      const appleMenu = page.locator('#blissosAppleMenu');
+      await appleMenu.locator('.has-submenu').hover();
+      await appleMenu.locator('[data-blissos-settings-tab="language"]').click();
+    }
+    await expect(settings).toBeVisible();
+  };
+
+  for(const system of systems){
+    for(const startupLanguage of ['en', 'pt']){
+      const context = await browser.newContext({ viewport:{ width:1280, height:800 } });
+      try{
+        await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
+        await context.routeWebSocket('**/*', socket => socket.close());
+        const page = await context.newPage();
+        await page.goto('/');
+        const login = page.locator('#login');
+        if(startupLanguage === 'pt') await login.locator('#langBtn').click();
+        await login.getByRole('button', { name:system.label, exact:true }).click();
+        await login.getByLabel(startupLanguage === 'pt' ? 'Nome:' : 'Name:', { exact:true }).fill('Disposable MP Language Test');
+        await login.getByRole('button', { name:startupLanguage === 'pt' ? 'Entrar' : 'Enter', exact:true }).click();
+        const player = page.locator('#windows > #win_mediaplayer');
+        if(!await player.isVisible()) await page.locator('#iconGrid .icon[data-app-id="mediaplayer"]').click();
+        await expect(player).toBeVisible();
+        await assertLabels(player, startupLanguage);
+
+        if(startupLanguage === 'en'){
+          const settings = page.locator('#windows > #win_settings');
+          await openLanguageSettings(page, settings, system.id);
+          await settings.locator('[data-set-lang="pt"]').click();
+          await assertLabels(player, 'pt');
+          await openLanguageSettings(page, settings, system.id);
+          await settings.locator('[data-set-lang="en"]').click();
+          await assertLabels(player, 'en');
+        }
+      }finally{
+        await context.close();
+      }
+    }
+  }
+});
+
+
+test('Settings preserve per-system choices across switching and reload', async ({ page, context, baseURL }) => {
+  await page.setViewportSize({ width:1280, height:800 });
+  await blockExternalTraffic(context, baseURL);
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
+  await login.getByLabel('Name:', { exact:true }).fill('Disposable Settings Profile Test');
+  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const settings = page.locator('#windows > #win_settings');
+  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
+  await expect(settings).toBeVisible();
+  test.setTimeout(90000);
+  const openSection = async id => {
+    const tile = settings.locator(`[data-settings-open="${id}"]`);
+    if(await tile.isVisible()){
+      await tile.click();
+      return;
+    }
+    const tab = settings.locator(`.settings-tabs [data-tab="${id}"]`);
+    if(await tab.isVisible()){
+      await tab.click();
+      return;
+    }
+    const back = settings.locator('[data-settings-nav="back"]');
+    if(await back.isVisible()){
+      await back.click();
+      await expect(tile).toBeVisible();
+      await tile.click();
+      return;
+    }
+    const showAll = settings.locator('[data-settings-show-all="1"]');
+    if(await showAll.isVisible()){
+      await showAll.click();
+      await tile.click();
+      return;
+    }
+    throw new Error(`Settings section is unavailable: ${id}`);
+  };
+  const chooseSystem = async id => {
+    await openSection('system');
+    await settings.locator(`#settingsOsTheme [data-set-os-theme="${id}"]`).click();
+  };
+  const readProfiles = () => page.evaluate(() => JSON.parse(localStorage.getItem('bliss98_os_profiles') || '{}'));
+
+  await openSection('language');
+  await settings.locator('[data-set-lang="pt"]').click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bliss98_lang'))).toBe('pt');
+  await openSection('appearance');
+  const aquaDarkMode = settings.locator('[data-toggle-blissos-darkmode]');
+  await aquaDarkMode.check();
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'dark');
+  await settings.locator('[data-set-wallpaper="galaxy-blue"]').click();
+  await expect(settings.locator('[data-set-wallpaper="galaxy-blue"]')).toHaveAttribute('aria-pressed', 'true');
+  await openSection('dock');
+  const aquaDockSize = settings.locator('#settingsDockSize');
+  await aquaDockSize.focus();
+  await page.keyboard.press('End');
+  await expect(aquaDockSize).toHaveValue('100');
+  await page.setViewportSize({ width:720, height:650 });
+  await expect(aquaDockSize).toHaveValue('100');
+  let profiles = await readProfiles();
+  expect(profiles.blissaqua).toMatchObject({ blissosDarkMode:true, wallpaper:'galaxy-blue', dockSize:100 });
+  await page.setViewportSize({ width:1280, height:800 });
+
+  await chooseSystem('blissos');
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'classic');
+  await openSection('appearance');
+  const platinumDarkMode = settings.locator('[data-toggle-blissos-darkmode]');
+  await expect(platinumDarkMode).not.toBeChecked();
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'classic');
+  profiles = await readProfiles();
+  expect(profiles.blissos.wallpaper).toBe('bigcat');
+  await openSection('dock');
+  const platinumDockSize = settings.locator('#settingsDockSize');
+  await expect(platinumDockSize).toHaveValue('58');
+  await platinumDockSize.focus();
+  await page.keyboard.press('End');
+  await expect(platinumDockSize).toHaveValue('100');
+  profiles = await readProfiles();
+  expect(profiles.blissos.dockSize).toBe(100);
+  expect(profiles.blissaqua).toMatchObject({ blissosDarkMode:true, wallpaper:'galaxy-blue', dockSize:100 });
+
+  await chooseSystem('bliss98');
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'bliss98');
+  await openSection('appearance');
+  await expect(page.locator('body')).not.toHaveClass(/\bdark\b/);
+  profiles = await readProfiles();
+  expect(profiles.bliss98).toMatchObject({ wallpaper:'classic', darkMode:false });
+  const bliss98DarkMode = settings.locator('[data-set-darkmode="on"]');
+  await bliss98DarkMode.click();
+  await expect(page.locator('body')).toHaveClass(/\bdark\b/);
+  profiles = await readProfiles();
+  expect(profiles.bliss98.darkMode).toBe(true);
+  expect(profiles.blissaqua).toMatchObject({ blissosDarkMode:true, wallpaper:'galaxy-blue', dockSize:100 });
+
+  await chooseSystem('blissaqua');
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'dark');
+  await openSection('appearance');
+  await expect(settings.locator('[data-toggle-blissos-darkmode]')).toBeChecked();
+  await expect(settings.locator('[data-set-wallpaper="galaxy-blue"]')).toHaveAttribute('aria-pressed', 'true');
+  await openSection('dock');
+  await expect(settings.locator('#settingsDockSize')).toHaveValue('100');
+  profiles = await readProfiles();
+  expect(profiles.bliss98.darkMode).toBe(true);
+  expect(profiles.blissos.dockSize).toBe(100);
+  expect(profiles.blissaqua).toMatchObject({ blissosDarkMode:true, wallpaper:'galaxy-blue', dockSize:100 });
+
+  await page.reload();
+  const relaunchedLogin = page.locator('#login');
+  await expect(relaunchedLogin).toBeVisible();
+  await relaunchedLogin.getByRole('button', { name:'Bliss X', exact:true }).click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bliss98_lang'))).toBe('pt');
+  await relaunchedLogin.getByLabel('Nome:', { exact:true }).fill('Disposable Settings Profile Test');
+  await relaunchedLogin.getByRole('button', { name:'Entrar', exact:true }).click();
+  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
+  await expect(settings).toBeVisible();
+  await openSection('appearance');
+  await expect(settings.locator('[data-toggle-blissos-darkmode]')).toBeChecked();
+  await expect(settings.locator('[data-set-wallpaper="galaxy-blue"]')).toHaveAttribute('aria-pressed', 'true');
+  await openSection('dock');
+  await expect(settings.locator('#settingsDockSize')).toHaveValue('100');
+});

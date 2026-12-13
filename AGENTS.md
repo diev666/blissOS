@@ -1,10 +1,12 @@
 # BLISS — Agent Instructions
 
-BLISS is DIEV's artistic web OS, with Bliss98, BlissOS and Bliss Aqua sharing functional infrastructure while preserving distinct visual identities. DIEV — Steve Jobs (CEO, Founder & Creative Director) holds final authority over direction, scope, approvals and phase closure. Jony Ive (Chief Design & Strategy Officer), Andy Hertzfeld (Lead Software Engineer) and Tim Cook (Cloudy, Chief Operating Officer) act within the responsibilities defined in `docs/DEVELOPMENT_STANDARDS.md`. Work only within the requested scope; agents must not advance phases automatically.
+BlissOS is DIEV's artistic web platform for the BLISS® creative universe. Its three user-facing systems are Bliss98, Bliss Platinum and Bliss X; they share functional infrastructure while preserving distinct visual identities. Official names are defined in `docs/PROJECT_VISION.md` and `docs/DESIGN_SYSTEM.md`. Preserve internal theme IDs, code identifiers and persisted data when updating display labels. DIEV — Steve Jobs (CEO, Founder & Creative Director) holds final authority over direction, scope, approvals and phase closure. Jony Ive (Chief Design & Strategy Officer), Andy Hertzfeld (Lead Software Engineer) and Tim Cook (Cloudy, Chief Operating Officer) act within the responsibilities defined in `docs/DEVELOPMENT_STANDARDS.md`. Work only within the requested scope; agents must not advance phases automatically.
 
 Use `docs/DEVELOPMENT_STANDARDS.md` as the authority for team responsibilities, methodology, policies, phase completion and the Internal Communication Protocol. Begin BLISS communications with the English `From`, `To` and `Subject` header and use optional fields only when relevant; do not invent approvals or responsibilities.
 
 ## Context Verification Policy
+
+Current authorized checkout: `/Volumes/PortableSSD/BlissOS Project/BlissOS`. Verify each task's instructed path and Git root before operating; this reference does not authorize another copy.
 
 - Consult original source files before making decisions based on previous work; use `docs/ROADMAP.md` as the canonical planning source.
 - Verify the version and integrity of files used, including supplied Visual Labs, JSONs, assets, reports and architecture materials where applicable.
@@ -38,7 +40,7 @@ Verify relevant claims against current source code. If documentation conflicts w
 - Evidence-based debugging: identify the actual failing layer, distinguish hypotheses from confirmed causes, and avoid repeating speculative fixes.
 - **Browser Testing Policy:** use only isolated virtual browsers or headless automation. Never use Computer Use/CUA on the user's physical/local desktop, enumerate its windows, capture its desktop, control its mouse or keyboard, interact with its open windows or steal focus. If isolated testing is unavailable, perform static checks and leave manual validation to DIEV. Use isolated test data; never submit synthetic scores to production leaderboards.
 - **Visual Validation Policy:** do not perform visual validation, screenshot comparison, or visual browser inspection unless DIEV explicitly requests it. DIEV performs the final visual review. Functional automation and static checks may still be run when authorized; report them separately.
-- Before creating a new Bliss Aqua control, consult `docs/AQUA_UI_KIT.md` and reuse its canonical `aqua-ui-*` class, structure and behavior API when applicable. Preserve app-specific materials and do not migrate existing controls without phase authorization.
+- Before creating a new Aqua control for Bliss X, consult `docs/AQUA_UI_KIT.md` and reuse its canonical `aqua-ui-*` class, structure and behavior API when applicable. Preserve app-specific materials and do not migrate existing controls without phase authorization.
 - **Aqua geometry rules:** honor Geometry Invariance—Light/Dark and Active/Inactive may change surface styling but preserve approved geometry unless a functional state requires otherwise. Controls placed in an Aqua titlebar use the opt-in `aqua-ui-titlebar-chrome` variant; content controls keep their normal approved Aqua Kit finish.
 - Read-only tasks must not change files (including docs), rebuild bundles or update cache identifiers.
 - For source changes, use the existing project build/check workflow where applicable: `node scripts/build-js-bundle.mjs`, syntax checks for modified JavaScript and bundle, cache version update when needed, and `git diff --check`. Report what was actually tested; static checks are not functional validation.

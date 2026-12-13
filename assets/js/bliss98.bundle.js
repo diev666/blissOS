@@ -14889,20 +14889,17 @@ function installLongPress(el, getTarget){
 }
 
 /* ===== Module: 03-i18n-and-theme.js ===== */
-      const I18N = {
+const I18N = {
         en: {
           'login.mobileNote': 'For the best experience, use a desktop computer.',
           'login.sub': 'Enter your name to login',
           'login.labelName': 'Name:',
           'login.placeholder': 'Enter your name',
-          'login.chooseOs': 'Choose Your OS',
-          'login.os.bliss98': 'Bliss98',
-          'login.os.blissos': 'BlissOS',
-          'login.os.blissaqua': 'Bliss Aqua',
+          'login.chooseOs': 'Choose your system',
           'login.hint': 'Hint: Ignorance is BLISS',
           'login.clear': 'Clear',
           'login.enter': 'Enter',
-          'login.copyright': '© BLISS / DIEV — Bliss 98 OS',
+          'login.copyright': '© BLISS / DIEV — {platform}',
 
           'common.soon': 'Soon.',
           'common.ok': 'OK',
@@ -14915,6 +14912,20 @@ function installLongPress(el, getTarget){
           'aria.startMenu': 'BLISS Menu',
           'aria.contextMenu': 'Context menu',
           'aria.close': 'Close',
+          'aria.booting': 'Booting system',
+          'aria.menuBar': 'BlissOS Menu Bar',
+          'aria.calendar': 'Calendar',
+          'aria.dock': 'BlissOS Dock',
+          'aria.appMenu': 'BlissOS App Menu',
+          'aria.activeAppMenu': 'BlissOS Active App Menu',
+          'aria.platformMenu': 'BlissOS Menu',
+          'aria.quickLaunch': 'Quick launch',
+          'aria.playerBrowse': 'Browse audio files',
+          'aria.playerView': 'View options',
+          'aria.playerFavorite': 'Mark as favorite',
+          'aria.playerMore': 'More options',
+          'aria.wallpaperPrevious': 'Previous wallpapers',
+          'aria.wallpaperNext': 'Next wallpapers',
           'start.menu': 'Menu',
 
           'menubar.file': 'File',
@@ -15228,8 +15239,8 @@ function installLongPress(el, getTarget){
           'settings.tab.sound': 'Sounds',
           'settings.tab.system': 'System',
           'settings.tab.performance': 'Performance',
-          'settings.general.title': 'BLISS 98',
-          'settings.general.desc': 'System properties and preferences for BLISS 98.',
+          'settings.general.title': '{platform}',
+          'settings.general.desc': 'System properties and preferences for {platform}.',
           'settings.general.user': 'User:',
           'settings.general.guest': 'Guest',
           'settings.general.version': 'Version:',
@@ -15237,11 +15248,11 @@ function installLongPress(el, getTarget){
           'settings.general.registeredName': 'A Bad Motherfucker',
           'settings.general.registeredCode': '616-FTP-420-333',
           'settings.languageTab': 'Language',
-          'settings.languageDesc': 'Choose your language for BLISS 98.',
+          'settings.languageDesc': 'Choose your language for {platform}.',
           'settings.lang.en': 'English',
           'settings.lang.pt': 'Português (BR)',
           'settings.appearanceTab': 'Appearance',
-          'settings.appearanceDesc': 'Customize how BLISS 98 looks.',
+          'settings.appearanceDesc': 'Customize how {platform} looks.',
           'settings.soundTab': 'Sounds',
           'settings.soundDesc': 'Control music and system volume levels.',
           'settings.sound.master': 'Master Volume',
@@ -15258,9 +15269,8 @@ function installLongPress(el, getTarget){
           'settings.dock.min': 'Min',
           'settings.dock.max': 'Max',
           'settings.dock.autohide': 'Automatically hide and show the Dock',
-          'settings.osTheme.title': 'Choose your OS',
-          'settings.osTheme.desc': 'Switch between Bliss98, BlissOS, and Bliss Aqua.',
-          'settings.tab.system': 'System',
+          'settings.osTheme.title': 'Choose your system',
+          'settings.osTheme.desc': 'Switch between the three BLISS systems.',
           'settings.systemTab': 'System',
           'settings.systemDesc': 'System clock and visual effects.',
           'settings.fullscreen.title': 'Fullscreen',
@@ -15278,10 +15288,7 @@ function installLongPress(el, getTarget){
           'settings.erase.desc': 'Reset settings or return BLISS to a clean first-run state.',
           'settings.erase.settings': 'Erase all settings',
           'settings.erase.content': 'Erase all content and settings',
-          'settings.osTheme.bliss98': 'Bliss 98',
-          'settings.osTheme.blissos': 'BlissOS',
-          'settings.osTheme.blissaqua': 'Bliss Aqua',
-          'blissos.menu.about': 'About This BlissOS',
+          'blissos.menu.about': 'About {platform}',
           'blissos.menu.settings': 'Control Panels',
           'blissos.appmenu.preferences': 'System Preferences…',
           'blissos.appmenu.hide': 'Hide',
@@ -15293,15 +15300,15 @@ function installLongPress(el, getTarget){
           'settings.titlebar.title': 'Window Title Color',
           'settings.titlebar.desc': 'Choose the color of the window title bars.',
           'settings.darkMode.title': 'Dark Mode',
-          'settings.darkMode.desc': 'Makes BLISS 98 darker and easier on the eyes.',
+          'settings.darkMode.desc': 'Makes this system darker and easier on the eyes.',
           'settings.darkMode.on': 'On',
           'settings.darkMode.off': 'Off',
-          'settings.blissosDark.title': 'BlissOS Dark Mode',
-          'settings.blissosDark.desc': 'Enables a dark Mac OS 9 inspired look for BlissOS.',
+          'settings.blissosDark.title': 'Dark Mode',
+          'settings.blissosDark.desc': 'Enables the dark appearance for this system.',
           'settings.blissosDark.on': 'On',
           'settings.blissosDark.off': 'Off',
-          'settings.blissosAqua.title': 'BlissOS Aqua Theme',
-          'settings.blissosAqua.desc': 'Enable the classic Apple Aqua look for BlissOS.',
+          'settings.blissosAqua.title': 'Bliss X Appearance',
+          'settings.blissosAqua.desc': 'Switch to the Aqua interface of Bliss X.',
           'settings.blissosAqua.on': 'On',
           'settings.blissosAqua.off': 'Off',
           'settings.retro.title': 'Glow',
@@ -15336,7 +15343,7 @@ function installLongPress(el, getTarget){
           'settings.scanlines.off': 'Off',
           
           'settings.blissosAccent.title': 'Accent Color',
-          'settings.blissosAccent.desc': 'Choose your BlissOS accent color.',
+          'settings.blissosAccent.desc': 'Choose this system’s accent color.',
           'blissosAccent.multicolor': 'Multicolor',
           'blissosAccent.blue': 'Blue',
           'blissosAccent.teal': 'Teal',
@@ -15394,7 +15401,7 @@ function installLongPress(el, getTarget){
           'menu.file.close': 'Close',
           'menu.file.logoff': 'Log off…',
           'menu.help.controls': 'Tips',
-          'menu.help.about': 'About BLISS 98',
+          'menu.help.about': 'About {platform}',
           'menu.special.emptyTrash': 'Empty Trash…',
           'menu.special.eject': 'Eject',
           'menu.special.eraseDisk': 'Erase Disk…',
@@ -15497,7 +15504,7 @@ function installLongPress(el, getTarget){
           'menu.videos.openNewTab': 'Open in new tab',
           'menu.videos.tips': 'Playback tips',
           'videos.channelLink': 'Watch on Youtube',
-          'videos.watchTitle': 'Watch inside BLISS 98',
+          'videos.watchTitle': 'Watch inside {platform}',
           'videos.openChannel': 'Watch channel videos',
           'videos.addKey': 'Add YouTube API Key…',
           'videos.noKey': 'Add a YouTube API key to load the full list. You can still watch here.',
@@ -15533,9 +15540,9 @@ function installLongPress(el, getTarget){
           'dialog.support.title': 'Support',
           'dialog.support.body': 'Report issues through the Contact window when available. We will keep the system updated.',
           'dialog.settingsWhat.title': 'Settings',
-          'dialog.settingsWhat.body': 'Adjust language, wallpaper, and window animations for BLISS 98.',
+          'dialog.settingsWhat.body': 'Adjust language, wallpaper, and window animations for {platform}.',
           'dialog.version.title': 'Version info',
-          'dialog.version.body': 'BLISS 98 — Build 98.0',
+          'dialog.version.body': '{platform} — Build 98.0',
           'dialog.credits.title': 'Credits',
           'dialog.credits.body': 'Created by DIEV.',
           'dialog.notAvailable.title': 'Coming soon',
@@ -15567,7 +15574,6 @@ function installLongPress(el, getTarget){
           'dialog.trash.emptyAction': 'Empty Trash',
 
           'wallpaper.classic': 'Classic Teal',
-          'wallpaper.blissos': 'BlissOS',
           'wallpaper.bigcat': 'Big Cat',
           'wallpaper.aqua': 'Aqua',
           'wallpaper.bliss': 'Sunrise',
@@ -15631,6 +15637,22 @@ function installLongPress(el, getTarget){
           'player.reimportHint': 'Re-import files to restore your playlist.',
           'player.drop': 'Drop audio files here',
           'player.flacUnsupported': 'Your browser does not support FLAC. Use MP3/WAV/OGG or another browser.',
+          'player.search': 'Search',
+          'player.browse': 'Browse',
+          'player.source': 'Source',
+          'player.source.library': 'Library',
+          'player.source.podcasts': 'Podcasts',
+          'player.source.partyShuffle': 'Party Shuffle',
+          'player.source.radio': 'Radio',
+          'player.source.musicStore': 'Music Store',
+          'player.source.recentlyPlayed': 'Recently Played',
+          'player.source.top25': 'Top 25 Most Played',
+          'player.column.name': 'Name',
+          'player.column.time': 'Time',
+          'player.column.artist': 'Artist',
+          'player.column.album': 'Album',
+          'player.songCount.one': '{count} song',
+          'player.songCount.other': '{count} songs',
           'dialog.playerHowTo.title': 'How to add songs',
           'dialog.playerHowTo.body': 'Add songs by dragging audio files into the player window, or click Add songs… to choose files.'
         },
@@ -15639,14 +15661,11 @@ function installLongPress(el, getTarget){
           'login.sub': 'Digite seu nome para entrar',
           'login.labelName': 'Nome:',
           'login.placeholder': 'Digite seu nome',
-          'login.chooseOs': 'Escolha seu OS',
-          'login.os.bliss98': 'Bliss98',
-          'login.os.blissos': 'BlissOS',
-          'login.os.blissaqua': 'Bliss Aqua',
+          'login.chooseOs': 'Escolha o sistema',
           'login.hint': 'Dica: Ignorância é BLISS',
           'login.clear': 'Limpar',
           'login.enter': 'Entrar',
-          'login.copyright': '© BLISS / DIEV — Bliss 98 OS',
+          'login.copyright': '© BLISS / DIEV — {platform}',
 
           'common.soon': 'Em breve.',
           'common.ok': 'OK',
@@ -15659,6 +15678,20 @@ function installLongPress(el, getTarget){
           'aria.startMenu': 'Menu BLISS',
           'aria.contextMenu': 'Menu de contexto',
           'aria.close': 'Fechar',
+          'aria.booting': 'Iniciando o sistema',
+          'aria.menuBar': 'Barra de menus do BlissOS',
+          'aria.calendar': 'Calendário',
+          'aria.dock': 'Dock do BlissOS',
+          'aria.appMenu': 'Menu de apps do BlissOS',
+          'aria.activeAppMenu': 'Menu do app ativo do BlissOS',
+          'aria.platformMenu': 'Menu do BlissOS',
+          'aria.quickLaunch': 'Acesso rápido',
+          'aria.playerBrowse': 'Procurar arquivos de áudio',
+          'aria.playerView': 'Opções de visualização',
+          'aria.playerFavorite': 'Marcar como favorita',
+          'aria.playerMore': 'Mais opções',
+          'aria.wallpaperPrevious': 'Papéis de parede anteriores',
+          'aria.wallpaperNext': 'Próximos papéis de parede',
           'start.menu': 'Menu',
 
           'menubar.file': 'Arquivo',
@@ -15675,7 +15708,7 @@ function installLongPress(el, getTarget){
 
           'app.clothes': 'Roupas',
           'app.music': 'Música',
-          'app.art': 'Artists',
+          'app.art': 'Artistas',
           'app.games': 'Jogos',
           'app.videos': 'Vídeos',
           'app.about': 'Sobre',
@@ -15702,7 +15735,7 @@ function installLongPress(el, getTarget){
           'games.doom': 'DOOM',
           'games.doom.open': 'Abrir no navegador',
           'games.doom.credits': 'Créditos e fontes',
-          'games.doom.touchControls': 'Touch Controls',
+          'games.doom.touchControls': 'Controles de toque',
           'games.minesweeper': 'Campo Minado',
           'games.dopeSkate': 'Dope Skate (beta)',
           'games.sewerSkater': 'Sewer Skater',
@@ -15777,12 +15810,12 @@ function installLongPress(el, getTarget){
           'minesweeper.difficulty': 'Dificuldade',
           'minesweeper.difficulty.beginner': 'Iniciante',
           'minesweeper.difficulty.intermediate': 'Intermediario',
-          'minesweeper.difficulty.expert': 'Expert',
+          'minesweeper.difficulty.expert': 'Especialista',
           'minesweeper.action.new': 'Novo tabuleiro',
           'minesweeper.action.restart': 'Reiniciar',
           'minesweeper.minesLeft': 'Minas restantes:',
           'minesweeper.timer': 'Tempo:',
-          'minesweeper.score': 'Score:',
+          'minesweeper.score': 'Pontuação:',
           'minesweeper.best': 'Recorde:',
           'minesweeper.status.ready': 'Pronto para o primeiro clique.',
           'minesweeper.status.playing': 'Limpe o tabuleiro.',
@@ -15802,9 +15835,9 @@ function installLongPress(el, getTarget){
           'minesweeper.cell.empty': 'Celula vazia',
           'skate.menu.play': 'Jogar',
           'skate.menu.settings': 'Configurações',
-          'skate.menu.shop': 'Shop',
+          'skate.menu.shop': 'Loja',
           'skate.menu.howto': 'Como jogar',
-          'skate.menu.leaderboard': 'Leaderboard',
+          'skate.menu.leaderboard': 'Placar',
           'skate.menu.playDesc': 'Skate away',
           'skate.action.start': 'Iniciar run',
           'skate.action.retry': 'Tentar de novo',
@@ -15812,9 +15845,9 @@ function installLongPress(el, getTarget){
           'skate.action.resume': 'Voltar ao jogo',
           'skate.action.back': 'Voltar ao menu',
           'skate.action.jump': 'Pular',
-          'skate.action.trick1': 'Trick 1',
-          'skate.action.trick2': 'Trick 2',
-          'skate.action.trick3': 'Trick 3',
+          'skate.action.trick1': 'Manobra 1',
+          'skate.action.trick2': 'Manobra 2',
+          'skate.action.trick3': 'Manobra 3',
           'mobile.controls.analog': 'ANALOG',
           'mobile.controls.select': 'SELECT',
           'mobile.controls.start': 'START',
@@ -15830,11 +15863,11 @@ function installLongPress(el, getTarget){
           'aria.mobile.controls.downRight': 'Baixo-direita',
           'aria.mobile.controls.downLeft': 'Baixo-esquerda',
           'aria.mobile.controls.upLeft': 'Cima-esquerda',
-          'skate.hud.score': 'Score',
+          'skate.hud.score': 'Pontuação',
           'skate.hud.combo': 'Combo',
           'skate.hud.best': 'Recorde',
           'skate.hud.cds': 'CDs',
-          'skate.gameOver': 'Game Over',
+          'skate.gameOver': 'Fim de jogo',
           'skate.grind.balance': 'Equilibrio',
           'skate.settings.difficulty': 'Dificuldade',
           'skate.settings.difficultyEasy': 'Fácil',
@@ -15843,15 +15876,15 @@ function installLongPress(el, getTarget){
           'skate.settings.sfx': 'Efeitos sonoros',
           'skate.settings.sfxOn': 'Ligado',
           'skate.settings.sfxOff': 'Desligado',
-          'skate.settings.hitboxes': 'Hitboxes',
+          'skate.settings.hitboxes': 'Caixas de colisão',
           'skate.settings.hitboxesOn': 'Ligado',
           'skate.settings.hitboxesOff': 'Desligado',
           'skate.shop.ground': 'Chao',
           'skate.shop.background': 'Fundo',
           'skate.shop.sky': 'Ceu',
-          'skate.shop.skater': 'Skater',
+          'skate.shop.skater': 'Skatista',
           'skate.shop.hat': 'Chapeu',
-          'skate.shop.board': 'Skate',
+          'skate.shop.board': 'Shape',
           'skate.shop.wheels': 'Rodas',
           'skate.shop.wallet': 'Carteira',
           'skate.shop.owned': 'Comprado',
@@ -15865,11 +15898,11 @@ function installLongPress(el, getTarget){
           'skate.howto.body': 'Pule, mande tricks no ar e mantenha o combo antes de aterrissar.',
           'skate.howto.controls': 'Controles',
           'skate.howto.controlsDesc': 'Pulo: Espaco/Seta cima/X. Tricks: Z/X/C ou Quadrado/Triangulo/Circulo.',
-          'skate.howto.trick1': 'Trick 1',
+          'skate.howto.trick1': 'Manobra 1',
           'skate.howto.trick1Desc': 'Kickflip no ar. Segure Esquerda/Direita para Heelflip.',
-          'skate.howto.trick2': 'Trick 2',
+          'skate.howto.trick2': 'Manobra 2',
           'skate.howto.trick2Desc': 'Shuv-it no ar. Segure Esquerda/Direita para Varial Kickflip.',
-          'skate.howto.trick3': 'Trick 3',
+          'skate.howto.trick3': 'Manobra 3',
           'skate.howto.trick3Desc': 'Hardflip no ar ou no grind.',
           'skate.howto.combo': 'Combos',
           'skate.howto.comboDesc': 'Tricks so contam no ar ou no grind. Encadeie antes de aterrissar para subir o multiplicador.',
@@ -15889,18 +15922,18 @@ function installLongPress(el, getTarget){
           'snake.pause': 'Pausar',
           'snake.resume': 'Continuar',
           'snake.paused': 'Pausado',
-          'snake.score': 'Score:',
-          'snake.highScore': 'High Score:',
+          'snake.score': 'Pontuação:',
+          'snake.highScore': 'Recorde:',
           'snake.length': 'Tamanho:',
           'snake.level': 'Nivel:',
-          'snake.bonus': 'Bonus:',
+          'snake.bonus': 'Bônus:',
           'snake.bonus.none': '--',
           'snake.speed': 'Velocidade:',
           'snake.speed.slow': 'Lento',
           'snake.speed.normal': 'Normal',
           'snake.speed.fast': 'Rápido',
           'snake.instructions': 'Use as setas ou WASD. No celular, deslize ou use o controle.',
-          'snake.gameOver': 'Game Over',
+          'snake.gameOver': 'Fim de jogo',
           'snake.playAgain': 'Jogar novamente',
 
           'menu.logoff': 'Sair…',
@@ -15967,9 +16000,9 @@ function installLongPress(el, getTarget){
           'settings.tab.dock': 'Dock',
           'settings.tab.sound': 'Sons',
           'settings.tab.system': 'Sistema',
-          'settings.tab.performance': 'Performance',
-          'settings.general.title': 'BLISS 98',
-          'settings.general.desc': 'Propriedades e ajustes do BLISS 98.',
+          'settings.tab.performance': 'Desempenho',
+          'settings.general.title': '{platform}',
+          'settings.general.desc': 'Propriedades e ajustes do {platform}.',
           'settings.general.user': 'Usuário:',
           'settings.general.guest': 'Convidado',
           'settings.general.version': 'Versão:',
@@ -15977,18 +16010,18 @@ function installLongPress(el, getTarget){
           'settings.general.registeredName': 'A Bad Motherfucker',
           'settings.general.registeredCode': '616-FTP-420-333',
           'settings.languageTab': 'Idioma',
-          'settings.languageDesc': 'Escolha o idioma do BLISS 98.',
+          'settings.languageDesc': 'Escolha o idioma do {platform}.',
           'settings.lang.en': 'English',
           'settings.lang.pt': 'Português (BR)',
           'settings.appearanceTab': 'Aparência',
-          'settings.appearanceDesc': 'Personalize o visual do BLISS 98.',
+          'settings.appearanceDesc': 'Personalize o visual do {platform}.',
           'settings.soundTab': 'Sons',
           'settings.soundDesc': 'Controle os volumes de música e do sistema.',
           'settings.sound.master': 'Volume geral',
           'settings.sound.music': 'Música',
           'settings.sound.system': 'Sons do sistema',
-          'settings.sound.toggleOn': 'On',
-          'settings.sound.toggleOff': 'Off',
+          'settings.sound.toggleOn': 'Ligado',
+          'settings.sound.toggleOff': 'Desligado',
           'settings.dock.desc': 'Ajuste tamanho, ampliacao e visibilidade do Dock.',
           'settings.dock.size': 'Tamanho:',
           'settings.dock.small': 'Pequeno',
@@ -15998,9 +16031,8 @@ function installLongPress(el, getTarget){
           'settings.dock.min': 'Min',
           'settings.dock.max': 'Max',
           'settings.dock.autohide': 'Ocultar e mostrar o Dock automaticamente',
-          'settings.osTheme.title': 'Escolha seu OS',
-          'settings.osTheme.desc': 'Alterna entre Bliss98, BlissOS e Bliss Aqua.',
-          'settings.tab.system': 'Sistema',
+          'settings.osTheme.title': 'Escolha o sistema',
+          'settings.osTheme.desc': 'Alterne entre os três sistemas BLISS.',
           'settings.systemTab': 'Sistema',
           'settings.systemDesc': 'Relogio e efeitos visuais do sistema.',
           'settings.fullscreen.title': 'Tela cheia',
@@ -16018,10 +16050,7 @@ function installLongPress(el, getTarget){
           'settings.erase.desc': 'Redefina ajustes ou volte o BLISS para um estado limpo de primeira visita.',
           'settings.erase.settings': 'Apagar todos os ajustes',
           'settings.erase.content': 'Apagar conteudo e ajustes',
-          'settings.osTheme.bliss98': 'Bliss 98',
-          'settings.osTheme.blissos': 'BlissOS',
-          'settings.osTheme.blissaqua': 'Bliss Aqua',
-          'blissos.menu.about': 'Sobre este BlissOS',
+          'blissos.menu.about': 'Sobre o {platform}',
           'blissos.menu.settings': 'Painel de Controle',
           'blissos.appmenu.preferences': 'Preferencias do sistema…',
           'blissos.appmenu.hide': 'Ocultar',
@@ -16033,18 +16062,18 @@ function installLongPress(el, getTarget){
           'settings.titlebar.title': 'Cor do topo da janela',
           'settings.titlebar.desc': 'Escolha a cor das barras de título.',
           'settings.darkMode.title': 'Modo Escuro',
-          'settings.darkMode.desc': 'Deixa o BLISS 98 mais escuro e confortável.',
+          'settings.darkMode.desc': 'Deixa este sistema mais escuro e confortável.',
           'settings.darkMode.on': 'Ligado',
           'settings.darkMode.off': 'Desligado',
-          'settings.blissosDark.title': 'Modo Escuro do BlissOS',
-          'settings.blissosDark.desc': 'Ativa um visual escuro inspirado no Mac OS 9 para o BlissOS.',
+          'settings.blissosDark.title': 'Modo Escuro',
+          'settings.blissosDark.desc': 'Ativa o visual escuro deste sistema.',
           'settings.blissosDark.on': 'Ligado',
           'settings.blissosDark.off': 'Desligado',
-          'settings.blissosAqua.title': 'Tema Aqua do BlissOS',
-          'settings.blissosAqua.desc': 'Ativa o visual clássico Aqua da Apple no BlissOS.',
+          'settings.blissosAqua.title': 'Visual do Bliss X',
+          'settings.blissosAqua.desc': 'Alterna para a interface Aqua do Bliss X.',
           'settings.blissosAqua.on': 'Ligado',
           'settings.blissosAqua.off': 'Desligado',
-          'settings.retro.title': 'Glow',
+          'settings.retro.title': 'Brilho',
           'settings.retro.desc': 'Adicione brilho nas janelas e ícones.',
           'settings.retro.on': 'Ligado',
           'settings.retro.off': 'Desligado',
@@ -16070,14 +16099,14 @@ function installLongPress(el, getTarget){
           'settings.aqua.searchPlaceholder': 'Buscar',
           'settings.aqua.category.personal': 'Pessoal',
           'settings.aqua.category.system': 'Sistema',
-          'settings.scanlinesTab': 'Scanlines',
-          'settings.scanlinesDesc': 'Adicione efeito de scanlines na tela.',
+          'settings.scanlinesTab': 'Linhas de varredura',
+          'settings.scanlinesDesc': 'Adicione um efeito de linhas de varredura à tela.',
           'settings.scanlines.on': 'Ligado',
           'settings.scanlines.off': 'Desligado',
 
           'settings.blissosAccent.title': 'Cor de destaque',
-          'settings.blissosAccent.desc': 'Escolha a cor de destaque do seu BlissOS.',
-          'blissosAccent.multicolor': 'Multicolor',
+          'settings.blissosAccent.desc': 'Escolha a cor de destaque deste sistema.',
+          'blissosAccent.multicolor': 'Multicolorido',
           'blissosAccent.blue': 'Azul',
           'blissosAccent.teal': 'Verde-água',
           'blissosAccent.purple': 'Roxo',
@@ -16133,8 +16162,8 @@ function installLongPress(el, getTarget){
           'menu.file.newWindow': 'Nova janela…',
           'menu.file.close': 'Fechar',
           'menu.file.logoff': 'Sair…',
-          'menu.help.controls': 'Tips',
-          'menu.help.about': 'Sobre BLISS 98',
+          'menu.help.controls': 'Dicas',
+          'menu.help.about': 'Sobre {platform}',
           'menu.special.emptyTrash': 'Esvaziar Lixeira…',
           'menu.special.eject': 'Ejetar',
           'menu.special.eraseDisk': 'Apagar Disco…',
@@ -16204,7 +16233,7 @@ function installLongPress(el, getTarget){
           'menu.settings.undo': 'Desfazer',
           'menu.settings.redo': 'Refazer',
           'menu.settings.fullscreen': 'Tela cheia',
-          'menu.settings.scanlines': 'Scanlines',
+          'menu.settings.scanlines': 'Linhas de varredura',
           'menu.settings.wallpaper': 'Papel de parede…',
           'menu.settings.what': 'O que é isso?',
 
@@ -16237,7 +16266,7 @@ function installLongPress(el, getTarget){
           'menu.videos.openNewTab': 'Abrir em nova aba',
           'menu.videos.tips': 'Dicas',
           'videos.channelLink': 'Assistir no Youtube',
-          'videos.watchTitle': 'Assista no BLISS 98',
+          'videos.watchTitle': 'Assista no {platform}',
           'videos.openChannel': 'Assistir vídeos do canal',
           'videos.addKey': 'Adicionar chave da API do YouTube…',
           'videos.noKey': 'Adicione uma chave da API do YouTube para carregar a lista completa. Ainda dá para assistir por aqui.',
@@ -16262,10 +16291,10 @@ function installLongPress(el, getTarget){
           'dialog.openTrack.title': 'Abrir faixa',
           'dialog.openTrack.desc': 'Escolha uma faixa da playlist.',
           'dialog.openTrack.open': 'Abrir',
-          'dialog.controls.title': 'Tips',
+          'dialog.controls.title': 'Dicas',
           'dialog.controls.body': 'Whenever in doubt, turn off your mind, relax, float downstream',
           'dialog.gamesHowTo.title': 'Como Jogar',
-          'dialog.gamesHowTo.body': 'Use arrow keys or WASD. On mobile, swipe or use the controller.',
+          'dialog.gamesHowTo.body': 'Use as setas do teclado ou WASD. No celular, deslize pela tela ou use o controle.',
           'dialog.where.title': 'Onde ouvir',
           'dialog.where.body': 'Estes são links oficiais da BLISS. Escolha uma plataforma para abrir ou copiar.',
           'dialog.playerTips.title': 'Dicas de reprodução',
@@ -16273,9 +16302,9 @@ function installLongPress(el, getTarget){
           'dialog.support.title': 'Suporte',
           'dialog.support.body': 'Reporte problemas pela janela de Contato quando estiver disponível. Vamos manter o sistema atualizado.',
           'dialog.settingsWhat.title': 'Configurações',
-          'dialog.settingsWhat.body': 'Ajuste idioma, papel de parede e animações das janelas do BLISS 98.',
+          'dialog.settingsWhat.body': 'Ajuste idioma, papel de parede e animações das janelas do {platform}.',
           'dialog.version.title': 'Informações da versão',
-          'dialog.version.body': 'BLISS 98 — Build 98.0',
+          'dialog.version.body': '{platform} — Build 98.0',
           'dialog.credits.title': 'Créditos',
           'dialog.credits.body': 'Criado por DIEV.',
           'dialog.notAvailable.title': 'Em breve',
@@ -16307,7 +16336,6 @@ function installLongPress(el, getTarget){
           'dialog.trash.emptyAction': 'Esvaziar Lixeira',
 
           'wallpaper.classic': 'Teal clássico',
-          'wallpaper.blissos': 'BlissOS',
           'wallpaper.bigcat': 'Big Cat',
           'wallpaper.aqua': 'Aqua',
           'wallpaper.bliss': 'Nascer do Sol',
@@ -16342,7 +16370,7 @@ function installLongPress(el, getTarget){
           'contact.title': 'Contato',
           'contact.label.instagramDIEV': 'Instagram (DIEV):',
           'contact.label.twitterDIEV': 'Twitter/X (DIEV):',
-          'contact.label.emailBusiness': 'Email (Business):',
+          'contact.label.emailBusiness': 'E-mail (comercial):',
           'contact.label.instagramBLISS': 'Instagram (BLISS):',
           'diev.title': 'DIEV',
           'diev.p1': 'Página oficial do DIEV.',
@@ -16353,11 +16381,11 @@ function installLongPress(el, getTarget){
 
           'player.title': 'BLISS Media Player',
           'player.now': 'Tocando:',
-          'player.play': 'Play',
+          'player.play': 'Reproduzir',
           'player.pause': 'Pausar',
           'player.prev': 'Anterior',
           'player.next': 'Próxima',
-          'player.vol': 'Vol',
+          'player.vol': 'Vol.',
           'player.shuffle': 'Aleatório',
           'player.repeat': 'Repetir',
           'player.repeat.off': 'Desligado',
@@ -16371,13 +16399,59 @@ function installLongPress(el, getTarget){
           'player.reimportHint': 'Reimporte os arquivos para restaurar sua playlist.',
           'player.drop': 'Solte arquivos de áudio aqui',
           'player.flacUnsupported': 'Seu navegador não suporta FLAC. Use MP3/WAV/OGG ou outro navegador.',
+          'player.search': 'Buscar',
+          'player.browse': 'Procurar',
+          'player.source': 'Fonte',
+          'player.source.library': 'Biblioteca',
+          'player.source.podcasts': 'Podcasts',
+          'player.source.partyShuffle': 'Reprodução aleatória',
+          'player.source.radio': 'Rádio',
+          'player.source.musicStore': 'Loja de músicas',
+          'player.source.recentlyPlayed': 'Reproduzidas recentemente',
+          'player.source.top25': '25 mais tocadas',
+          'player.column.name': 'Nome',
+          'player.column.time': 'Tempo',
+          'player.column.artist': 'Artista',
+          'player.column.album': 'Álbum',
+          'player.songCount.one': '{count} música',
+          'player.songCount.other': '{count} músicas',
           'dialog.playerHowTo.title': 'Como adicionar músicas',
           'dialog.playerHowTo.body': 'Adicione músicas arrastando arquivos de áudio para a janela do player, ou clique em Adicionar músicas… para escolher arquivos.'
         }
       };
 
+      const BLISS_IDENTITY_NAMES = Object.freeze({
+        platform: 'BlissOS',
+        systems: Object.freeze({
+          bliss98: 'Bliss98',
+          platinum: 'Bliss Platinum',
+          x: 'Bliss X'
+        })
+      });
+      const I18N_IDENTITY_KEYS = Object.freeze({
+        'brand.platform': 'platform',
+        'system.name.bliss98': 'bliss98',
+        'system.name.platinum': 'platinum',
+        'system.name.x': 'x'
+      });
+      const I18N_ALIASES = Object.freeze({
+        'login.os.bliss98': 'system.name.bliss98',
+        'settings.osTheme.bliss98': 'system.name.bliss98',
+        'login.os.blissos': 'system.name.platinum',
+        'settings.osTheme.blissos': 'system.name.platinum',
+        'wallpaper.blissos': 'system.name.platinum',
+        'login.os.blissaqua': 'system.name.x',
+        'settings.osTheme.blissaqua': 'system.name.x'
+      });
+
       function t(key){
-        return (I18N[state.lang] && I18N[state.lang][key]) || (I18N.en && I18N.en[key]) || key;
+        const resolvedKey = I18N_ALIASES[key] || key;
+        const identityKey = I18N_IDENTITY_KEYS[resolvedKey];
+        if(identityKey === 'platform') return BLISS_IDENTITY_NAMES.platform;
+        if(identityKey) return BLISS_IDENTITY_NAMES.systems[identityKey];
+        const language = I18N[state.lang] || I18N.en;
+        const message = language[resolvedKey] || I18N.en[resolvedKey] || key;
+        return message.replace(/\{platform\}/g, BLISS_IDENTITY_NAMES.platform);
       }
 
       function applyI18nTo(root){
@@ -17594,7 +17668,7 @@ function installLongPress(el, getTarget){
             if(titleEl) titleEl.textContent = title;
 
             const c = winEl.querySelector('.content');
-            if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer') {
+            if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer' && id !== 'videos') {
               c.innerHTML = CONTENT[id]();
             }
             applyI18nTo(winEl);
@@ -17638,9 +17712,6 @@ function installLongPress(el, getTarget){
           if(id === 'settings'){
             initSettingsTabs(winEl);
             applySettingsIcons(winEl);
-          }
-          if(id === 'videos'){
-            initVideosWindow(winEl);
           }
           if(id === 'seeker'){
             initSeekerWindow(winEl);
@@ -18640,15 +18711,15 @@ Eu sou o buffalo branco extinto`
                       <div class="mp-search-top">
                         <label class="mp-search-wrap" for="mpSearch">
                           <span class="mp-search-icon" aria-hidden="true"></span>
-                          <input id="mpSearch" type="search" placeholder="Search" />
+                          <input id="mpSearch" type="search" data-i18n-placeholder="player.search" placeholder="Search" />
                         </label>
-                        <button class="mp-browse-btn" type="button" aria-label="Browse">
+                        <button class="mp-browse-btn" type="button" aria-label="Browse audio files" data-i18n-aria="aria.playerBrowse">
                           <span class="mp-eye-dot">◉</span>
                         </button>
                       </div>
                       <div class="mp-search-labels">
-                        <span>Search</span>
-                        <span>Browse</span>
+                        <span data-i18n="player.search">Search</span>
+                        <span data-i18n="player.browse">Browse</span>
                       </div>
                     </div>
                   </div>
@@ -18656,46 +18727,46 @@ Eu sou o buffalo branco extinto`
 
                 <div class="mp-library-shell">
                   <div class="mp-source-panel">
-                    <div class="mp-source-head">Source</div>
+                    <div class="mp-source-head" data-i18n="player.source">Source</div>
                     <div class="mp-source-list">
                       <button class="mp-source-item active" type="button">
                         <span class="mp-source-glyph icon-library"></span>
-                        <span>Library</span>
+                        <span data-i18n="player.source.library">Library</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-podcast"></span>
-                        <span>Podcasts</span>
+                        <span data-i18n="player.source.podcasts">Podcasts</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-party"></span>
-                        <span>Party Shuffle</span>
+                        <span data-i18n="player.source.partyShuffle">Party Shuffle</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-radio"></span>
-                        <span>Radio</span>
+                        <span data-i18n="player.source.radio">Radio</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-store"></span>
-                        <span>Music Store</span>
+                        <span data-i18n="player.source.musicStore">Music Store</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-arrow"></span>
-                        <span>Recently Played</span>
+                        <span data-i18n="player.source.recentlyPlayed">Recently Played</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-arrow"></span>
-                        <span>Top 25 Most Played</span>
+                        <span data-i18n="player.source.top25">Top 25 Most Played</span>
                       </button>
                     </div>
                   </div>
 
                   <div class="mp-track-panel">
                     <div class="mp-track-head">
-                      <span>Name</span>
+                      <span data-i18n="player.column.name">Name</span>
                       <span></span>
-                      <span>Time</span>
-                      <span>Artist</span>
-                      <span>Album</span>
+                      <span data-i18n="player.column.time">Time</span>
+                      <span data-i18n="player.column.artist">Artist</span>
+                      <span data-i18n="player.column.album">Album</span>
                     </div>
                     <div class="mp-list" id="mpList"></div>
                   </div>
@@ -18711,9 +18782,9 @@ Eu sou o buffalo branco extinto`
                   <div class="mp-library-stats" id="mpStats">BLISS Library</div>
                   <div class="mp-status" id="mpMsg"></div>
                   <div class="mp-toolbar-right">
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="View">▥</button>
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="Star">*</button>
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="More">▴</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="View options" data-i18n-aria="aria.playerView">▥</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="Mark as favorite" data-i18n-aria="aria.playerFavorite">*</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="More options" data-i18n-aria="aria.playerMore">▴</button>
                   </div>
                   <div class="mp-corner-grip">◢</div>
                 </div>
@@ -19115,7 +19186,7 @@ Eu sou o buffalo branco extinto`
         `,
         settings: () => `
           <div class="settings-shell">
-            <div class="settings-tabs" role="tablist" aria-label="Settings">
+            <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
               <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
               <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
               <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
@@ -19131,15 +19202,15 @@ Eu sou o buffalo branco extinto`
                     <img class="pixel" src="./assets/themes/bliss98/icons/computer.png" data-settings-icon="computer.png" width="48" height="48" alt="" />
                   </div>
                   <div class="settings-summary">
-                    <strong data-i18n="settings.general.title">BLISS 98</strong>
-                    <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BLISS 98.</div>
+                    <strong data-i18n="settings.general.title">BlissOS</strong>
+                    <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BlissOS.</div>
                     <div class="settings-block tiny">
                       <span data-i18n="settings.general.user">User:</span>
                       <strong>${state.user ? state.user : t('settings.general.guest')}</strong>
                     </div>
                     <div class="tiny">
                       <span data-i18n="settings.general.version">Version:</span>
-                      <span>BLISS 98 — Build 98.0</span>
+                      <span data-i18n="dialog.version.body">${t('dialog.version.body')}</span>
                     </div>
                     <div class="settings-block tiny">
                       <div data-i18n="settings.general.registeredTo">Registered to:</div>
@@ -19156,7 +19227,7 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div>
                     <strong data-i18n="settings.languageTab">Language</strong>
-                    <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BLISS 98.</div>
+                    <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BlissOS.</div>
                   </div>
                 </div>
                 <div class="settings-actions">
@@ -19171,13 +19242,13 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div>
                     <strong data-i18n="settings.appearanceTab">Appearance</strong>
-                    <div class="tiny" data-i18n="settings.appearanceDesc">Customize how BLISS 98 looks.</div>
+                    <div class="tiny" data-i18n="settings.appearanceDesc">Customize how BlissOS looks.</div>
                   </div>
                 </div>
                 ${isBlissOS() ? `
                 <div class="settings-block" id="settingsBlissosAccent">
                   <strong data-i18n="settings.blissosAccent.title">Accent Color</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose your BlissOS accent color.</p>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose this system’s accent color.</p>
                   <div class="settings-actions color-swatches">
                     <div class="accent-swatch" data-set-blissos-accent="multicolor">
                       <div class="color-circle multicolor"></div>
@@ -19412,7 +19483,7 @@ Eu sou o buffalo branco extinto`
                 ` : ''}
                 <div class="settings-block bliss98-only" id="settingsDarkMode">
                   <strong data-i18n="settings.darkMode.title">Dark Mode</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes BLISS 98 darker and easier on the eyes.</p>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes this system darker and easier on the eyes.</p>
                   <div class="settings-actions">
                     <button class="btn bevel" type="button" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
                     <button class="btn bevel" type="button" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
@@ -19421,7 +19492,7 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-block blissos-only settings-appearance-quick" id="settingsBlissOSDarkMode">
                   <label class="settings-appearance-toggle settings-aqua-check">
                     <input type="checkbox" data-toggle-blissos-darkmode />
-                    <span>Dark Mode</span>
+                    <span data-i18n="settings.darkMode.title">Dark Mode</span>
                   </label>
                 </div>
                 <div class="settings-block" id="settingsWallpaper">
@@ -19429,14 +19500,14 @@ Eu sou o buffalo branco extinto`
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.wallpaperDesc">Choose a wallpaper for your desktop.</p>
                   <div class="wallpaper-mode-picker">
                     <strong class="wallpaper-mode-label" data-i18n="wallpaper.displayMode">Display mode</strong>
-                    <div class="wallpaper-mode-options" role="group" aria-label="Wallpaper display mode">
+                    <div class="wallpaper-mode-options" role="group" aria-label="Display mode" data-i18n-aria="wallpaper.displayMode">
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
                   <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers">◀</button>
+                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">◀</button>
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip" data-wallpaper-strip>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
@@ -19445,7 +19516,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissos">
                           <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissos.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">BlissOS</span>
+                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">Bliss Platinum</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bigcat">
                           <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/bigcat.png') center/cover no-repeat;"></span>
@@ -19493,7 +19564,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers">▶</button>
+                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">▶</button>
                   </div>
                 </div>
               </div>
@@ -19601,12 +19672,12 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-block" id="settingsOsTheme">
-                  <strong data-i18n="settings.osTheme.title">Choose your OS</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between Bliss98 and BlissOS.</p>
+                  <strong data-i18n="settings.osTheme.title">Choose your system</strong>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between the three BLISS systems.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss 98</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">BlissOS</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss Aqua</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss98</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsFullscreen">
@@ -21058,7 +21129,8 @@ function refreshICalLanguage(win){
         const stats = els && els.win ? els.win.querySelector('#mpStats') : null;
         if(!stats) return;
         const count = mp.tracks.length;
-        const countLabel = `${count} ${count === 1 ? 'song' : 'songs'}`;
+        const countKey = count === 1 ? 'player.songCount.one' : 'player.songCount.other';
+        const countLabel = t(countKey).replace('{count}', String(count));
         const totalSeconds = mp.tracks.reduce((acc, track)=>{
           if(track && Number.isFinite(track.duration) && track.duration > 0){
             return acc + track.duration;
@@ -22812,6 +22884,10 @@ function renderIcons(){
       function positionStartSubmenu(branch){
         const panel = branch.querySelector(':scope > .start-submenu');
         if(!panel || !$('#startMenu') || $('#startMenu').classList.contains('hidden')) return;
+        const previousScrollTop = panel.scrollTop;
+        const focusedSubItem = panel.contains(document.activeElement) && document.activeElement.classList.contains('start-sub-item')
+          ? document.activeElement
+          : null;
         panel.style.setProperty('display', 'block');
         panel.style.setProperty('visibility', 'hidden');
         panel.style.setProperty('max-height', 'none', 'important');
@@ -22838,6 +22914,14 @@ function renderIcons(){
         panel.style.setProperty('top', `${(y - parent.top) / scale}px`, 'important');
         panel.style.setProperty('max-height', `${usableHeight / scale}px`, 'important');
         panel.style.setProperty('overflow-y', 'auto');
+        panel.scrollTop = previousScrollTop;
+        if(focusedSubItem){
+          const itemRect = focusedSubItem.getBoundingClientRect();
+          const panelRect = panel.getBoundingClientRect();
+          const panelScale = panelRect.width / panel.offsetWidth || 1;
+          if(itemRect.bottom > panelRect.bottom) panel.scrollTop += (itemRect.bottom - panelRect.bottom) / panelScale;
+          if(itemRect.top < panelRect.top) panel.scrollTop -= (panelRect.top - itemRect.top) / panelScale;
+        }
         panel.style.removeProperty('visibility');
         panel.style.removeProperty('display');
       }
@@ -23921,8 +24005,12 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             return openApp(appId, opts);
           }
           const wasMinimized = !!w.minimized;
-          w.minimized = false;
           const el = document.getElementById(`win_${appId}`);
+          if(wasMinimized && el){
+            applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+            if(state.hiddenApps) state.hiddenApps.delete(appId);
+          }
+          w.minimized = false;
           if(el){
             if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
@@ -24834,7 +24922,7 @@ function toggleFitWindow(appId) {
             ${appId === 'games' ? '' : `<div class="statusbar">
               <span data-i18n="status.ready">${t('status.ready')}</span>
               <span class="status-center" data-i18n="about.footer">${t('about.footer')}</span>
-              <span>BLISS 98</span>
+              <span data-i18n="brand.platform">${t('brand.platform')}</span>
             </div>`}
           </div>
           <div class="resize" title="${t('win.resize')}"></div>
@@ -26103,6 +26191,7 @@ function renderBlissOSDock(){
   dock.classList.toggle('hidden', !blissos);
   if(!blissos){
     dock.style.removeProperty('--blissos-dock-scale');
+    dock.style.removeProperty('--aqua-dock-inner-max-w');
     dock.style.removeProperty('--blissos-dock-opacity');
     clearClassicMobileDockVars();
     clearMobileDesktopInset();
@@ -26211,6 +26300,12 @@ function renderBlissOSDock(){
         const dockViewportSig = fitAquaDock ? Math.round(getDockViewportWidth()) : 0;
         let aquaDockScale = 1;
         if(isAquaDock){
+          if(compactAquaDock){
+            // Let the centered tray retain its full content width; scaling a capped box leaves overflowing icons uncentered.
+            dock.style.setProperty('--aqua-dock-inner-max-w', 'none');
+          } else {
+            dock.style.removeProperty('--aqua-dock-inner-max-w');
+          }
           if(fitAquaDock){
             const fitScale = getAquaMobileDockFitScale(finalAquaFitMetrics);
             aquaDockScale = aquaSizeScale * fitScale;
@@ -26222,6 +26317,7 @@ function renderBlissOSDock(){
             document.body.style.setProperty('--mobile-desktop-bottom-inset', `${Math.round(((54 + 16) * aquaDockScale) + 22)}px`);
           }
         } else {
+          dock.style.removeProperty('--aqua-dock-inner-max-w');
           dock.style.removeProperty('--blissos-dock-scale');
         }
         const dockSizeSignature = isAquaDock ? 'aqua-scaled' : dockSize;
@@ -26600,6 +26696,13 @@ function getViewportSafeRestoreRect(appId, w, winEl, preferredRect = null){
   return normalizeWindowRect(rect, area, 16);
 }
 
+function applyViewportSafeWindowRect(appId, w, winEl, preferredRect = null){
+  const rect = getViewportSafeRestoreRect(appId, w, winEl, preferredRect);
+  if(!rect) return null;
+  assignWindowRect(winEl, w, rect);
+  return rect;
+}
+
 function restoreWindow(appId){
   const w = state.windows.get(appId);
   if(!w || !w.minimized) return;
@@ -26614,7 +26717,7 @@ function restoreWindow(appId){
   notifyGameRuntimeLifecycle(appId, 'restore');
   const el = document.getElementById(`win_${appId}`);
   if(el){
-    assignWindowRect(el, w, getViewportSafeRestoreRect(appId, w, el));
+    applyViewportSafeWindowRect(appId, w, el);
     el.classList.remove('hidden');
     animateWindowFromTaskbar(el, appId);
   }
@@ -27719,17 +27822,10 @@ function restoreFromDock(appId){
   cancelDockAnimation(appId);
   const dockItem = getDockItemEl(appId);
   if (dockItem) dockItem.classList.remove('minimized');
-  const last = getViewportSafeRestoreRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+  const last = applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+  if(!last) return;
   w.minimized = false;
   notifyGameRuntimeLifecycle(appId, 'restore');
-  w.left = last.left;
-  w.top = last.top;
-  w.width = last.width;
-  w.height = last.height;
-  el.style.left = w.left + 'px';
-  el.style.top = w.top + 'px';
-  el.style.width = w.width + 'px';
-  el.style.height = w.height + 'px';
   // Match minimize behavior: when the BlissOS/Aqua animations toggle is on,
   // always play the reverse Genie even if the OS requests reduced motion.
   const reduceMotion = !state.animations;

@@ -1048,6 +1048,10 @@ function renderIcons(){
       function positionStartSubmenu(branch){
         const panel = branch.querySelector(':scope > .start-submenu');
         if(!panel || !$('#startMenu') || $('#startMenu').classList.contains('hidden')) return;
+        const previousScrollTop = panel.scrollTop;
+        const focusedSubItem = panel.contains(document.activeElement) && document.activeElement.classList.contains('start-sub-item')
+          ? document.activeElement
+          : null;
         panel.style.setProperty('display', 'block');
         panel.style.setProperty('visibility', 'hidden');
         panel.style.setProperty('max-height', 'none', 'important');
@@ -1074,6 +1078,14 @@ function renderIcons(){
         panel.style.setProperty('top', `${(y - parent.top) / scale}px`, 'important');
         panel.style.setProperty('max-height', `${usableHeight / scale}px`, 'important');
         panel.style.setProperty('overflow-y', 'auto');
+        panel.scrollTop = previousScrollTop;
+        if(focusedSubItem){
+          const itemRect = focusedSubItem.getBoundingClientRect();
+          const panelRect = panel.getBoundingClientRect();
+          const panelScale = panelRect.width / panel.offsetWidth || 1;
+          if(itemRect.bottom > panelRect.bottom) panel.scrollTop += (itemRect.bottom - panelRect.bottom) / panelScale;
+          if(itemRect.top < panelRect.top) panel.scrollTop -= (panelRect.top - itemRect.top) / panelScale;
+        }
         panel.style.removeProperty('visibility');
         panel.style.removeProperty('display');
       }
@@ -2157,8 +2169,12 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             return openApp(appId, opts);
           }
           const wasMinimized = !!w.minimized;
-          w.minimized = false;
           const el = document.getElementById(`win_${appId}`);
+          if(wasMinimized && el){
+            applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+            if(state.hiddenApps) state.hiddenApps.delete(appId);
+          }
+          w.minimized = false;
           if(el){
             if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
@@ -3070,7 +3086,7 @@ function toggleFitWindow(appId) {
             ${appId === 'games' ? '' : `<div class="statusbar">
               <span data-i18n="status.ready">${t('status.ready')}</span>
               <span class="status-center" data-i18n="about.footer">${t('about.footer')}</span>
-              <span>BLISS 98</span>
+              <span data-i18n="brand.platform">${t('brand.platform')}</span>
             </div>`}
           </div>
           <div class="resize" title="${t('win.resize')}"></div>
@@ -4339,6 +4355,7 @@ function renderBlissOSDock(){
   dock.classList.toggle('hidden', !blissos);
   if(!blissos){
     dock.style.removeProperty('--blissos-dock-scale');
+    dock.style.removeProperty('--aqua-dock-inner-max-w');
     dock.style.removeProperty('--blissos-dock-opacity');
     clearClassicMobileDockVars();
     clearMobileDesktopInset();
@@ -4447,6 +4464,12 @@ function renderBlissOSDock(){
         const dockViewportSig = fitAquaDock ? Math.round(getDockViewportWidth()) : 0;
         let aquaDockScale = 1;
         if(isAquaDock){
+          if(compactAquaDock){
+            // Let the centered tray retain its full content width; scaling a capped box leaves overflowing icons uncentered.
+            dock.style.setProperty('--aqua-dock-inner-max-w', 'none');
+          } else {
+            dock.style.removeProperty('--aqua-dock-inner-max-w');
+          }
           if(fitAquaDock){
             const fitScale = getAquaMobileDockFitScale(finalAquaFitMetrics);
             aquaDockScale = aquaSizeScale * fitScale;
@@ -4458,6 +4481,7 @@ function renderBlissOSDock(){
             document.body.style.setProperty('--mobile-desktop-bottom-inset', `${Math.round(((54 + 16) * aquaDockScale) + 22)}px`);
           }
         } else {
+          dock.style.removeProperty('--aqua-dock-inner-max-w');
           dock.style.removeProperty('--blissos-dock-scale');
         }
         const dockSizeSignature = isAquaDock ? 'aqua-scaled' : dockSize;
@@ -4836,6 +4860,13 @@ function getViewportSafeRestoreRect(appId, w, winEl, preferredRect = null){
   return normalizeWindowRect(rect, area, 16);
 }
 
+function applyViewportSafeWindowRect(appId, w, winEl, preferredRect = null){
+  const rect = getViewportSafeRestoreRect(appId, w, winEl, preferredRect);
+  if(!rect) return null;
+  assignWindowRect(winEl, w, rect);
+  return rect;
+}
+
 function restoreWindow(appId){
   const w = state.windows.get(appId);
   if(!w || !w.minimized) return;
@@ -4850,7 +4881,7 @@ function restoreWindow(appId){
   notifyGameRuntimeLifecycle(appId, 'restore');
   const el = document.getElementById(`win_${appId}`);
   if(el){
-    assignWindowRect(el, w, getViewportSafeRestoreRect(appId, w, el));
+    applyViewportSafeWindowRect(appId, w, el);
     el.classList.remove('hidden');
     animateWindowFromTaskbar(el, appId);
   }
@@ -5955,17 +5986,10 @@ function restoreFromDock(appId){
   cancelDockAnimation(appId);
   const dockItem = getDockItemEl(appId);
   if (dockItem) dockItem.classList.remove('minimized');
-  const last = getViewportSafeRestoreRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+  const last = applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
+  if(!last) return;
   w.minimized = false;
   notifyGameRuntimeLifecycle(appId, 'restore');
-  w.left = last.left;
-  w.top = last.top;
-  w.width = last.width;
-  w.height = last.height;
-  el.style.left = w.left + 'px';
-  el.style.top = w.top + 'px';
-  el.style.width = w.width + 'px';
-  el.style.height = w.height + 'px';
   // Match minimize behavior: when the BlissOS/Aqua animations toggle is on,
   // always play the reverse Genie even if the OS requests reduced motion.
   const reduceMotion = !state.animations;

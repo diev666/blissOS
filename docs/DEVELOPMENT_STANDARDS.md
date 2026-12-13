@@ -1,4 +1,4 @@
-# BLISS — Development Standards
+# BlissOS — Development Standards
 
 **Versão inicial:** 2026-12-09. Regras de trabalho aprovadas e orientações para manutenção.
 
@@ -26,7 +26,9 @@ Não iniciar fases futuras automaticamente, não modificar design aprovado por c
 
 ## 2. Documentation SSOT, código e DRY
 
-Cada documento oficial tem uma fonte autoritativa: `PROJECT_VISION.md` (visão/objetivos), `ROADMAP.md` (planejamento, sequência e estados), `ARCHITECTURE.md` (contratos técnicos vigentes), `DESIGN_SYSTEM.md` (identidades e padrões visuais aprovados), `DECISIONS.md` (decisões, justificativas e substituições), este documento (metodologia, autoridade e políticas), `TECHNICAL_DEBT.md` (dívidas e critérios), `AGENTS.md` (instruções operacionais), `AQUA_UI_KIT.md` (contratos especializados Aqua), `ADDING_GAMES.md` (integração de jogos), `ASSET_GUIDELINES.md` (assets) e `docs/audits/` (evidências históricas).
+Cada documento oficial tem uma fonte autoritativa: `PROJECT_VISION.md` (visão, identidade oficial e objetivos), `ROADMAP.md` (planejamento, sequência e estados), `ARCHITECTURE.md` (contratos técnicos vigentes), `DESIGN_SYSTEM.md` (identidades e padrões visuais aprovados), `DECISIONS.md` (decisões, justificativas e substituições), este documento (metodologia, autoridade e políticas), `TECHNICAL_DEBT.md` (dívidas e critérios), `AGENTS.md` (instruções operacionais), `AQUA_UI_KIT.md` (contratos especializados Aqua), `ADDING_GAMES.md` (integração de jogos), `ASSET_GUIDELINES.md` (assets) e `docs/audits/` (evidências históricas).
+
+A nomenclatura oficial de plataforma e sistemas vem de `PROJECT_VISION.md`; `DESIGN_SYSTEM.md` registra os rótulos exibidos e os IDs internos correspondentes. Preserve nomes históricos, identificadores e dados; atualizações de rótulos visíveis exigem autorização explícita e não renomeiam IDs ou preferências.
 
 Separe contrato vigente, planejamento, decisão e evidência; use referências cruzadas em vez de cópias de estados voláteis. Preserve histórico e relacione explicitamente decisões substituídas. Código implementado não comprova aprovação. Documentação não substitui Context Verification; registre lacunas sem preenchê-las por suposição.
 

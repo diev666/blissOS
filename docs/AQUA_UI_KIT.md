@@ -735,7 +735,7 @@ A inicialização padrão delega eventos na raiz do documento. Para um subtree i
 ## Regras para consumidores
 
 1. Reutilize uma classe/estrutura existente antes de criar um controle Aqua novo.
-2. Mantenha mudanças de aparência universal em `assets/themes/aqua/css/aqua-ui-kit.css`, restritas ao seletor do Bliss Aqua. Evite cópias em CSS de aplicativos.
+2. Mantenha mudanças de aparência universal em `assets/themes/aqua/css/aqua-ui-kit.css`, restritas à superfície Aqua do Bliss X. Evite cópias em CSS de aplicativos.
 3. Preserve controles específicos e seus materiais de Game Center, iCal, Contacts, Media Player, Dock, Seeker e Settings até uma migração aprovada.
 4. Mudanças de valores aprovados exigem aprovação visual; compare Light/Dark, estados, dimensões fracionárias e todos os consumidores. Não reconstrua regras a partir de `modes` nem arredonde valores.
 5. Mantenha a API genérica; o consumidor liga eventos a capabilities, dados e navegação verdadeiros.
@@ -767,7 +767,7 @@ DIEV aprovou integralmente a revisão após **21/21 testes**: Visual Corrections
 | Combo Box: gradiente novo somente Light; gradiente Dark aprovado preservado | Aprovado | Aprovado | Incluído na aprovação manual agregada B.3.1 |
 | Back/Forward: hover/pressed afeta somente o segmento acionado; disabled independente; sem seleção persistente por clique | Aprovado | Aprovado | Incluído na aprovação manual agregada B.3.1 |
 | Focus Ring: mouse/touch sem anel; Tab/Shift+Tab e navegação por teclado com anel; input mantém foco/cursor | Aprovado | Aprovado | Incluído na aprovação manual agregada B.3.1 |
-| Isolamento em Bliss98 e BlissOS clássico | Aprovado | N/A | Incluído na aprovação manual agregada B.3.1 |
+| Isolamento em Bliss98 e Bliss Platinum | Aprovado | N/A | Incluído na aprovação manual agregada B.3.1 |
 | Preservação dos demais componentes do kit | Aprovado | Aprovado | Incluído na aprovação manual agregada B.3.1 |
 
 A aprovação manual substitui o estado de reteste pendente registrado antes da validação. Build e verificações estáticas continuam distintos da aprovação visual/funcional manual.
@@ -787,7 +787,7 @@ Cobertura aprovada: 46 componentes/161 partes. A B.3.1 está aprovada por DIEV a
 
 ## B.5 — Titlebar Chrome Variant
 
-`aqua-ui-titlebar-chrome` é uma variante semântica reutilizável para controles colocados sobre a titlebar metálica do Bliss Aqua. Ela não é um componente adicional e não muda a aparência padrão dos 46 componentes aprovados. A variante aplica tokens de superfície Light e Dark e estilos de hover/pressed a controles compatíveis; Back/Forward mantém o fundo único do grupo e os estados individuais já aprovados na B.3.1. Foco acionado por mouse/touch continua sem ring; foco de teclado permanece acessível pelo comportamento universal.
+`aqua-ui-titlebar-chrome` é uma variante semântica reutilizável para controles colocados sobre a titlebar metálica de Bliss X no estilo Aqua. Ela não é um componente adicional e não muda a aparência padrão dos 46 componentes aprovados. A variante aplica tokens de superfície Light e Dark e estilos de hover/pressed a controles compatíveis; Back/Forward mantém o fundo único do grupo e os estados individuais já aprovados na B.3.1. Foco acionado por mouse/touch continua sem ring; foco de teclado permanece acessível pelo comportamento universal.
 
 Use a classe no wrapper de Settings Gear ou no container de um Back/Forward e também nos seus botões, quando a estrutura exigir. A variante só entra em vigor dentro de `body[data-theme="blissos"][data-blissos-style="aqua"]`. Botões inseridos no conteúdo continuam usando a superfície Aqua normal.
 
@@ -803,6 +803,6 @@ Os tokens geométricos do shell ficam em `assets/themes/aqua/css/aqua-game-windo
 
 O renderer deriva controles do `game.runtime.capabilities` e das ações do adapter, não da matriz de demonstração. O Gear contém áudio/Mute, créditos e ações especiais verdadeiras; Fullscreen é um controle separado. Back/Forward fica ausente nos 12 jogos atuais por não haver navegação declarada. O menu e os controles deslocados usam os mesmos nós existentes, listeners e estado por instância; alternar tema os devolve às posições originais sem remontar o runtime. A Phase C estava fora do escopo original de B.5 e foi posteriormente executada e aprovada como fase independente; ver o histórico e estado em [ROADMAP.md](ROADMAP.md).
 
-Minesweeper é uma exceção autorizada à projeção por capabilities, pois seu controle de dificuldade e ação New Board já existem no runtime nativo. O menu Aqua cria opções de rádio a partir do select existente, sincroniza `aria-checked` com seu valor e usa o evento `change` original; move o botão New Board existente e oculta o select e Restart enquanto a apresentação Aqua está aplicada. Ao alternar para BlissOS clássico ou Bliss98, restaura a apresentação original sem reiniciar a partida. O submenu usa `.menu-item` e os handlers de teclado delegados existentes; não adiciona novos controles ao Aqua UI Kit.
+Minesweeper é uma exceção autorizada à projeção por capabilities, pois seu controle de dificuldade e ação New Board já existem no runtime nativo. O menu Aqua cria opções de rádio a partir do select existente, sincroniza `aria-checked` com seu valor e usa o evento `change` original; move o botão New Board existente e oculta o select e Restart enquanto a apresentação Aqua está aplicada. Ao alternar para Bliss Platinum ou Bliss98, restaura a apresentação original sem reiniciar a partida. O submenu usa `.menu-item` e os handlers de teclado delegados existentes; não adiciona novos controles ao Aqua UI Kit.
 
 O estado de implementação, valores geométricos, matriz das 12 capabilities e resultados B.5 ficam em [docs/audits/B5_IMPLEMENTATION.md](audits/B5_IMPLEMENTATION.md). DIEV aprovou a validação manual final B.5 em 65/65 em 11/12/2026; os resultados estáticos continuam identificados separadamente dos resultados manuais.

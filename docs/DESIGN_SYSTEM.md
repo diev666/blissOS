@@ -1,4 +1,4 @@
-# BLISS — Design System
+# BlissOS — Design System
 
 **Snapshot:** 2026-12-12. Direção visual e decisões aprovadas; não é uma especificação completa de todos os valores CSS. Antes de alterar o design, extrair valores reais conforme o Simulation Method. Estados das fases e resultados de validação ficam em [ROADMAP.md](ROADMAP.md); este documento registra contratos visuais, não progresso.
 
@@ -16,17 +16,19 @@ DIEV aprova mudanças visuais. Referências históricas são guias de linguagem 
 
 ## 2. Identidade por tema
 
-| Tema | Direção | Evitar |
-| --- | --- | --- |
-| Bliss98 | Windows 98, aparência clássica, relevo e contornos nítidos, controles tradicionais e taskbar. | Importar efeitos Aqua ou modernos sem aprovação. |
-| BlissOS | Mac OS clássico / Platinum, controles e superfícies coerentes com a referência; validar as variantes existentes no código. | Glassmorphism, blur excessivo e arredondamento moderno sem justificativa. |
-| Bliss Aqua | OS X Lion e Mountain Lion; superfícies materiais, gradientes, profundidade, traffic lights, Dock tridimensional, skeuomorphism. | Flat design genérico e alterar texturas aprovadas por conveniência. |
+| Identidade oficial | Direção | Nome/identificador atual no runtime | Evitar |
+| --- | --- | --- | --- |
+| Bliss98 | Windows 98, aparência clássica, relevo e contornos nítidos, controles tradicionais e taskbar. | Bliss98 (`bliss98`). | Importar efeitos Aqua ou modernos sem aprovação. |
+| Bliss Platinum | Mac OS clássico / Platinum, controles e superfícies coerentes com a referência; validar as variantes existentes no código. | Bliss Platinum (`blissos`). | Glassmorphism, blur excessivo e arredondamento moderno sem justificativa. |
+| Bliss X | OS X Lion e Mountain Lion; superfícies materiais, gradientes, profundidade, traffic lights, Dock tridimensional, skeuomorphism. | Bliss X (`blissaqua`). | Flat design genérico e alterar texturas aprovadas por conveniência. |
+
+Os nomes oficiais de exibição são Bliss98, Bliss Platinum e Bliss X; o seletor de login e Settings usam esses nomes em EN/PT. Os IDs internos `bliss98`, `blissos` e `blissaqua`, chaves, classes, caminhos e valores visuais permanecem estáveis. Não reescrever registros históricos.
 
 Não assumir que todos os aplicativos de um tema precisam da mesma textura: a biblioteca Games tem madeira/feltro, mas suas janelas de execução usam chrome padrão do tema.
 
 ## 3. Aqua UI Kit universal
 
-O Aqua UI Kit, implementado na B.3 a partir dos 46 componentes aprovados do Visual Lab v2.1, é a fonte reutilizável de controles genéricos do Bliss Aqua. Consultar [AQUA_UI_KIT.md](AQUA_UI_KIT.md) para as classes públicas `aqua-ui-*`, estruturas, estados, modos Light/Dark, API e galeria. Seus estilos são limitados a `body[data-theme="blissos"][data-blissos-style="aqua"]`.
+O Aqua UI Kit, implementado na B.3 a partir dos 46 componentes aprovados do Visual Lab v2.1, é a fonte reutilizável de controles genéricos da apresentação Aqua do Bliss X. Consultar [AQUA_UI_KIT.md](AQUA_UI_KIT.md) para as classes públicas `aqua-ui-*`, estruturas, estados, modos Light/Dark, API e galeria. Seus estilos são limitados a `body[data-theme="blissos"][data-blissos-style="aqua"]`. O nome, arquivo e API atuais permanecem Aqua UI Kit nesta etapa; a Phase U planeja sua função futura como X Kit, sem renomeação agora.
 
 O kit disponibiliza controles para adoção futura. Não substitua automaticamente Game Center, iCal, Contacts, Media Player, Dock, Seeker ou Settings: preserve madeira, feltro, couro, papel, texturas e outros materiais específicos até uma fase de integração autorizada. Os valores visuais do kit vêm do CSS exportado aprovado; não os aproximar nem reconstruir dos objetos de modo.
 

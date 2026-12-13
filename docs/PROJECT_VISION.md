@@ -1,22 +1,24 @@
-# BLISS — Project Vision
+# BlissOS — Project Vision
 
 > Ignorance is BLISS.
 
 **Responsável pela direção artística:** DIEV  
-**Estado:** visão de projeto e princípios de produto · 2026-12-09
+**Estado:** visão e identidade do projeto · revisada em 2026-12-12; versão inicial em 2026-12-09
 
 ## 1. Propósito
 
-BLISS é um projeto artístico multidisciplinar que reúne música, moda, skate, design, audiovisual, poesia e experimentação digital. A experiência web utiliza a metáfora de um sistema operacional para organizar esses universos em um espaço que pode ser explorado, personalizado e vivido, não apenas navegado como um portfólio convencional.
+BLISS® é o universo artístico multidisciplinar de DIEV, que reúne música, moda, skate, design, audiovisual, poesia e experimentação digital. **BlissOS** é sua plataforma interativa na web: organiza esses universos em três ambientes inspirados por sistemas históricos, para serem explorados, personalizados e vividos, não apenas navegados como um portfólio convencional.
 
 A marca nasceu em torno de streetwear e skate, com uma postura independente e original. Ideias de desapego, saúde mental e filosofia budista integram seu contexto criativo. Essas referências orientam a identidade; não são requisitos técnicos nem obrigam todo aplicativo a repetir a mesma estética.
 
 ## 2. Identidade
 
-- Nome do projeto: **BLISS**.
+- Nome da plataforma: **BlissOS**; marca e universo criativo: **BLISS®**.
 - Nome artístico e assinatura: **DIEV**, sempre em maiúsculas e sem tradução.
+- Direção artística: **Historical Refinement** — recriar com alta fidelidade a aparência, personalidade e experiência de sistemas históricos, preservando a liberdade criativa de DIEV para adaptar elementos.
+- Natureza: experiência digital interativa, artística e nostálgica; não é um sistema operacional convencional.
 - Site de referência: `https://dievbliss.com/`.
-- Repositório de referência: `diev666/bliss98`.
+- Repositório privado de referência: `diev666/BlissOS`.
 - Idiomas da experiência: inglês e português; inglês como padrão histórico de entrada, sujeito à confirmação do fluxo atual.
 
 ## 3. Experiência do produto
@@ -30,8 +32,8 @@ A experiência deve valorizar descoberta, liberdade de organização e atenção
 | Sistema | Referência e intenção |
 | --- | --- |
 | Bliss98 | Windows 98: interface clássica, contornos e controles tradicionais, taskbar e linguagem visual de desktop retrô. |
-| BlissOS | Mac OS clássico, especialmente referências Platinum/Mac OS 9; confirmar variantes existentes antes de mudanças globais. |
-| Bliss Aqua | OS X Lion/Mountain Lion: profundidade, materiais realistas, Aqua, Dock tridimensional e skeuomorphism. |
+| Bliss Platinum | Mac OS clássico, especialmente referências Platinum/Mac OS 9; confirmar variantes existentes antes de mudanças globais. |
+| Bliss X | Mac OS X Lion/Mountain Lion: profundidade, materiais realistas, Aqua, Dock tridimensional e skeuomorphism. |
 
 A infraestrutura funcional deve ser compartilhada. A identidade visual de cada sistema deve ser respeitada; não uniformizar visualmente os três por conveniência de engenharia.
 

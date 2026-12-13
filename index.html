@@ -51,9 +51,11 @@
         document.documentElement.classList.toggle('old-crt', enabled);
       })();
     </script>
-    <title>BLISS 98</title>
-    <meta name="description" content="BLISS 98: um desktop retrô interativo com jogos, música, vídeos e personalização." />
-    <meta property="og:title" content="BLISS 98" />
+    <title>BlissOS — BLISS®</title>
+    <meta name="application-name" content="BlissOS" />
+    <meta name="description" content="BlissOS: um desktop retrô interativo com jogos, música, vídeos e personalização." />
+    <meta property="og:title" content="BlissOS — BLISS®" />
+    <meta property="og:site_name" content="BlissOS" />
     <meta property="og:description" content="Um desktop retrô interativo com jogos, música, vídeos e personalização." />
     <meta property="og:type" content="website" />
     <!-- Site icon (PNG transparente) -->
@@ -3775,6 +3777,14 @@
         outline-offset:-1px;
       }
       body[data-theme="blissos"] #iconGrid .icon{ height:82px; }
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #iconGrid .icon:not(.selected) span{
+        color:#111;
+        background:rgba(255,255,255,.82);
+        border:0;
+        border-radius:0;
+        box-shadow:none;
+        text-shadow:none;
+      }
       body[data-theme="blissos"] #iconGrid .icon.selected .desktop-icon-art{
         filter:brightness(.56);
       }
@@ -14490,7 +14500,7 @@
         pointer-events:none;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_about, #win_poetry, #win_videos, #win_diev, #win_art, #win_music, #win_contact) .statusbar::before{
-        content:"Bliss Aqua - Design by DIEV";
+        content:"Bliss X - Design by DIEV";
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] :is(#win_about, #win_poetry, #win_videos, #win_diev, #win_art, #win_music, #win_contact) .statusbar::after{
         content:"All Rights Reserved";
@@ -16411,7 +16421,7 @@
   </head>
   <body>
     <div id="app">
-      <div id="bootScreen" class="boot-running" role="status" aria-live="polite" aria-label="Booting system">
+      <div id="bootScreen" class="boot-running" role="status" aria-live="polite" aria-label="Booting system" data-i18n-aria="aria.booting">
         <div class="boot-panel">
           <img class="boot-logo" src="./assets/branding/logos/bliss98.png" alt="BLISS boot logo" />
           <div class="boot-progress" aria-hidden="true">
@@ -16429,7 +16439,7 @@
               <div class="login-left">
                 <img class="logo pixel" src="./assets/shared/icons/bliss.png" width="34" height="34" alt="" style="display:block;" />
                 <div>
-                  <h1>BLISS 98</h1>
+                  <h1 data-i18n="brand.platform">BlissOS</h1>
                   <p class="login-sub" data-i18n="login.sub">Enter your name to login</p>
                 </div>
               </div>
@@ -16455,17 +16465,17 @@
 
             <!-- Build version: bump by +0.01 on every visual/code update -->
             <div class="tiny login-meta">
-              <span data-i18n="login.copyright">© BLISS / DIEV — Bliss 98 OS</span>
-              <span class="login-version" id="loginVersion">Version: 6.39</span>
+              <span data-i18n="login.copyright">© BLISS / DIEV — BlissOS</span>
+              <span class="login-version" id="loginVersion">Version: 6.40</span>
             </div>
           </div>
 
           <div class="login-os-picker bevel">
-            <p class="login-os-title" data-i18n="login.chooseOs">Choose Your OS</p>
+            <p class="login-os-title" data-i18n="login.chooseOs">Choose your system</p>
             <div class="login-os-buttons" id="loginOsButtons">
               <button class="login-os-btn login-os-btn--bliss98 pressed" type="button" data-login-os="bliss98" data-i18n="login.os.bliss98">Bliss98</button>
-              <button class="login-os-btn login-os-btn--blissos" type="button" data-login-os="blissos" data-i18n="login.os.blissos">BlissOS</button>
-              <button class="login-os-btn login-os-btn--blissaqua" type="button" data-login-os="blissaqua" data-i18n="login.os.blissaqua">Bliss Aqua</button>
+              <button class="login-os-btn login-os-btn--blissos" type="button" data-login-os="blissos" data-i18n="login.os.blissos">Bliss Platinum</button>
+              <button class="login-os-btn login-os-btn--blissaqua" type="button" data-login-os="blissaqua" data-i18n="login.os.blissaqua">Bliss X</button>
             </div>
             <div class="login-dark-row">
               <button id="loginDarkMode" class="btn bevel login-dark-btn" type="button" aria-pressed="false">Dark: OFF</button>
@@ -16476,7 +16486,7 @@
 
       <div id="desktop" class="hidden">
         <canvas id="matrixCanvas" class="matrix-canvas hidden" aria-hidden="true"></canvas>
-        <div id="blissosMenubar" class="blissos-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar">
+        <div id="blissosMenubar" class="blissos-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar" data-i18n-aria="aria.menuBar">
           <div class="blissos-menu-left">
             <button class="blissos-menu-brand" type="button" data-blissos-menu="apple" aria-label="BlissOS">
               <img src="./assets/shared/icons/bliss.png" alt="" aria-hidden="true" />
@@ -16489,7 +16499,7 @@
           </div>
           <div class="blissos-menu-right">
             <span class="blissos-menu-wifi" role="img" aria-label="Wi-Fi" title="Wi-Fi"></span>
-            <span class="blissos-menu-clock" id="blissosClock" role="button" tabindex="0" aria-label="Calendar"></span>
+            <span class="blissos-menu-clock" id="blissosClock" role="button" tabindex="0" aria-label="Calendar" data-i18n-aria="aria.calendar"></span>
             <span class="blissos-menu-sep">|</span>
             <button id="blissosAppMenu" class="blissos-appmenu" type="button">
               <span class="blissos-appmenu-icon" id="blissosAppMenuIcon"></span>
@@ -16497,10 +16507,10 @@
             </button>
           </div>
         </div>
-        <div id="blissosDock" class="blissos-dock hidden" role="toolbar" aria-label="BlissOS Dock"></div>
-        <div id="blissosMenuDrop" class="blissos-menu-drop hidden" role="menu" aria-label="BlissOS App Menu"></div>
-        <div id="blissosAppMenuDrop" class="blissos-appmenu-drop hidden" role="menu" aria-label="BlissOS Active App Menu"></div>
-        <div id="blissosAppleMenu" class="blissos-apple-menu hidden" role="menu" aria-label="BlissOS Menu"></div>
+        <div id="blissosDock" class="blissos-dock hidden" role="toolbar" aria-label="BlissOS Dock" data-i18n-aria="aria.dock"></div>
+        <div id="blissosMenuDrop" class="blissos-menu-drop hidden" role="menu" aria-label="BlissOS App Menu" data-i18n-aria="aria.appMenu"></div>
+        <div id="blissosAppMenuDrop" class="blissos-appmenu-drop hidden" role="menu" aria-label="BlissOS Active App Menu" data-i18n-aria="aria.activeAppMenu"></div>
+        <div id="blissosAppleMenu" class="blissos-apple-menu hidden" role="menu" aria-label="BlissOS Menu" data-i18n-aria="aria.platformMenu"></div>
         <div class="desktop-area" id="desktopArea">
           <div class="icons" id="iconGrid"></div>
           <div class="drag-layer" id="dragLayer"></div>
@@ -16515,7 +16525,7 @@
               <strong>Bliss</strong>
             </div>
             <span class="task-separator" aria-hidden="true"></span>
-            <div class="task-quicklaunch" id="taskQuickLaunch" aria-label="Quick launch"></div>
+            <div class="task-quicklaunch" id="taskQuickLaunch" aria-label="Quick launch" data-i18n-aria="aria.quickLaunch"></div>
             <span class="task-separator" aria-hidden="true"></span>
           </div>
 
@@ -16524,14 +16534,14 @@
           <div class="task-right">
             <div class="tray bevel">
               <span id="who" style="margin-right:10px;"></span>
-              <span class="clock" id="clock" role="button" tabindex="0" aria-label="Calendar"></span>
+              <span class="clock" id="clock" role="button" tabindex="0" aria-label="Calendar" data-i18n-aria="aria.calendar"></span>
             </div>
           </div>
         </div>
-        <div id="taskbarCalendar" class="taskbar-calendar hidden" role="dialog" aria-label="Calendar"></div>
+        <div id="taskbarCalendar" class="taskbar-calendar hidden" role="dialog" aria-label="Calendar" data-i18n-aria="aria.calendar"></div>
 
         <div id="startMenu" class="start-menu bevel hidden" role="menu" aria-label="Menu Bliss" data-i18n-aria="aria.startMenu">
-          <div class="start-side"><span>BLISS 98</span></div>
+          <div class="start-side"><span>Bliss98</span></div>
           <div class="start-list" id="startList"></div>
         </div>
 
@@ -16631,6 +16641,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261212-sr2-start-submenu-bounds-r1"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261212-phase09-i18n-r2"></script>
   </body>
 </html>

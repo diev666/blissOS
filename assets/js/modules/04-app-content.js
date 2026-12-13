@@ -730,15 +730,15 @@ Eu sou o buffalo branco extinto`
                       <div class="mp-search-top">
                         <label class="mp-search-wrap" for="mpSearch">
                           <span class="mp-search-icon" aria-hidden="true"></span>
-                          <input id="mpSearch" type="search" placeholder="Search" />
+                          <input id="mpSearch" type="search" data-i18n-placeholder="player.search" placeholder="Search" />
                         </label>
-                        <button class="mp-browse-btn" type="button" aria-label="Browse">
+                        <button class="mp-browse-btn" type="button" aria-label="Browse audio files" data-i18n-aria="aria.playerBrowse">
                           <span class="mp-eye-dot">◉</span>
                         </button>
                       </div>
                       <div class="mp-search-labels">
-                        <span>Search</span>
-                        <span>Browse</span>
+                        <span data-i18n="player.search">Search</span>
+                        <span data-i18n="player.browse">Browse</span>
                       </div>
                     </div>
                   </div>
@@ -746,46 +746,46 @@ Eu sou o buffalo branco extinto`
 
                 <div class="mp-library-shell">
                   <div class="mp-source-panel">
-                    <div class="mp-source-head">Source</div>
+                    <div class="mp-source-head" data-i18n="player.source">Source</div>
                     <div class="mp-source-list">
                       <button class="mp-source-item active" type="button">
                         <span class="mp-source-glyph icon-library"></span>
-                        <span>Library</span>
+                        <span data-i18n="player.source.library">Library</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-podcast"></span>
-                        <span>Podcasts</span>
+                        <span data-i18n="player.source.podcasts">Podcasts</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-party"></span>
-                        <span>Party Shuffle</span>
+                        <span data-i18n="player.source.partyShuffle">Party Shuffle</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-radio"></span>
-                        <span>Radio</span>
+                        <span data-i18n="player.source.radio">Radio</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-store"></span>
-                        <span>Music Store</span>
+                        <span data-i18n="player.source.musicStore">Music Store</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-arrow"></span>
-                        <span>Recently Played</span>
+                        <span data-i18n="player.source.recentlyPlayed">Recently Played</span>
                       </button>
                       <button class="mp-source-item" type="button">
                         <span class="mp-source-glyph icon-arrow"></span>
-                        <span>Top 25 Most Played</span>
+                        <span data-i18n="player.source.top25">Top 25 Most Played</span>
                       </button>
                     </div>
                   </div>
 
                   <div class="mp-track-panel">
                     <div class="mp-track-head">
-                      <span>Name</span>
+                      <span data-i18n="player.column.name">Name</span>
                       <span></span>
-                      <span>Time</span>
-                      <span>Artist</span>
-                      <span>Album</span>
+                      <span data-i18n="player.column.time">Time</span>
+                      <span data-i18n="player.column.artist">Artist</span>
+                      <span data-i18n="player.column.album">Album</span>
                     </div>
                     <div class="mp-list" id="mpList"></div>
                   </div>
@@ -801,9 +801,9 @@ Eu sou o buffalo branco extinto`
                   <div class="mp-library-stats" id="mpStats">BLISS Library</div>
                   <div class="mp-status" id="mpMsg"></div>
                   <div class="mp-toolbar-right">
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="View">▥</button>
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="Star">*</button>
-                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="More">▴</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="View options" data-i18n-aria="aria.playerView">▥</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="Mark as favorite" data-i18n-aria="aria.playerFavorite">*</button>
+                    <button class="mp-tool-btn mp-tool-btn-mini" type="button" aria-label="More options" data-i18n-aria="aria.playerMore">▴</button>
                   </div>
                   <div class="mp-corner-grip">◢</div>
                 </div>
@@ -1205,7 +1205,7 @@ Eu sou o buffalo branco extinto`
         `,
         settings: () => `
           <div class="settings-shell">
-            <div class="settings-tabs" role="tablist" aria-label="Settings">
+            <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
               <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
               <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
               <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
@@ -1221,15 +1221,15 @@ Eu sou o buffalo branco extinto`
                     <img class="pixel" src="./assets/themes/bliss98/icons/computer.png" data-settings-icon="computer.png" width="48" height="48" alt="" />
                   </div>
                   <div class="settings-summary">
-                    <strong data-i18n="settings.general.title">BLISS 98</strong>
-                    <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BLISS 98.</div>
+                    <strong data-i18n="settings.general.title">BlissOS</strong>
+                    <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BlissOS.</div>
                     <div class="settings-block tiny">
                       <span data-i18n="settings.general.user">User:</span>
                       <strong>${state.user ? state.user : t('settings.general.guest')}</strong>
                     </div>
                     <div class="tiny">
                       <span data-i18n="settings.general.version">Version:</span>
-                      <span>BLISS 98 — Build 98.0</span>
+                      <span data-i18n="dialog.version.body">${t('dialog.version.body')}</span>
                     </div>
                     <div class="settings-block tiny">
                       <div data-i18n="settings.general.registeredTo">Registered to:</div>
@@ -1246,7 +1246,7 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div>
                     <strong data-i18n="settings.languageTab">Language</strong>
-                    <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BLISS 98.</div>
+                    <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BlissOS.</div>
                   </div>
                 </div>
                 <div class="settings-actions">
@@ -1261,13 +1261,13 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div>
                     <strong data-i18n="settings.appearanceTab">Appearance</strong>
-                    <div class="tiny" data-i18n="settings.appearanceDesc">Customize how BLISS 98 looks.</div>
+                    <div class="tiny" data-i18n="settings.appearanceDesc">Customize how BlissOS looks.</div>
                   </div>
                 </div>
                 ${isBlissOS() ? `
                 <div class="settings-block" id="settingsBlissosAccent">
                   <strong data-i18n="settings.blissosAccent.title">Accent Color</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose your BlissOS accent color.</p>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose this system’s accent color.</p>
                   <div class="settings-actions color-swatches">
                     <div class="accent-swatch" data-set-blissos-accent="multicolor">
                       <div class="color-circle multicolor"></div>
@@ -1502,7 +1502,7 @@ Eu sou o buffalo branco extinto`
                 ` : ''}
                 <div class="settings-block bliss98-only" id="settingsDarkMode">
                   <strong data-i18n="settings.darkMode.title">Dark Mode</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes BLISS 98 darker and easier on the eyes.</p>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes this system darker and easier on the eyes.</p>
                   <div class="settings-actions">
                     <button class="btn bevel" type="button" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
                     <button class="btn bevel" type="button" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
@@ -1511,7 +1511,7 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-block blissos-only settings-appearance-quick" id="settingsBlissOSDarkMode">
                   <label class="settings-appearance-toggle settings-aqua-check">
                     <input type="checkbox" data-toggle-blissos-darkmode />
-                    <span>Dark Mode</span>
+                    <span data-i18n="settings.darkMode.title">Dark Mode</span>
                   </label>
                 </div>
                 <div class="settings-block" id="settingsWallpaper">
@@ -1519,14 +1519,14 @@ Eu sou o buffalo branco extinto`
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.wallpaperDesc">Choose a wallpaper for your desktop.</p>
                   <div class="wallpaper-mode-picker">
                     <strong class="wallpaper-mode-label" data-i18n="wallpaper.displayMode">Display mode</strong>
-                    <div class="wallpaper-mode-options" role="group" aria-label="Wallpaper display mode">
+                    <div class="wallpaper-mode-options" role="group" aria-label="Display mode" data-i18n-aria="wallpaper.displayMode">
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
                       <button class="btn bevel" type="button" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
                   <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers">◀</button>
+                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">◀</button>
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip" data-wallpaper-strip>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
@@ -1535,7 +1535,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissos">
                           <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissos.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">BlissOS</span>
+                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">Bliss Platinum</span>
                         </button>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bigcat">
                           <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/bigcat.png') center/cover no-repeat;"></span>
@@ -1583,7 +1583,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers">▶</button>
+                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">▶</button>
                   </div>
                 </div>
               </div>
@@ -1691,12 +1691,12 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-block" id="settingsOsTheme">
-                  <strong data-i18n="settings.osTheme.title">Choose your OS</strong>
-                  <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between Bliss98 and BlissOS.</p>
+                  <strong data-i18n="settings.osTheme.title">Choose your system</strong>
+                  <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between the three BLISS systems.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss 98</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">BlissOS</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss Aqua</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss98</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
+                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsFullscreen">

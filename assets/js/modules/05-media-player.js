@@ -395,7 +395,8 @@
         const stats = els && els.win ? els.win.querySelector('#mpStats') : null;
         if(!stats) return;
         const count = mp.tracks.length;
-        const countLabel = `${count} ${count === 1 ? 'song' : 'songs'}`;
+        const countKey = count === 1 ? 'player.songCount.one' : 'player.songCount.other';
+        const countLabel = t(countKey).replace('{count}', String(count));
         const totalSeconds = mp.tracks.reduce((acc, track)=>{
           if(track && Number.isFinite(track.duration) && track.duration > 0){
             return acc + track.duration;
