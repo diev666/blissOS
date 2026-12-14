@@ -192,6 +192,20 @@ O módulo usa input type=range como fonte do valor. A projeção visual acompanh
 
 A folha canônica adiciona componentes CSS opt-in .pui-nav-button, .pui-nav-icon, .pui-search-field e .pui-navigation-toolbar; máscara SVG em data URI evita cópia de assets. A semântica permanece em button e input nativos: disabled, foco, seleção de texto e teclado são mantidos pelo navegador. A composição não carrega rotas nem handlers de produto. Apenas a galeria liga Back/Forward/Home e a busca a um histórico local efêmero. O campo define o token de foco a partir de --pui-r2-accent, sem mudar foco dos demais componentes. O módulo 12-platinum-ui-kit.js e o bundle não mudaram, e nenhum app foi migrado; a revisão visual final de DIEV permanece pendente.
 
+### U.2 — Identidade, Menu Bar e Application Menu
+
+`BLISS_IDENTITY_NAMES`/`I18N_IDENTITY_KEYS` mantêm nomes de exibição separados dos IDs internos de tema. `BLISS_IDENTITY_ASSETS` e `resolveBlissIdentityAsset(surface, options)` centralizam caminhos e variantes; `applyBlissSystemBranding()` projeta o asset do menu e favicon ao DOM e acompanha as trocas de sistema/modo sem alterar os arquivos de imagem. A seleção do Application Menu usa o ícone do Seeker quando Desktop/Seeker está ativo e, nos demais casos, o app e ícone registrados.
+
+A marcação persistente da barra fica em `index.html`; `.pui-menubar` consome os tokens da folha canônica Platinum e sua regra está restrita ao Bliss Platinum clássico. `registerBlissOSMenuActionProvider(appId, provider)`/`getBlissOSMenuActionItems()` permitem que menus gerais consultem ações oferecidas pelo app real; o Media Player registra as ações que já possuía. Não há catálogo paralelo de comandos.
+
+O Application Menu lê o app realmente ativo pelo Window Manager, identifica a instância atual e seleciona/restaura a janela existente. Ocultação via menu é mantida em `state.hiddenApps`; Show All atua somente nesses IDs, preservando janelas minimizadas manualmente. O menu é contido à viewport e expõe semântica de menu, foco e navegação por teclado. O Dock continua ativo e é uma rota de acesso a apps minimizados.
+
+Antes da U.2-R1, `#blissosAppMenuDrop` era irmão da barra e ficava fora do escopo `.platinum-ui`. A regra clássica de maior especificidade aplicava `var(--pui-panel)` e os demais tokens de painel sem definições acessíveis. O Chromium computava fundo transparente, borda ausente e nenhuma sombra. O painel permanecia com `z-index: 1001` e recebia corretamente o hit-test. O diagnóstico do incidente foi de escopo dos tokens CSS.
+
+A U.2-R1 aplica `.platinum-ui.pui-system-menu` às raízes dos dropdowns da barra, inclusive o Application Menu. Cada raiz resolve seus próprios tokens do kit. `positionPlatinumSystemMenu()` usa a borda inferior renderizada da barra como âncora e alinha o Application Menu à extremidade direita. O posicionamento considera a viewport ao abrir, redimensionar e expandir submenus. Os painéis abertos usam `body` como pai para que o efeito CRT de `#app` não recorte o posicionamento fixo. A área útil usa o mesmo token de altura da barra. Consulte [PLATINUM_UI_KIT.md](PLATINUM_UI_KIT.md#u2--system-menu-bar) para os valores.
+
+Em viewport compacta, o Chromium isolado registrou `touchend` sem `click` ao alternar rapidamente entre menus. O bloqueio legado de ampliação por toque duplo cancelava o segundo evento dentro de 320 ms. A exceção fica restrita à barra e aos menus Platinum, que já usam `touch-action: manipulation`.
+
 ## 10. Preparação para as próximas fases
 
 Os resultados e estados das fases são mantidos no [ROADMAP.md](ROADMAP.md); este documento descreve contratos técnicos, não replica o status do projeto. Consulte também [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [AQUA_UI_KIT.md](AQUA_UI_KIT.md), [ADDING_GAMES.md](ADDING_GAMES.md) e [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md).

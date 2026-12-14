@@ -26,6 +26,21 @@ Os nomes oficiais de exibição são Bliss98, Bliss Platinum e Bliss X; o seleto
 
 Não assumir que todos os aplicativos de um tema precisam da mesma textura: a biblioteca Games tem madeira/feltro, mas suas janelas de execução usam chrome padrão do tema.
 
+### U.2 — Branding e menus do sistema
+
+Os nomes visíveis permanecem BlissOS, Bliss98, Bliss Platinum e Bliss X; os IDs existentes não mudam. `BLISS_IDENTITY_ASSETS` e `resolveBlissIdentityAsset()` em `assets/js/modules/03-i18n-and-theme.js` são a referência de código para os assets de identidade; não duplicar caminhos em novos consumidores.
+
+| Superfície | Asset efetivo | Regra / estado |
+| --- | --- | --- |
+| Favicon do site | `assets/branding/favicons/bliss favicon.png` | Universal; atualizado pelo branding central. |
+| Menu do sistema Bliss98 e Bliss Platinum | `assets/shared/icons/bliss98 and Platinum Logo.png` | Marca rainbow pixelada compartilhada; o botão Start Bliss98 usa a mesma identidade. |
+| Menu do sistema Bliss X — Light | `assets/themes/aqua/icons/Bliss X top menu bar icon.png` | Acompanhado pelo modo efetivo Bliss X. |
+| Menu do sistema Bliss X — Dark | `assets/themes/aqua/icons/Bliss X rainbow logo.png` | Troca automática; sem filtro ou alteração da arte. |
+| Application Menu quando Desktop/Seeker ativo | `assets/themes/blissos/icons/seeker e blissOS application menu icon.png` | Ícone clássico do Seeker; outro app usa o ícone canônico e título localizado do registry. |
+| Variantes Bliss X preservadas | `assets/themes/aqua/icons/Bliss X Logo.png`; `assets/themes/aqua/icons/bliss X metallic logo.png` | Mantidas no mapa central para superfícies futuras; não atribuídas ao menu atual. |
+
+DIEV aprovou o favicon, as marcas Bliss98 e Platinum e a identidade Bliss X em Light e Dark. A revisão do acabamento da barra e dos menus Platinum segue em U.2-R1. Consulte o [Platinum UI Kit](PLATINUM_UI_KIT.md#u2--system-menu-bar) para as medidas e os estados implementados.
+
 ## 3. Aqua UI Kit universal
 
 O Aqua UI Kit, implementado na B.3 a partir dos 46 componentes aprovados do Visual Lab v2.1, é a fonte reutilizável de controles genéricos da apresentação Aqua do Bliss X. Consultar [AQUA_UI_KIT.md](AQUA_UI_KIT.md) para as classes públicas `aqua-ui-*`, estruturas, estados, modos Light/Dark, API e galeria. Seus estilos são limitados a `body[data-theme="blissos"][data-blissos-style="aqua"]`. O nome, arquivo e API atuais permanecem Aqua UI Kit nesta etapa; a Phase U planeja sua função futura como X Kit, sem renomeação agora.

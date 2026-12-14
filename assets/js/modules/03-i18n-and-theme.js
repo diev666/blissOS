@@ -47,6 +47,7 @@ const I18N = {
           'menubar.edit': 'Edit',
           'menubar.view': 'View',
           'menubar.help': 'Help',
+          'menubar.special': 'Special',
 
           'status.ready': 'Ready',
 
@@ -823,6 +824,7 @@ const I18N = {
           'menubar.edit': 'Editar',
           'menubar.view': 'Exibir',
           'menubar.help': 'Ajuda',
+          'menubar.special': 'Especial',
 
           'status.ready': 'Pronto',
 
@@ -1557,6 +1559,69 @@ const I18N = {
           x: 'Bliss X'
         })
       });
+      const BLISS_IDENTITY_ASSETS = Object.freeze({
+        favicon: './assets/branding/favicons/bliss favicon.png',
+        systems: Object.freeze({
+          bliss98: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
+          blissos: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
+          blissaqua: Object.freeze({
+            logo: './assets/themes/aqua/icons/Bliss X Logo.png',
+            metallicLogo: './assets/themes/aqua/icons/bliss X metallic logo.png',
+            menuBarLight: './assets/themes/aqua/icons/Bliss X top menu bar icon.png',
+            menuBarDark: './assets/themes/aqua/icons/Bliss X rainbow logo.png'
+          })
+        }),
+        applicationMenu: Object.freeze({
+          seeker: './assets/themes/blissos/icons/seeker e blissOS application menu icon.png'
+        })
+      });
+
+      function resolveBlissIdentityAsset(surface, options={}){
+        const system = options.system || getCurrentOsThemeChoice();
+        const mode = options.mode || (system === 'blissaqua' && state.settings.blissosDarkMode ? 'dark' : 'light');
+        if(surface === 'favicon') return BLISS_IDENTITY_ASSETS.favicon;
+        if(surface === 'systemMenuBar'){
+          if(system === 'blissaqua'){
+            return mode === 'dark'
+              ? BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarDark
+              : BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarLight;
+          }
+          return BLISS_IDENTITY_ASSETS.systems[system]?.menuBar || BLISS_IDENTITY_ASSETS.systems.bliss98.menuBar;
+        }
+        if(surface === 'applicationMenuSeeker') return BLISS_IDENTITY_ASSETS.applicationMenu.seeker;
+        if(surface === 'blissXLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.logo;
+        if(surface === 'blissXMetallicLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.metallicLogo;
+        return null;
+      }
+
+      function applyBlissSystemBranding(){
+        const system = getCurrentOsThemeChoice();
+        const mode = system === 'blissaqua' && state.settings.blissosDarkMode ? 'dark' : 'light';
+        const menuAsset = resolveBlissIdentityAsset('systemMenuBar', { system, mode });
+        const brand = document.querySelector('.blissos-menu-brand img[data-bliss-identity="system-menu"]');
+        if(brand && menuAsset && brand.getAttribute('src') !== menuAsset) brand.setAttribute('src', menuAsset);
+        const startAsset = resolveBlissIdentityAsset('systemMenuBar', { system:'bliss98', mode:'light' });
+        const startLogo = document.querySelector('#startBtn img[data-bliss-identity="bliss98-start"]');
+        if(startLogo && startAsset && startLogo.getAttribute('src') !== startAsset) startLogo.setAttribute('src', startAsset);
+        const favicon = resolveBlissIdentityAsset('favicon');
+        document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+          if(link.getAttribute('href') !== favicon) link.setAttribute('href', favicon);
+        });
+      }
+
+      const BLISSOS_MENU_ACTION_PROVIDERS = new Map();
+      function registerBlissOSMenuActionProvider(appId, provider){
+        if(typeof appId !== 'string' || !appId.trim() || typeof provider !== 'function') return false;
+        BLISSOS_MENU_ACTION_PROVIDERS.set(appId, provider);
+        return true;
+      }
+      function getBlissOSMenuActionItems(appId, menuKey){
+        const provider = BLISSOS_MENU_ACTION_PROVIDERS.get(appId);
+        if(!provider) return [];
+        const items = provider(menuKey, { appId, state, language:state.lang, system:getCurrentOsThemeChoice() });
+        return Array.isArray(items) ? items : [];
+      }
+
       const I18N_IDENTITY_KEYS = Object.freeze({
         'brand.platform': 'platform',
         'system.name.bliss98': 'bliss98',
@@ -1735,6 +1800,7 @@ const I18N = {
       
         const isDarkMode = state.settings.blissosDarkMode;
         const root = document.body; // Apply to body directly for BlissOS theme
+        root.dataset.blissosAccent = accent;
       
         // Apply BlissOS specific color variables
         for (const prop in colors) {
@@ -1836,13 +1902,11 @@ const I18N = {
           }
           items.push({ labelKey:'menu.file.newWindow', action:'global:newWindow' });
           addSep();
+          items.push(...getBlissOSMenuActionItems(appId, menuKey));
+          if(items.length && items[items.length-1].action && items[items.length-1].action.startsWith('player:')) addSep();
           if(appId === 'music'){
             items.push({ labelKey:'menu.music.openLink', action:'music:openLink' });
             items.push({ labelKey:'menu.music.copyLink', action:'music:copyLink' });
-          }
-          if(appId === 'mediaplayer'){
-            items.push({ labelKey:'menu.player.openTrack', action:'player:openTrack' });
-            items.push({ labelKey:'menu.player.reload', action:'player:reload' });
           }
           if(appId === 'clothes'){
             items.push({ labelKey:'menu.clothes.openLookbook', action:'clothes:openLookbook' });
@@ -1874,15 +1938,11 @@ const I18N = {
         }
 
         if(menuKey === 'edit'){
+          items.push(...getBlissOSMenuActionItems(appId, menuKey));
           if(appId === 'music'){
             items.push({ labelKey:'menu.music.selectAll', action:'music:selectAll' });
             items.push({ labelKey:'menu.music.copyLink', action:'music:copyLink' });
             items.push({ labelKey:'menu.music.clearSelection', action:'music:clearSelection' });
-          }
-          if(appId === 'mediaplayer'){
-            items.push({ labelKey:'menu.player.selectAll', action:'player:selectAll' });
-            items.push({ labelKey:'menu.player.copyName', action:'player:copyName' });
-            items.push({ labelKey:'menu.player.clearSelection', action:'player:clearSelection' });
           }
           if(appId === 'clothes'){
             items.push({ labelKey:'menu.clothes.copy', action:'clothes:copy' });
@@ -1919,6 +1979,7 @@ const I18N = {
         }
 
         if(menuKey === 'view'){
+          items.push(...getBlissOSMenuActionItems(appId, menuKey));
           if(appId === 'bliss'){
             items.push({ labelKey:'ctx.arrange', action:'global:arrange' });
             items.push({ labelKey:'ctx.grid', action:'global:grid', type:'checkbox', checked: !!state.gridSnap });
@@ -1937,20 +1998,6 @@ const I18N = {
             });
             items.push({ labelKey:'menu.music.openNewTab', action:'music:toggleNewTab', type:'checkbox', checked: state.music.openNewTab });
             items.push({ labelKey:'menu.music.showIcons', action:'music:toggleIcons', type:'checkbox', checked: state.music.showIcons });
-          }
-          if(appId === 'mediaplayer'){
-            items.push({ labelKey:'menu.player.shuffle', action:'player:toggleShuffle', type:'checkbox', checked: state.mediaplayer.shuffle });
-            items.push({
-              type:'submenu',
-              labelKey:'menu.player.repeat',
-              items:[
-                { labelKey:'menu.player.repeat.off', action:'player:repeatOff', type:'radio', checked: state.mediaplayer.repeat === 'off' },
-                { labelKey:'menu.player.repeat.one', action:'player:repeatOne', type:'radio', checked: state.mediaplayer.repeat === 'one' },
-                { labelKey:'menu.player.repeat.all', action:'player:repeatAll', type:'radio', checked: state.mediaplayer.repeat === 'all' }
-              ]
-            });
-            items.push({ labelKey:'menu.player.showPlaylist', action:'player:togglePlaylist', type:'checkbox', checked: state.mediaplayer.showPlaylist });
-            items.push({ labelKey:'menu.player.compact', action:'player:toggleCompact', type:'checkbox', checked: state.mediaplayer.compact });
           }
           if(appId === 'clothes'){
             items.push({ labelKey:'menu.clothes.viewGrid', action:'clothes:viewGrid' });
@@ -2028,11 +2075,8 @@ const I18N = {
         }
 
         if(menuKey === 'help'){
+          items.push(...getBlissOSMenuActionItems(appId, menuKey));
           if(appId === 'music') items.push({ labelKey:'menu.music.where', action:'music:where' });
-          if(appId === 'mediaplayer'){
-            items.push({ labelKey:'menu.player.tips', action:'player:tips' });
-            items.push({ labelKey:'menu.player.howto', action:'player:howto' });
-          }
           if(appId === 'clothes') items.push({ labelKey:'menu.clothes.sizing', action:'clothes:sizing' });
           if(appId === 'diev') items.push({ labelKey:'menu.diev.links', action:'diev:links' });
           if(appId === 'contact') items.push({ labelKey:'menu.contact.support', action:'contact:support' });
@@ -2056,7 +2100,7 @@ const I18N = {
       function openWindowMenu(winEl, menuKey, anchorEl){
         const blissos = state.settings.theme === 'blissos';
         const isTop = blissos && anchorEl && anchorEl.closest && anchorEl.closest('#blissosMenubar');
-        const appId = isTop ? (state.activeWindowId || 'bliss') : getWindowId(winEl);
+        const appId = isTop ? getActiveAppId() : getWindowId(winEl);
         if(!appId) return;
         const drop = isTop ? $('#blissosMenuDrop') : (winEl ? winEl.querySelector('.menu-drop') : null);
         if(!drop) return;
@@ -2079,9 +2123,13 @@ const I18N = {
 
         const anchorRect = anchorEl.getBoundingClientRect();
         if(isTop){
-          const menubarRect = anchorEl.closest('#blissosMenubar').getBoundingClientRect();
-          drop.style.top = menubarRect.bottom + 'px';
-          drop.style.left = anchorRect.left + 'px';
+          if(isPlatinumSystemMenu()){
+            positionPlatinumSystemMenu(drop, anchorEl);
+          } else {
+            const menubarRect = anchorEl.closest('#blissosMenubar').getBoundingClientRect();
+            drop.style.top = menubarRect.bottom + 'px';
+            drop.style.left = anchorRect.left + 'px';
+          }
         } else {
           const winRect = winEl.getBoundingClientRect();
           const top = Math.max(0, anchorRect.bottom - winRect.top);
@@ -2106,7 +2154,10 @@ const I18N = {
         if(!state.menuOpen) return;
         if(state.menuOpen.isTop){
           const drop = $('#blissosMenuDrop');
-          if(drop) drop.classList.add('hidden');
+          if(drop){
+            drop.classList.add('hidden');
+            clearPlatinumSystemMenuPosition(drop);
+          }
         } else {
           const winEl = document.getElementById(`win_${state.menuOpen.winId}`);
           if(winEl){

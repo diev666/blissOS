@@ -9328,13 +9328,9 @@ function applyBlissOSAqua(){
   const isBlissOS = state.settings.theme === 'blissos';
   const isAqua = getCurrentOsThemeChoice() === 'blissaqua';
   document.body.dataset.blissosStyle = (isBlissOS && isAqua) ? 'aqua' : 'classic';
-  const brandIconEl = document.querySelector('.blissos-menu-brand img');
-  if(isBlissOS && brandIconEl){
-    const brandSrc = getIconFor('./assets/shared/icons/bliss.png', 'blissos');
-    if(typeof brandSrc === 'string' && !brandSrc.trim().startsWith('<svg')){
-      brandIconEl.src = brandSrc;
-    }
-  }
+  if(typeof applyBlissSystemBranding === 'function') applyBlissSystemBranding();
+  if(typeof updateBlissOSActiveApp === 'function') updateBlissOSActiveApp();
+  if(typeof positionBlissOSSystemMenus === 'function') positionBlissOSSystemMenus();
   updateBlissOSAquaButtons();
 }
 
@@ -10330,7 +10326,10 @@ function applyOsTheme(){
   if(menubar) menubar.classList.toggle('hidden', !blissos);
   if(dock) dock.classList.toggle('hidden', !blissos);
   if(appleMenu && !blissos) appleMenu.classList.add('hidden');
-  if(appMenu && !blissos) appMenu.classList.add('hidden');
+  if(appMenu && !blissos){
+    if(typeof closeBlissOSAppMenu === 'function') closeBlissOSAppMenu();
+    else appMenu.classList.add('hidden');
+  }
   if(!blissos) closeStartMenu();
   updateOsThemeButtons();
   renderBlissOSDock();

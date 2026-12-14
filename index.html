@@ -59,11 +59,8 @@
     <meta property="og:description" content="Um desktop retrô interativo com jogos, música, vídeos e personalização." />
     <meta property="og:type" content="website" />
     <!-- Site icon (PNG transparente) -->
-    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="512x512" />
-    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="192x192" />
-    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="32x32" />
-    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss.png" sizes="16x16" />
-    <link rel="apple-touch-icon" href="./assets/branding/favicons/bliss.png" /><style>
+    <link rel="icon" type="image/png" href="./assets/branding/favicons/bliss favicon.png" />
+    <link rel="apple-touch-icon" href="./assets/branding/favicons/bliss favicon.png" /><style>
       :root{
         --bg:#008080;
         --shadow-dark:#0a0a0a;
@@ -352,7 +349,7 @@
         .blissos-menu-brand img{width:12px;height:12px;}
         .blissos-apple-menu{ top:16px; left:6px; }
         body[data-theme="blissos"] .desktop-area{
-          inset:16px 0 32px 0;
+          inset:var(--platinum-menubar-height, 16px) 0 32px 0;
         }
 
         /* BlissOS dock */
@@ -625,7 +622,7 @@
         background-blend-mode:multiply;
       }
       body[data-theme="blissos"] .desktop-area{
-        inset:22px 0 36px 0;
+        inset:var(--platinum-menubar-height, 22px) 0 36px 0;
       }
       body[data-theme="blissos"] #taskbar,
       body[data-theme="blissos"] #startMenu{
@@ -1094,82 +1091,6 @@
         font-weight:700;
         letter-spacing:0.2px;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-menubar{
-        border-bottom:1px solid rgba(120,136,160,0.86);
-        background:
-          repeating-linear-gradient(
-            180deg,
-            rgba(255,255,255,0.58) 0 1px,
-            rgba(136,152,176,0.24) 1px 2px,
-            rgba(255,255,255,0.06) 2px 4px
-          ),
-          linear-gradient(
-            180deg,
-            rgba(252,254,255,0.96) 0%,
-            rgba(236,242,250,0.94) 46%,
-            rgba(216,225,238,0.95) 47%,
-            rgba(209,220,236,0.96) 100%
-          );
-        box-shadow:
-          inset 0 1px 0 rgba(255,255,255,0.9),
-          inset 0 -1px 0 rgba(96,114,140,0.36);
-        overflow:hidden;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-menu-right,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-menu-right .blissos-menu-clock,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-menu-right .blissos-menu-sep{
-        border:0;
-        background:transparent;
-        box-shadow:none;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu{
-        all:unset;
-        font:inherit;
-        color:var(--blissos-text);
-        cursor:pointer;
-        display:inline-flex;
-        align-items:center;
-        gap:6px;
-        appearance:none;
-        -webkit-appearance:none;
-        border:0;
-        background:transparent;
-        box-shadow:none;
-        padding:0 1px;
-        min-height:16px;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu:hover,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu:focus,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu:focus-visible,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu:active,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .blissos-appmenu.active{
-        border:0;
-        background:transparent;
-        box-shadow:none;
-        color:var(--blissos-text);
-        outline:none;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"])[data-blissos-mode="dark"] .blissos-menubar{
-        border-bottom:1px solid rgba(48,58,72,0.94);
-        background:
-          repeating-linear-gradient(
-            180deg,
-            rgba(218,228,243,0.14) 0 1px,
-            rgba(17,24,34,0.36) 1px 2px,
-            rgba(6,10,16,0.12) 2px 4px
-          ),
-          linear-gradient(
-            180deg,
-            rgba(96,106,121,0.95) 0%,
-            rgba(82,91,106,0.96) 46%,
-            rgba(68,77,91,0.97) 47%,
-            rgba(62,71,85,0.97) 100%
-          );
-        box-shadow:
-          inset 0 1px 0 rgba(210,220,236,0.22),
-          inset 0 -1px 0 rgba(6,10,16,0.56);
-      }
-
       .blissos-dock{
         --blissos-dock-scale:1;
         --blissos-dock-opacity:1;
@@ -1755,7 +1676,7 @@
 
       .blissos-apple-menu{
         position:fixed;
-        top:22px;
+        top:var(--platinum-menubar-height, 22px);
         left:6px;
         min-width:180px;
         background:var(--blissos-surface);
@@ -12877,14 +12798,14 @@
         }
       }
       @media (hover:none) and (pointer:coarse) and (max-width:520px){
-        .blissos-menubar{
+        .blissos-menubar:not(body[data-blissos-style="classic"] *){
           height:16px !important;
           padding:0 5px !important;
           gap:6px !important;
           font-size:10px !important;
         }
-        .blissos-menu-left{ gap:6px !important; }
-        .blissos-menu-right{ gap:8px !important; }
+        .blissos-menu-left:not(body[data-blissos-style="classic"] *){ gap:6px !important; }
+        .blissos-menu-right:not(body[data-blissos-style="classic"] *){ gap:8px !important; }
         body[data-theme="blissos"][data-blissos-style="aqua"] .blissos-menubar{
           gap:0 !important;
         }
@@ -12911,7 +12832,7 @@
           max-width:72px !important;
         }
 
-        .blissos-appmenu{
+        .blissos-appmenu:not(body[data-blissos-style="classic"] *){
           box-sizing:border-box !important;
           height:100% !important;
           max-height:100% !important;
@@ -12920,19 +12841,17 @@
           font-size:11px !important;
           line-height:1 !important;
         }
-        .blissos-appmenu-icon,
-        .blissos-appmenu-icon img{
+        :is(.blissos-appmenu-icon, .blissos-appmenu-icon img):not(body[data-blissos-style="classic"] *){
           width:13px !important;
           height:13px !important;
         }
-        .blissos-menu-item,
-        .blissos-menu-brand{
+        :is(.blissos-menu-item, .blissos-menu-brand):not(body[data-blissos-style="classic"] *){
           padding:0 4px !important;
         }
 
-        .blissos-apple-menu{ top:16px !important; }
+        .blissos-apple-menu:not(body[data-blissos-style="classic"] *){ top:16px !important; }
         body[data-theme="blissos"] .desktop-area{
-          inset:16px 0 var(--mobile-desktop-bottom-inset, 58px) 0 !important;
+          inset:var(--platinum-menubar-height, 16px) 0 var(--mobile-desktop-bottom-inset, 58px) 0 !important;
         }
         body[data-theme="blissos"][data-blissos-style="aqua"] .desktop-area{
           inset:16px 0 var(--mobile-desktop-bottom-inset, 86px) 0 !important;
@@ -16289,7 +16208,7 @@
     <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-game-window.css?v=20261211-b5-7-alignment-link-contrast-r1" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-window-shell.css?v=20261213-u3-p1-r5" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261213-u3-p1-r3" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261214-platinum-dialogs" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261214-u2-platinum-menu-refinement" />
     <script>
       (function(){
         if(new URLSearchParams(window.location.search).get('mobilePreview') !== 'iphone17') return;
@@ -16412,31 +16331,31 @@
 
       <div id="desktop" class="hidden">
         <canvas id="matrixCanvas" class="matrix-canvas hidden" aria-hidden="true"></canvas>
-        <div id="blissosMenubar" class="blissos-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar" data-i18n-aria="aria.menuBar">
+        <div id="blissosMenubar" class="blissos-menubar platinum-ui pui-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar" data-i18n-aria="aria.menuBar">
           <div class="blissos-menu-left">
             <button class="blissos-menu-brand" type="button" data-blissos-menu="apple" aria-label="BlissOS">
-              <img src="./assets/shared/icons/bliss.png" alt="" aria-hidden="true" />
+              <img src="./assets/shared/icons/bliss98 and Platinum Logo.png" data-bliss-identity="system-menu" alt="" aria-hidden="true" />
             </button>
-            <button class="blissos-menu-item" type="button" data-blissos-menu="file">File</button>
-            <button class="blissos-menu-item" type="button" data-blissos-menu="edit">Edit</button>
-            <button class="blissos-menu-item" type="button" data-blissos-menu="view">View</button>
-            <button class="blissos-menu-item" type="button" data-blissos-menu="special" id="blissosSpecialBtn">Special</button>
-            <button class="blissos-menu-item" type="button" data-blissos-menu="help">Help</button>
+            <button class="blissos-menu-item" type="button" data-blissos-menu="file" data-i18n="menubar.file">File</button>
+            <button class="blissos-menu-item" type="button" data-blissos-menu="edit" data-i18n="menubar.edit">Edit</button>
+            <button class="blissos-menu-item" type="button" data-blissos-menu="view" data-i18n="menubar.view">View</button>
+            <button class="blissos-menu-item" type="button" data-blissos-menu="special" id="blissosSpecialBtn" data-i18n="menubar.special">Special</button>
+            <button class="blissos-menu-item" type="button" data-blissos-menu="help" data-i18n="menubar.help">Help</button>
           </div>
           <div class="blissos-menu-right">
             <span class="blissos-menu-wifi" role="img" aria-label="Wi-Fi" title="Wi-Fi"></span>
             <span class="blissos-menu-clock" id="blissosClock" role="button" tabindex="0" aria-label="Calendar" data-i18n-aria="aria.calendar"></span>
             <span class="blissos-menu-sep">|</span>
-            <button id="blissosAppMenu" class="blissos-appmenu" type="button">
+            <button id="blissosAppMenu" class="blissos-appmenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="blissosAppMenuDrop" aria-label="Application menu" data-i18n-aria="aria.activeAppMenu">
               <span class="blissos-appmenu-icon" id="blissosAppMenuIcon"></span>
               <span class="blissos-appmenu-label" id="blissosAppMenuLabel">Bliss</span>
             </button>
           </div>
         </div>
         <div id="blissosDock" class="blissos-dock hidden" role="toolbar" aria-label="BlissOS Dock" data-i18n-aria="aria.dock"></div>
-        <div id="blissosMenuDrop" class="blissos-menu-drop hidden" role="menu" aria-label="BlissOS App Menu" data-i18n-aria="aria.appMenu"></div>
-        <div id="blissosAppMenuDrop" class="blissos-appmenu-drop hidden" role="menu" aria-label="BlissOS Active App Menu" data-i18n-aria="aria.activeAppMenu"></div>
-        <div id="blissosAppleMenu" class="blissos-apple-menu hidden" role="menu" aria-label="BlissOS Menu" data-i18n-aria="aria.platformMenu"></div>
+        <div id="blissosMenuDrop" class="blissos-menu-drop platinum-ui pui-system-menu hidden" role="menu" aria-label="BlissOS App Menu" data-i18n-aria="aria.appMenu"></div>
+        <div id="blissosAppMenuDrop" class="blissos-appmenu-drop platinum-ui pui-system-menu hidden" role="menu" aria-label="BlissOS Active App Menu" data-i18n-aria="aria.activeAppMenu"></div>
+        <div id="blissosAppleMenu" class="blissos-apple-menu platinum-ui pui-system-menu hidden" role="menu" aria-label="BlissOS Menu" data-i18n-aria="aria.platformMenu"></div>
         <div class="desktop-area" id="desktopArea">
           <div class="icons" id="iconGrid"></div>
           <div class="drag-layer" id="dragLayer"></div>
@@ -16447,7 +16366,7 @@
         <div class="taskbar bevel" id="taskbar">
           <div class="task-left">
             <div id="startBtn" class="btn bevel" title="Menu" data-i18n-title="start.menu">
-              <img class="pixel" src="./assets/shared/icons/bliss.png" width="16" height="16" alt="" style="display:block;" />
+              <img class="pixel" src="./assets/shared/icons/bliss98 and Platinum Logo.png" data-bliss-identity="bliss98-start" width="16" height="16" alt="" style="display:block;" />
               <strong>Bliss</strong>
             </div>
             <span class="task-separator" aria-hidden="true"></span>
@@ -16505,7 +16424,10 @@
         document.addEventListener('touchmove', preventMultiTouchZoom, { passive:false });
         document.addEventListener('touchend', function(event){
           var now = Date.now();
-          if(now - lastTouchEnd <= 320){
+          // Platinum system controls already use touch-action: manipulation.
+          var platinumMenu = document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]') &&
+            event.target.closest?.('.pui-menubar, .pui-system-menu');
+          if(!platinumMenu && now - lastTouchEnd <= 320){
             event.preventDefault();
           }
           lastTouchEnd = now;
@@ -16567,6 +16489,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261214-gc-skifree-local"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261214-u2-platinum-menu-refinement"></script>
   </body>
 </html>

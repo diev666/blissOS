@@ -1098,3 +1098,43 @@
         if(target && target.closest && target.closest('.content, .bliss-game-floating-dialog-content')) return;
         e.preventDefault();
       });
+
+
+registerBlissOSMenuActionProvider('mediaplayer', function(menuKey){
+  if(menuKey === 'file'){
+    return [
+      { labelKey:'menu.player.openTrack', action:'player:openTrack' },
+      { labelKey:'menu.player.reload', action:'player:reload' }
+    ];
+  }
+  if(menuKey === 'edit'){
+    return [
+      { labelKey:'menu.player.selectAll', action:'player:selectAll' },
+      { labelKey:'menu.player.copyName', action:'player:copyName' },
+      { labelKey:'menu.player.clearSelection', action:'player:clearSelection' }
+    ];
+  }
+  if(menuKey === 'view'){
+    return [
+      { labelKey:'menu.player.shuffle', action:'player:toggleShuffle', type:'checkbox', checked:state.mediaplayer.shuffle },
+      {
+        type:'submenu',
+        labelKey:'menu.player.repeat',
+        items:[
+          { labelKey:'menu.player.repeat.off', action:'player:repeatOff', type:'radio', checked:state.mediaplayer.repeat === 'off' },
+          { labelKey:'menu.player.repeat.one', action:'player:repeatOne', type:'radio', checked:state.mediaplayer.repeat === 'one' },
+          { labelKey:'menu.player.repeat.all', action:'player:repeatAll', type:'radio', checked:state.mediaplayer.repeat === 'all' }
+        ]
+      },
+      { labelKey:'menu.player.showPlaylist', action:'player:togglePlaylist', type:'checkbox', checked:state.mediaplayer.showPlaylist },
+      { labelKey:'menu.player.compact', action:'player:toggleCompact', type:'checkbox', checked:state.mediaplayer.compact }
+    ];
+  }
+  if(menuKey === 'help'){
+    return [
+      { labelKey:'menu.player.tips', action:'player:tips' },
+      { labelKey:'menu.player.howto', action:'player:howto' }
+    ];
+  }
+  return [];
+});

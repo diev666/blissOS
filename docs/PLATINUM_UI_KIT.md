@@ -11,6 +11,19 @@
 - O seletor usa o estado real de Bliss Platinum: `body[data-theme="blissos"][data-blissos-style="classic"]`. `data-blissos-mode="dark"` seleciona o modo escuro; Light é a base. A variante `aqua` de Bliss X é excluída pelo marcador de estilo. Não há outro estilo Platinum vigente identificado na fonte do sistema nesta entrega.
 - O módulo oferece `window.BlissPlatinumUIKit.init(root)`, `refresh(root)` e `destroy(root)`. O comportamento compartilhado é limitado à apresentação e interação dos pop-ups e barras de rolagem customizados. Não acessa catálogo, janelas, localStorage, IndexedDB ou dados reais.
 
+## U.2 — System Menu Bar
+
+Na U.2-R1, `.platinum-ui.pui-menubar` e `.platinum-ui.pui-system-menu` adotam a folha canônica sob `body[data-theme="blissos"][data-blissos-style="classic"]`. O token `--platinum-menubar-height` define a altura da barra e a reserva superior da área útil do Desktop. A barra media 22 CSS px na entrega inicial.
+
+| Elemento | Valores implementados na U.2-R1 |
+| --- | --- |
+| Barra e tipografia | Altura de 30 CSS px, com 28 CSS px internos. Arial como primeira opção, 15 CSS px, peso 700. Padding horizontal de 10 CSS px nos botões, reduzido a 6 CSS px em viewports de até 540 CSS px. |
+| Seleção | Retângulo que preenche a altura interna da barra ou a largura útil do item, com texto branco. `#39339A` no acento padrão. As preferências de cor individuais usam uma mistura de 44% do acento efetivo com preto. |
+| Dropdowns | Fundo opaco `#DDDDDD` no Light (`--pui-r2-face`) e `#3B3D41` no Dark (`--pui-panel`). Contorno contínuo de 1 CSS px e sombra rígida de 2 CSS px abaixo e à direita. Altura mínima de item de 24 CSS px, separador de duas linhas e seta triangular nos submenus existentes. |
+| Application Menu | Colunas fixas para marca de seleção e ícone, seguidas de nome localizado. Slot de 22 × 22 CSS px nos itens e no botão da barra. O PNG do Seeker é exibido a 34 × 34 CSS px dentro desse slot. O desenho com alfa acima de 127 ocupa cerca de 18 × 20 CSS px após a compensação da margem transparente. |
+
+O andamento da revisão visual dos três componentes Platinum está em [ROADMAP.md](ROADMAP.md).
+
 ## Famílias
 
 | Família | Classes / elementos de referência | Semântica e comportamento |

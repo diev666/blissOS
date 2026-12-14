@@ -1772,3 +1772,205 @@ body[data-theme="blissos"][data-blissos-style="classic"] .bliss-universal-dialog
 .bliss-universal-dialog-icon img { display: block; width: 28px; height: 28px; object-fit: contain; }
 .bliss-universal-dialog input, .bliss-universal-dialog progress { grid-column: 2; width: 100%; }
 .bliss-universal-dialog footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 6px 6px 0; }
+
+/* U.2-R1 — Platinum system chrome. The desktop and menu anchors share the bar height. */
+body[data-theme="blissos"][data-blissos-style="classic"] {
+  --platinum-menubar-height: 30px;
+  --platinum-menubar-font: 700 15px/1 Arial, Geneva, sans-serif;
+  --platinum-menubar-padding: 10px;
+  --platinum-menu-row-height: 24px;
+  --platinum-appmenu-icon-size: 22px;
+  --platinum-menu-selection: #39339a;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-accent]:not([data-blissos-accent="multicolor"]) {
+  --platinum-menu-selection: color-mix(in srgb, var(--blissos-accent) 44%, black);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-menubar {
+  height: var(--platinum-menubar-height);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  color: var(--pui-ink);
+  background: var(--pui-panel);
+  border: 1px solid var(--pui-menu-border);
+  border-top-color: var(--pui-bevel-hi);
+  box-shadow: inset 0 -1px 0 var(--pui-bevel-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font: var(--platinum-menubar-font);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-left, .blissos-menu-right) {
+  min-width: 0;
+  align-items: stretch;
+  gap: 0;
+  color: inherit;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-menu-left {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-item, .blissos-menu-brand, .blissos-appmenu) {
+  display: inline-flex;
+  align-items: center;
+  appearance: none;
+  padding: 0 var(--platinum-menubar-padding);
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  white-space: nowrap;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-appmenu {
+  min-width: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-item, .blissos-menu-brand, .blissos-appmenu):is(:hover, :active, :focus-visible, .active) {
+  color: #fff;
+  background: var(--platinum-menu-selection);
+  box-shadow: inset 0 1px rgb(255 255 255 / 13%), inset 0 -1px rgb(0 0 0 / 14%);
+  outline: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-clock, .blissos-menu-sep) {
+  align-self: center;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-menu-clock {
+  padding-inline: 7px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-menu-clock:focus-visible {
+  outline: 1px dotted var(--pui-focus);
+  outline-offset: 1px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-appmenu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 540px) {
+  body[data-theme="blissos"][data-blissos-style="classic"] {
+    --platinum-menubar-padding: 6px;
+  }
+
+  body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-menu-right {
+    max-width: 40%;
+  }
+}
+
+/* Every top level popup opts into the kit so it resolves the same opaque surface. */
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-system-menu {
+  --pui-system-menu-face: var(--pui-r2-face);
+  font: var(--platinum-menubar-font);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"] .platinum-ui.pui-system-menu {
+  --pui-system-menu-face: var(--pui-panel);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] :is(.platinum-ui.pui-system-menu, .pui-system-menu :is(.menu-sub, .submenu)) {
+  width: max-content;
+  background: var(--pui-system-menu-face);
+  color: var(--pui-ink);
+  border: 1px solid var(--pui-menu-border);
+  border-radius: 0;
+  padding: 1px;
+  box-shadow: inset 1px 1px rgb(255 255 255 / 35%), 2px 2px var(--pui-menu-shadow);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-item {
+  min-height: var(--platinum-menu-row-height);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pui-ink);
+  font: inherit;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-item:not(:disabled, .disabled, [aria-disabled="true"]):is(:hover, :active, :focus-visible, :focus-within) {
+  background: var(--platinum-menu-selection);
+  color: #fff;
+  outline: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-item:is(:disabled, .disabled, [aria-disabled="true"]) {
+  background: transparent;
+  color: var(--pui-disabled-ink);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-sep {
+  height: 0;
+  margin: 3px 0;
+  border-top: 1px solid var(--pui-r2-shade);
+  border-bottom: 1px solid var(--pui-r2-highlight);
+  background: transparent;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu :is(.has-sub > .menu-right, .has-submenu > .menu-arrow) {
+  min-width: 0;
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-block: 4px solid transparent;
+  border-left: 6px solid currentColor;
+  font-size: 0;
+  opacity: 1;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-right:empty {
+  display: none;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu .menu-left {
+  min-width: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu.blissos-appmenu-drop .menu-item {
+  display: grid;
+  grid-template-columns: 14px var(--platinum-appmenu-icon-size) minmax(0, 1fr);
+  gap: 6px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu.blissos-appmenu-drop .menu-check {
+  width: auto;
+  font: inherit;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .pui-system-menu.blissos-appmenu-drop .menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] :is(.pui-menubar .blissos-appmenu-icon, .pui-system-menu.blissos-appmenu-drop .menu-icon) {
+  flex: 0 0 var(--platinum-appmenu-icon-size);
+  width: var(--platinum-appmenu-icon-size);
+  height: var(--platinum-appmenu-icon-size);
+  overflow: hidden;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] :is(.pui-menubar .blissos-appmenu-icon, .pui-system-menu.blissos-appmenu-drop .menu-icon) :is(img, svg) {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] :is(.pui-menubar .blissos-appmenu-icon, .pui-system-menu.blissos-appmenu-drop .menu-icon) .pui-menu-seeker-icon {
+  /* The opaque drawing fills about 54% × 59% of this particular PNG. */
+  width: 34px;
+  height: 34px;
+  max-width: none;
+}

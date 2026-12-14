@@ -32,6 +32,10 @@
       let logoffInProgress = false;
 
       function showLogin(playBoot = false){
+        if(isPlatinumSystemMenu()){
+          closeBlissOSMenu();
+          closeBlissOSAppMenu();
+        }
         $('#desktop').classList.add('hidden');
         $('#login').classList.remove('hidden');
         closeTaskbarCalendar();
@@ -4684,7 +4688,10 @@ function renderBlissOSDock(){
 function closeBlissOSMenu(){
   const menu = $('#blissosAppleMenu');
   const brand = document.querySelector('.blissos-menu-brand');
-  if(menu) menu.classList.add('hidden');
+  if(menu){
+    menu.classList.add('hidden');
+    clearPlatinumSystemMenuPosition(menu, true);
+  }
   if(brand) brand.classList.remove('active');
 }
 
@@ -4695,9 +4702,14 @@ function toggleBlissOSMenu(forceOpen){
   const willOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
   closeWindowMenu();
   closeBlissOSAppMenu();
-  if(willOpen) renderBlissOSAppleMenu();
-  menu.classList.toggle('hidden', !willOpen);
-  if(brand) brand.classList.toggle('active', willOpen);
+  if(!willOpen){
+    closeBlissOSMenu();
+    return;
+  }
+  renderBlissOSAppleMenu();
+  menu.classList.remove('hidden');
+  if(brand) brand.classList.add('active');
+  if(isPlatinumSystemMenu()) positionPlatinumSystemMenu(menu, brand);
 }
 
 function renderBlissOSAppleMenu(){
@@ -4767,6 +4779,14 @@ function getActiveAppId(){
 }
 
 function getAppDisplay(appId){
+  const platinumClassic = document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]');
+  if(platinumClassic && (appId === 'bliss' || appId === 'seeker')){
+    const seeker = getAppById('seeker');
+    const label = seeker ? getIconLabel(seeker) : 'Seeker';
+    const iconPath = resolveBlissIdentityAsset('applicationMenuSeeker', { system:'blissos' });
+    const iconHtml = '<img class="pixel pui-menu-seeker-icon" src="' + escapeHTML(iconPath) + '" width="16" height="16" alt="" aria-hidden="true" />';
+    return { label, iconHtml };
+  }
   if(appId === 'bliss'){
     const iconHtml = getThemedIconHtml({ icon:'app', id:'bliss', iconFile:'./assets/shared/icons/bliss.png' }, 'Bliss', 16);
     return { label:'Bliss', iconHtml };
@@ -4787,13 +4807,6 @@ function getAppDisplay(appId){
 
 function updateBlissOSActiveApp(){
   if(state.settings.theme !== 'blissos') return;
-  const brandIconEl = document.querySelector('.blissos-menu-brand img');
-  if(brandIconEl){
-    const brandSrc = getIconFor('./assets/shared/icons/bliss.png', 'blissos');
-    if(typeof brandSrc === 'string' && !brandSrc.trim().startsWith('<svg')){
-      brandIconEl.src = brandSrc;
-    }
-  }
   const appId = getActiveAppId();
   const iconEl = $('#blissosAppMenuIcon');
   const labelEl = $('#blissosAppMenuLabel');
@@ -4803,13 +4816,31 @@ function updateBlissOSActiveApp(){
   iconEl.innerHTML = iconHtml;
   labelEl.textContent = label;
   if(specialBtn) specialBtn.style.display = (appId === 'bliss') ? 'inline-flex' : 'none';
+  const appMenu = $('#blissosAppMenuDrop');
+  if(appMenu && !appMenu.classList.contains('hidden')){
+    appMenu.querySelectorAll('[data-blissos-appmenu-app]').forEach(item => {
+      const active = item.dataset.blissosAppmenuApp === appId;
+      item.classList.toggle('is-active', active);
+      if(active) item.setAttribute('aria-current', 'true');
+      else item.removeAttribute('aria-current');
+      item.setAttribute('aria-checked', String(active));
+      const marker = item.querySelector('.menu-check');
+      if(marker) marker.textContent = active ? '✓' : '';
+    });
+  }
 }
 
 function closeBlissOSAppMenu(){
   const menu = $('#blissosAppMenuDrop');
-  if(menu) menu.classList.add('hidden');
+  if(menu){
+    menu.classList.add('hidden');
+    clearPlatinumSystemMenuPosition(menu, true);
+  }
   const btn = $('#blissosAppMenu');
-  if(btn) btn.classList.remove('active');
+  if(btn){
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
 }
 
 function toggleBlissOSAppMenu(forceOpen){
@@ -4819,13 +4850,17 @@ function toggleBlissOSAppMenu(forceOpen){
   const willOpen = typeof forceOpen === 'boolean' ? forceOpen : menu.classList.contains('hidden');
   closeBlissOSMenu();
   closeWindowMenu();
-  if(willOpen){
-    renderBlissOSAppMenu();
-    const first = menu.querySelector('.menu-item');
-    if(first) first.focus();
+  if(!willOpen){
+    closeBlissOSAppMenu();
+    return;
   }
-  menu.classList.toggle('hidden', !willOpen);
-  btn.classList.toggle('active', willOpen);
+  renderBlissOSAppMenu();
+  menu.classList.remove('hidden');
+  btn.classList.add('active');
+  btn.setAttribute('aria-expanded', 'true');
+  positionBlissOSAppMenu();
+  const first = menu.querySelector('.menu-item:not(:disabled)');
+  if(first) first.focus();
 }
 
 function getViewportSafeRestoreRect(appId, w, winEl, preferredRect = null){
@@ -6051,10 +6086,14 @@ function hideOtherApps(activeAppId){
 }
 
 function showHiddenApps(){
-  Array.from(state.windows.keys()).forEach(appId => {
+  Array.from(state.hiddenApps).forEach(appId => {
+    const w = state.windows.get(appId);
+    if(!w || !w.minimized){
+      state.hiddenApps.delete(appId);
+      return;
+    }
     restoreWindow(appId);
   });
-  state.hiddenApps.clear();
 }
 
 function renderBlissOSAppMenu(){
@@ -6067,37 +6106,39 @@ function renderBlissOSAppMenu(){
     .map(w => w.id);
   if(!openApps.includes('bliss')) openApps.push('bliss');
   const uniqueApps = Array.from(new Set(openApps));
-  const hasMinimized = Array.from(state.windows.values()).some(w => w.minimized);
   const hideDisabled = activeId === 'bliss' || !state.windows.has(activeId);
   const hideOthersDisabled = uniqueApps.filter(id => id !== activeId && id !== 'bliss').length === 0;
-  const showAllDisabled = !hasMinimized;
+  const showAllDisabled = state.hiddenApps.size === 0;
+  const actionLabel = (key, fallback) => escapeHTML(typeof t === 'function' ? t(key) : fallback);
+  const activeLabel = escapeHTML(activeDisplay.label);
 
   const actionHtml = `
-    <button class="menu-item ${hideDisabled ? 'disabled' : ''}" type="button" data-blissos-appmenu-action="hide-app" ${hideDisabled ? 'disabled' : ''}>
-      <span class="menu-check"></span>
-      <span class="menu-icon"></span>
-      <span class="menu-label">Hide ${activeDisplay.label}</span>
+    <button class="menu-item ${hideDisabled ? 'disabled' : ''}" role="menuitem" type="button" data-blissos-appmenu-action="hide-app" ${hideDisabled ? 'disabled' : ''}>
+      <span class="menu-check" aria-hidden="true"></span>
+      <span class="menu-icon" aria-hidden="true"></span>
+      <span class="menu-label">${actionLabel('blissos.appmenu.hide', 'Hide')} ${activeLabel}</span>
     </button>
-    <button class="menu-item ${hideOthersDisabled ? 'disabled' : ''}" type="button" data-blissos-appmenu-action="hide-others" ${hideOthersDisabled ? 'disabled' : ''}>
-      <span class="menu-check"></span>
-      <span class="menu-icon"></span>
-      <span class="menu-label">Hide Others</span>
+    <button class="menu-item ${hideOthersDisabled ? 'disabled' : ''}" role="menuitem" type="button" data-blissos-appmenu-action="hide-others" ${hideOthersDisabled ? 'disabled' : ''}>
+      <span class="menu-check" aria-hidden="true"></span>
+      <span class="menu-icon" aria-hidden="true"></span>
+      <span class="menu-label">${actionLabel('blissos.appmenu.hideOthers', 'Hide Others')}</span>
     </button>
-    <button class="menu-item ${showAllDisabled ? 'disabled' : ''}" type="button" data-blissos-appmenu-action="show-all" ${showAllDisabled ? 'disabled' : ''}>
-      <span class="menu-check"></span>
-      <span class="menu-icon"></span>
-      <span class="menu-label">Show All</span>
+    <button class="menu-item ${showAllDisabled ? 'disabled' : ''}" role="menuitem" type="button" data-blissos-appmenu-action="show-all" ${showAllDisabled ? 'disabled' : ''}>
+      <span class="menu-check" aria-hidden="true"></span>
+      <span class="menu-icon" aria-hidden="true"></span>
+      <span class="menu-label">${actionLabel('blissos.appmenu.showAll', 'Show All')}</span>
     </button>
   `;
 
   const appItems = uniqueApps.map(appId => {
     const { label, iconHtml } = getAppDisplay(appId);
-    const check = (appId === activeId) ? '✓' : '';
+    const active = appId === activeId;
+    const check = active ? '✓' : '';
     return `
-      <button class="menu-item" type="button" data-blissos-appmenu-app="${appId}">
-        <span class="menu-check">${check}</span>
-        <span class="menu-icon">${iconHtml}</span>
-        <span class="menu-label">${label}</span>
+      <button class="menu-item ${active ? 'is-active' : ''}" role="menuitemradio" aria-checked="${active}" ${active ? 'aria-current="true"' : ''} type="button" data-blissos-appmenu-app="${escapeHTML(appId)}">
+        <span class="menu-check" aria-hidden="true">${check}</span>
+        <span class="menu-icon" aria-hidden="true">${iconHtml}</span>
+        <span class="menu-label">${escapeHTML(label)}</span>
       </button>
     `;
   }).join('');
@@ -6107,21 +6148,134 @@ function renderBlissOSAppMenu(){
     <div class="menu-sep" role="separator"></div>
     ${appItems}
   `;
+}
+
+function isPlatinumSystemMenu(){
+  return document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]');
+}
+
+function clearPlatinumSystemMenuPosition(menu, returnToDesktop = false){
+  if(!menu?.hasAttribute('data-platinum-positioned')) return;
+  menu.removeAttribute('data-platinum-positioned');
+  for(const property of ['left', 'right', 'top', 'min-width', 'max-width', 'max-height', 'overflow-y']){
+    menu.style.removeProperty(property);
+  }
+  if(returnToDesktop) $('#desktop').appendChild(menu);
+}
+
+function positionPlatinumSystemMenu(menu, anchor, placement = 'left'){
+  const bar = $('#blissosMenubar');
+  if(!menu || !anchor || !bar?.getClientRects().length || !menu.getClientRects().length) return;
+
+  const submenu = placement === 'submenu';
+  if(submenu){
+    // Use the viewport even when the parent list is scrollable.
+    menu.style.position = 'fixed';
+  } else {
+    // The CRT effect can turn #app into a clipped fixed-position containing block.
+    if(menu.parentElement !== document.body) document.body.appendChild(menu);
+    menu.setAttribute('data-platinum-positioned', '');
+  }
+
+  const barRect = bar.getBoundingClientRect();
+  const anchorRect = anchor.getBoundingClientRect();
+  const edgeInset = 2;
+  const bottom = window.innerHeight - edgeInset;
+  const maxWidth = Math.max(0, window.innerWidth - edgeInset * 2);
+
+  menu.style.left = edgeInset + 'px';
+  menu.style.right = 'auto';
+  menu.style.top = barRect.bottom + 'px';
+  menu.style.minWidth = '';
+  menu.style.maxWidth = maxWidth + 'px';
+  if(parseFloat(getComputedStyle(menu).minWidth) > maxWidth) menu.style.minWidth = maxWidth + 'px';
+  menu.style.maxHeight = Math.max(0, bottom - barRect.bottom) + 'px';
+  menu.style.overflowY = 'auto';
+
+  const { width, height } = menu.getBoundingClientRect();
+  let left = anchorRect.left;
+  if(placement === 'right') left = barRect.right - width;
+  if(submenu){
+    const rightSpace = window.innerWidth - edgeInset - anchorRect.right;
+    const leftSpace = anchorRect.left - edgeInset;
+    left = width > rightSpace && leftSpace > rightSpace ? anchorRect.left - width : anchorRect.right;
+    const top = clamp(anchorRect.top, barRect.bottom, Math.max(barRect.bottom, bottom - height));
+    menu.style.top = top + 'px';
+  }
+  const rightLimit = Math.max(edgeInset, window.innerWidth - edgeInset - width);
+  menu.style.left = clamp(left, edgeInset, rightLimit) + 'px';
+}
+
+function positionBlissOSAppMenu(){
+  const menu = $('#blissosAppMenuDrop');
   const btn = $('#blissosAppMenu');
-  if(btn){
-    const rect = btn.getBoundingClientRect();
-    menu.style.top = rect.bottom + 'px';
-    if(document.body && document.body.dataset.theme === 'blissos' && document.body.dataset.blissosStyle === 'aqua'){
-      const menuWidth = Math.min(222, Math.max(0, window.innerWidth - 16));
-      const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
-      menu.style.left = Math.max(8, Math.min(rect.left, maxLeft)) + 'px';
-      menu.style.right = 'auto';
-    }else{
-      menu.style.right = (window.innerWidth - rect.right) + 'px';
-      menu.style.left = 'auto';
-    }
+  if(!menu || !btn || menu.classList.contains('hidden')) return;
+  if(isPlatinumSystemMenu()){
+    positionPlatinumSystemMenu(menu, btn, 'right');
+    return;
+  }
+  clearPlatinumSystemMenuPosition(menu, true);
+  const inset = 8;
+  const maxWidth = Math.max(0, window.innerWidth - inset * 2);
+  const maxHeight = Math.max(0, window.innerHeight - inset * 2);
+  const anchor = btn.getBoundingClientRect();
+  menu.style.minWidth = Math.min(200, maxWidth) + 'px';
+  menu.style.maxWidth = maxWidth + 'px';
+  menu.style.maxHeight = maxHeight + 'px';
+  menu.style.overflowY = menu.scrollHeight > maxHeight ? 'auto' : '';
+  const measured = menu.getBoundingClientRect();
+  const isAqua = document.body.dataset.theme === 'blissos' && document.body.dataset.blissosStyle === 'aqua';
+  const preferredLeft = isAqua ? anchor.left : anchor.right - measured.width;
+  const left = clamp(preferredLeft, inset, Math.max(inset, window.innerWidth - measured.width - inset));
+  let top = anchor.bottom;
+  if(top + measured.height > window.innerHeight - inset) top = anchor.top - measured.height;
+  top = clamp(top, inset, Math.max(inset, window.innerHeight - measured.height - inset));
+  menu.style.left = left + 'px';
+  menu.style.right = 'auto';
+  menu.style.top = top + 'px';
+}
+
+function positionOpenPlatinumSubmenus(menu){
+  menu?.querySelectorAll('.has-sub > .menu-sub, .has-submenu > .submenu').forEach(submenu => {
+    positionPlatinumSystemMenu(submenu, submenu.parentElement, 'submenu');
+  });
+}
+
+function positionBlissOSSystemMenus(){
+  positionBlissOSAppMenu();
+  const appleMenu = $('#blissosAppleMenu');
+  const windowMenu = $('#blissosMenuDrop');
+  if(!isPlatinumSystemMenu()){
+    if(appleMenu?.hasAttribute('data-platinum-positioned')) closeBlissOSMenu();
+    if(windowMenu?.hasAttribute('data-platinum-positioned')) closeWindowMenu();
+    return;
+  }
+  positionPlatinumSystemMenu(appleMenu, document.querySelector('.blissos-menu-brand'));
+  if(state.menuOpen?.isTop){
+    const trigger = $$('.blissos-menu-item[data-blissos-menu]').find(button => button.dataset.blissosMenu === state.menuOpen.menuKey);
+    positionPlatinumSystemMenu(windowMenu, trigger);
+  }
+  positionOpenPlatinumSubmenus(appleMenu);
+  positionOpenPlatinumSubmenus(windowMenu);
+}
+
+function positionPlatinumSubmenuOnInteraction(event){
+  if(!isPlatinumSystemMenu()) return;
+  const row = event.target.closest?.('.pui-system-menu .has-sub, .pui-system-menu .has-submenu');
+  if(row){
+    const submenu = row.querySelector(':scope > .menu-sub, :scope > .submenu');
+    positionPlatinumSystemMenu(submenu, row, 'submenu');
   }
 }
+
+window.addEventListener('resize', positionBlissOSSystemMenus);
+document.addEventListener('pointerover', positionPlatinumSubmenuOnInteraction);
+document.addEventListener('focusin', positionPlatinumSubmenuOnInteraction);
+document.addEventListener('scroll', event => {
+  if(isPlatinumSystemMenu() && event.target.matches?.('.pui-system-menu')){
+    positionOpenPlatinumSubmenus(event.target);
+  }
+}, true);
 
       function tickClock(){
         const displayTime = getDisplayTime();
@@ -6223,6 +6377,20 @@ function renderBlissOSAppMenu(){
       });
 
       document.addEventListener('keydown', (e)=>{
+        const appMenu = $('#blissosAppMenuDrop');
+        const appMenuOpen = appMenu && !appMenu.classList.contains('hidden');
+        if(e.key === 'Escape' && appMenuOpen){
+          e.preventDefault();
+          closeStartMenu();
+          closeCtxMenu();
+          closeWindowMenu();
+          closeModal();
+          closeBlissOSMenu();
+          closeBlissOSAppMenu();
+          closeTaskbarCalendar();
+          $('#blissosAppMenu')?.focus();
+          return;
+        }
         if(e.key==='Escape'){
           closeStartMenu();
           closeCtxMenu();
@@ -6231,6 +6399,26 @@ function renderBlissOSAppMenu(){
           closeBlissOSMenu();
           closeBlissOSAppMenu();
           closeTaskbarCalendar();
+        }
+        if(appMenuOpen){
+          const items = Array.from(appMenu.querySelectorAll('.menu-item:not(:disabled)'));
+          const idx = items.indexOf(document.activeElement);
+          let next = null;
+          if(e.key === 'ArrowDown') next = items[(idx + 1 + items.length) % items.length];
+          if(e.key === 'ArrowUp') next = items[(idx - 1 + items.length) % items.length];
+          if(e.key === 'Home') next = items[0];
+          if(e.key === 'End') next = items[items.length - 1];
+          if(next){
+            e.preventDefault();
+            next.focus();
+            next.scrollIntoView({ block:'nearest' });
+            return;
+          }
+          if(e.key === 'Enter' && idx >= 0){
+            e.preventDefault();
+            items[idx].click();
+            return;
+          }
         }
         if(!snake.windowElement && snakeHandleKey(e)) return;
         if(!minesweeper.windowElement && minesweeperHandleKey(e)) return;
@@ -6272,25 +6460,6 @@ function renderBlissOSAppMenu(){
           }
         }
 
-        const appMenu = $('#blissosAppMenuDrop');
-        if(appMenu && !appMenu.classList.contains('hidden')){
-          const items = Array.from(appMenu.querySelectorAll('.menu-item:not(.disabled)'));
-          const idx = items.indexOf(document.activeElement);
-          if(e.key === 'ArrowDown'){
-            e.preventDefault();
-            const next = items[Math.min(items.length-1, Math.max(0, idx+1))] || items[0];
-            if(next) next.focus();
-          }
-          if(e.key === 'ArrowUp'){
-            e.preventDefault();
-            const prev = items[Math.max(0, idx-1)] || items[items.length-1];
-            if(prev) prev.focus();
-          }
-          if(e.key === 'Enter' && idx >= 0){
-            e.preventDefault();
-            items[idx].click();
-          }
-        }
       });
       document.addEventListener('keyup', (e)=>{
         if(dopeSkateHandleKeyUp(e)) return;
