@@ -85,7 +85,7 @@ function icalLoad(){try{const raw=localStorage.getItem(ICAL_STORAGE_KEY);return 
 function icalSave(){if(!icalRuntime)return;icalRuntime.data.preferences.view=icalRuntime.view;icalRuntime.data.preferences.date=icalRuntime.date;try{localStorage.setItem(ICAL_STORAGE_KEY,JSON.stringify(icalRuntime.data));}catch(e){console.warn('iCal data could not be persisted.',e);}}
 function getICalIconSvg(){return '<img src="./assets/apps/ical/icons/ical-icon.png" draggable="false" alt="">';}
 function renderICalApp(){
-  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host" data-ical-controls="left"></div><div class="ical-controls-host ical-controls-trailing" data-ical-controls="right"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment" role="tablist"><button data-ical-view="day">'+icalT('day')+'</button><button data-ical-view="week">'+icalT('week')+'</button><button data-ical-view="month">'+icalT('month')+'</button><button data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" name="ical-search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
+  return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host" data-ical-controls="left"></div><div class="ical-controls-host ical-controls-trailing" data-ical-controls="right"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button aqua-ui-material-button aqua-ui-material-popup aqua-ui-material-leather" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button aqua-ui-material-button aqua-ui-material-icon aqua-ui-material-leather" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment aqua-ui-material-segmented aqua-ui-material-leather" role="tablist"><button class="aqua-ui-material-leather" role="tab" data-ical-view="day">'+icalT('day')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="week">'+icalT('week')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="month">'+icalT('month')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" name="ical-search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
 }
 function icalCal(id){return icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0];}
 function icalVisible(){return new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));}
@@ -185,7 +185,7 @@ function icalSearchView(query){
 function icalRender(){
   if(!icalRuntime)return;const d=icalDate(icalRuntime.date),month=ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].months[d.getMonth()];
   const cap=icalRuntime.root.querySelector('[data-ical-date-caption]');if(cap)cap.textContent=icalRuntime.view==='year'?String(d.getFullYear()):icalRuntime.view==='month'?month+' '+d.getFullYear():icalFmtDate(icalRuntime.date);
-  icalRuntime.root.querySelectorAll('[data-ical-view]').forEach(b=>b.classList.toggle('is-active',b.dataset.icalView===icalRuntime.view));
+  icalRuntime.root.querySelectorAll('[data-ical-view]').forEach(b=>{const selected=b.dataset.icalView===icalRuntime.view;b.classList.toggle('is-active',selected);b.classList.toggle('is-selected',selected);b.setAttribute('aria-selected',String(selected));});
   const input=icalRuntime.root.querySelector('[data-ical-search]'),stage=icalRuntime.root.querySelector('[data-ical-stage]'),q=input?.value||'',oldTimeBody=stage?.querySelector('.ical-time-body'),oldScroll=oldTimeBody?oldTimeBody.scrollTop:null;
   if(stage){stage.innerHTML=q.trim()?icalSearchView(q):icalRuntime.view==='day'?icalDayView(d):icalRuntime.view==='week'?icalWeekView(d):icalRuntime.view==='month'?icalMonthView(d):icalYearView(d);const timeBody=stage.querySelector('.ical-time-body');if(timeBody)timeBody.scrollTop=oldScroll==null?Math.max(0,(new Date().getHours()*100)-300):oldScroll;}
   icalSave();
@@ -209,9 +209,22 @@ function icalOpenEvent(id,date,minute,duplicate){
     '<footer>'+(original&&!duplicate?'<button type="button" data-ical-delete="'+icalEsc(original.id)+'" data-delete-date="'+icalEsc(k)+'">'+icalT('delete')+'</button>':'')+'<span></span><button type="button" data-ical-close-modal>'+icalT('cancel')+'</button><button class="is-primary" type="submit">'+icalT('save')+'</button></footer></form>');
   const form=icalRuntime.root.querySelector('[data-ical-event-form]');if(form){form.dataset.eventId=original&&!duplicate?original.id:'';form.dataset.occurrence=k;form.dataset.seriesStart=original?.startDate||'';form.dataset.seriesEnd=original?.endDate||'';if(event){form.elements.freq.value=repeat.freq||'never';form.elements.alert.value=String(event.alert??-1);}}
 }
-function icalSaveEvent(form){
+function icalSaveEvent(form, opener){
   const f=new FormData(form),allDay=f.get('allDay')==='on',startDate=String(f.get('startDate')||icalRuntime.date),endDate=String(f.get('endDate')||startDate),startTime=String(f.get('startTime')||'09:00'),endTime=String(f.get('endTime')||'10:00');
-  if(endDate<startDate||(!allDay&&endDate===startDate&&icalMinutes(endTime)<=icalMinutes(startTime))){alert(icalT('eventError'));return;}
+  if(endDate<startDate||(!allDay&&endDate===startDate&&icalMinutes(endTime)<=icalMinutes(startTime))){
+    if(document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]')){
+      const owner = form.closest('#win_ical') || form;
+      const existing = document.querySelector('[data-ical-validation-error]');
+      if(existing?.open) existing.querySelector('button')?.focus();
+      else {
+        const dialog = window.BlissDialogs.open({ type:'error', title:t('dialogs.error'),
+          message:icalT('eventError'), icon:'./assets/shared/ui/alert.png', owner, opener, translate:t,
+          available:() => form.isConnected && document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]') });
+        dialog.element.dataset.icalValidationError = '';
+      }
+    } else alert(icalT('eventError'));
+    return;
+  }
   const data={title:String(f.get('title')||'').trim(),startDate,endDate,startTime,endTime,allDay,calendarId:String(f.get('calendarId')||''),location:String(f.get('location')||''),notes:String(f.get('notes')||''),url:String(f.get('url')||''),alert:Number(f.get('alert')||-1),recurrence:{freq:String(f.get('freq')||'never'),interval:Math.max(1,Math.min(99,Number(f.get('interval'))||1)),until:String(f.get('until')||'')},exdates:[],overrides:{}};
   if(!data.title)return;
   const id=form.dataset.eventId,occ=form.dataset.occurrence,scope=String(f.get('scope')||'series');
@@ -318,7 +331,7 @@ function icalClick(e){
   const def=e.target.closest('[data-calendar-default]');if(def){icalRuntime.data.preferences.defaultCalendarId=def.value;icalSave();}
 }
 function icalDblClick(e){const event=e.target.closest('[data-event-ref]');if(event){icalOpenEvent(event.dataset.eventRef,event.dataset.eventDate);return;}const cell=e.target.closest('[data-time-slot],.ical-month-cell');if(!cell)return;icalOpenEvent(null,cell.dataset.date||cell.dataset.timeSlot||icalRuntime.date,Number.isFinite(+cell.dataset.minutes)?+cell.dataset.minutes:undefined);}
-function icalSubmit(e){const reminder=e.target.closest('[data-ical-reminder-form]');if(reminder){e.preventDefault();icalSaveReminder(reminder);return;}const form=e.target.closest('[data-ical-event-form]');if(form){e.preventDefault();icalSaveEvent(form);}}
+function icalSubmit(e){const reminder=e.target.closest('[data-ical-reminder-form]');if(reminder){e.preventDefault();icalSaveReminder(reminder);return;}const form=e.target.closest('[data-ical-event-form]');if(form){e.preventDefault();icalSaveEvent(form,e.submitter);}}
 function icalSearch(e){
   const input=e.target;if(!input.matches('[data-ical-search]'))return;const q=input.value,stage=icalRuntime.root.querySelector('[data-ical-stage]');
   stage.innerHTML=q.trim()?icalSearchView(q):icalRuntime.view==='day'?icalDayView(icalDate(icalRuntime.date)):icalRuntime.view==='week'?icalWeekView(icalDate(icalRuntime.date)):icalRuntime.view==='month'?icalMonthView(icalDate(icalRuntime.date)):icalYearView(icalDate(icalRuntime.date));
@@ -378,7 +391,7 @@ function initICalWindow(win){
     placeControls(leftHost,controls);
   }
   const toolbar=root.querySelector('.ical-toolbar'),search=root.querySelector('.ical-search');
-  if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation';nav.innerHTML='<button data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button data-ical-action="today">'+icalT('today')+'</button><button data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
+  if(toolbar&&!root.querySelector('.ical-navigation')){const nav=document.createElement('div');nav.className='ical-navigation aqua-ui-material-navigation aqua-ui-material-leather';nav.innerHTML='<button class="aqua-ui-material-leather" data-ical-action="prev" aria-label="'+icalT('previous')+'">‹</button><button class="aqua-ui-material-leather" data-ical-action="today">'+icalT('today')+'</button><button class="aqua-ui-material-leather" data-ical-action="next" aria-label="'+icalT('next')+'">›</button>';toolbar.insertBefore(nav,search);}
   if(!root.querySelector('[data-ical-toast]')){const toast=document.createElement('div');toast.className='ical-toast';toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');toast.dataset.icalToast='';root.appendChild(toast);}
   root.tabIndex=0;const data=icalLoad();root.classList.toggle('is-mobile-agenda',!!state.isMobile);icalRuntime={win,root,data,view:state.isMobile?'day':data.preferences.view,date:data.preferences.date,searchReturnView:'',pointer:null,timer:null};
   root.addEventListener('click',icalClick);root.addEventListener('dblclick',icalDblClick);root.addEventListener('submit',icalSubmit);root.addEventListener('input',icalSearch);root.addEventListener('change',icalChangeInput);root.addEventListener('contextmenu',icalContext);root.addEventListener('pointerdown',icalPointerDown);

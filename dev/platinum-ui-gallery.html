@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#777b84">
+  <title>Platinum UI Kit Gallery · BLISS</title>
+  <link rel="stylesheet" href="../assets/themes/blissos/css/platinum-ui-kit.css?v=20261214-platinum-dialogs">
+  <link rel="stylesheet" href="./platinum-ui-gallery.css?v=20261214-u4-p1-r3-tabs">
+  <script defer src="../assets/js/modules/12-platinum-ui-kit.js?v=20261214-u4-p1-r3"></script>
+  <script defer src="../assets/js/modules/13-universal-dialogs.js?v=20261214-platinum-dialogs"></script>
+  <script defer src="./platinum-ui-gallery.js?v=20261214-platinum-dialogs"></script>
+</head>
+<body data-theme="blissos" data-blissos-style="classic" data-blissos-mode="light">
+  <main class="platinum-ui gallery-page">
+    <header class="gallery-header">
+      <div>
+        <p class="gallery-eyebrow">BLISS · U.4-P1-R4</p>
+        <h1>Platinum UI Kit</h1>
+        <p>Canonical component gallery · approved design values integrated</p>
+      </div>
+      <div class="gallery-toolbar">
+        <button class="pui-button" id="mode-toggle" type="button" aria-pressed="false">Dark Mode</button>
+        <button class="pui-button" id="gallery-reset" type="button">Reset Examples</button>
+      </div>
+    </header>
+    <p class="gallery-note">Each control keeps its native or host-owned interaction source. This page is a component sample, not a production application.</p>
+    <p class="gallery-status" id="gallery-status" role="status" aria-live="polite">Ready.</p>
+
+    <section class="gallery-family" id="buttons" aria-labelledby="buttons-title">
+      <h2 id="buttons-title">Buttons</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Push &amp; default buttons</h3><div class="gallery-stage">
+          <button class="pui-button" type="button" data-demo-action="Push button">Push Button</button>
+          <button class="pui-button pui-button-default" type="button" data-demo-action="Default button">Default Button</button>
+        </div></article>
+        <article class="gallery-card"><h3>Bevel &amp; icon</h3><div class="gallery-stage">
+          <button class="pui-button pui-bevel-button" type="button" data-demo-action="Bevel button">Bevel Button</button>
+          <button class="pui-icon-button" type="button" aria-label="Add item" data-demo-action="Icon button">＋</button>
+          <button class="pui-icon-button" type="button" aria-label="Information" data-demo-action="Information">i</button>
+        </div></article>
+        <article class="gallery-card"><h3>Interaction states</h3><div class="gallery-stage">
+          <button class="pui-button" type="button" data-demo-action="Enabled action">Enabled</button>
+          <button class="pui-button" type="button" disabled>Disabled</button>
+          <span class="gallery-hint">Hover, press, then Tab to see focus.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="selection" aria-labelledby="selection-title">
+      <h2 id="selection-title">Selection</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Checkbox &amp; radio</h3><div class="gallery-stage gallery-stack">
+          <label class="pui-check-label"><input class="pui-checkbox" id="sample-check-checked" type="checkbox" checked> Show Columns</label>
+          <label class="pui-check-label"><input class="pui-checkbox" id="sample-check-unchecked" type="checkbox"> Show extensions</label>
+          <label class="pui-check-label"><input class="pui-checkbox" type="checkbox" id="sample-indeterminate"> Partially selected</label>
+          <label class="pui-check-label"><input class="pui-checkbox" id="sample-check-disabled" type="checkbox" disabled> Unavailable option</label>
+          <label class="pui-check-label"><input class="pui-radio" type="radio" name="view" checked> List view</label>
+          <label class="pui-check-label"><input class="pui-radio" type="radio" name="view"> Icon view</label>
+        </div></article>
+        <article class="gallery-card"><h3>Latched toggle</h3><div class="gallery-stage">
+          <button class="pui-button pui-toggle" type="button" aria-pressed="false" id="sample-toggle">Grid: Off</button>
+          <span class="gallery-hint">Persistent state uses <code>aria-pressed</code>.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="menus" aria-labelledby="menus-title">
+      <h2 id="menus-title">Menus</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Pop-up menu · open on activation</h3><div class="gallery-stage">
+          <form id="popup-form" class="gallery-popup-form">
+            <label for="sample-popup">Sort by</label>
+            <select class="pui-popup" id="sample-popup" name="sort">
+              <option value="name">by Name</option><option value="modified">by Date Modified</option>
+              <option value="created">by Date Created</option><option value="size">by Size</option>
+              <option value="kind">by Kind</option><option value="label">by Label</option>
+              <option value="unavailable" disabled>Unavailable</option>
+            </select>
+          </form>
+        </div></article>
+        <article class="gallery-card"><h3>Dropdown &amp; menu items</h3><div class="gallery-stage">
+          <details class="pui-menu"><summary>File</summary>
+            <div class="pui-menu-list" role="menu" aria-label="File actions">
+              <button class="pui-menu-item" type="button" role="menuitem" data-menu-choice="New Window">New Window</button>
+              <button class="pui-menu-item" type="button" role="menuitem" data-menu-choice="Open">Open…</button>
+              <button class="pui-menu-item" type="button" role="menuitem" disabled>Unavailable action</button>
+              <hr class="pui-menu-separator">
+              <button class="pui-menu-item" type="button" role="menuitem" data-menu-choice="Close">Close</button>
+            </div>
+          </details>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="navigation" aria-labelledby="navigation-title">
+      <h2 id="navigation-title">Navigation</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Tab control</h3><div class="gallery-stage gallery-column gallery-tabs-stage">
+          <div class="pui-tablist" role="tablist" aria-label="Sample settings">
+            <button class="pui-tab" type="button" role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true" tabindex="0">General</button>
+            <button class="pui-tab" type="button" role="tab" id="tab-options" aria-controls="panel-options" aria-selected="false" tabindex="-1">Options</button>
+            <button class="pui-tab" type="button" role="tab" id="tab-shortcuts" aria-controls="panel-shortcuts" aria-selected="false" tabindex="-1">Shortcuts</button>
+          </div>
+          <div class="pui-tabpanel" role="tabpanel" id="panel-general" aria-labelledby="tab-general">General preferences are shown here.</div>
+          <div class="pui-tabpanel" role="tabpanel" id="panel-options" aria-labelledby="tab-options" hidden>Optional behavior belongs here.</div>
+          <div class="pui-tabpanel" role="tabpanel" id="panel-shortcuts" aria-labelledby="tab-shortcuts" hidden>Keyboard shortcuts belong here.</div>
+        </div></article>
+        <article class="gallery-card"><h3>Disclosure &amp; stepper</h3><div class="gallery-stage gallery-stack">
+          <details class="pui-disclosure"><summary>More information</summary><div class="pui-disclosure-content">The native disclosure control opens and closes this panel.</div></details>
+          <div class="pui-stepper" aria-label="Quantity"><output id="stepper-value" aria-live="polite">3</output><span class="pui-stepper-buttons"><button class="pui-stepper-button" type="button" aria-label="Increase value" data-step="1">▲</button><button class="pui-stepper-button" type="button" aria-label="Decrease value" data-step="-1">▼</button></span></div>
+        </div></article>
+      <article class="gallery-card"><h3>Back / Forward / Home &amp; Search</h3><div class="gallery-stage gallery-column">
+          <form id="sample-navigation-toolbar" class="pui-navigation-toolbar gallery-navigation-toolbar" role="search">
+            <button class="pui-icon-button pui-nav-button" id="sample-nav-back" type="button" aria-label="Back"><span class="pui-nav-icon pui-nav-icon--back" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" id="sample-nav-forward" type="button" aria-label="Forward" disabled><span class="pui-nav-icon pui-nav-icon--forward" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" id="sample-nav-home" type="button" aria-label="Home"><span class="pui-nav-icon pui-nav-icon--home" aria-hidden="true"></span></button>
+            <input class="pui-input pui-search-field" id="sample-nav-search" type="search" aria-label="Search current location" placeholder="Search this location">
+            <button class="pui-button pui-button-default" id="sample-nav-submit" type="submit">Search</button>
+          </form>
+          <output class="gallery-nav-location" id="sample-nav-location" aria-live="polite">Current location: Documents</output>
+        </div></article>
+        <article class="gallery-card"><h3>Button states &amp; focused search</h3><div class="gallery-stage gallery-column">
+          <span class="gallery-hint">Enabled</span>
+          <div class="gallery-nav-state-grid" role="group" aria-label="Enabled navigation buttons">
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Enabled Back"><span class="pui-nav-icon pui-nav-icon--back" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Enabled Forward"><span class="pui-nav-icon pui-nav-icon--forward" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Enabled Home"><span class="pui-nav-icon pui-nav-icon--home" aria-hidden="true"></span></button>
+          </div>
+          <span class="gallery-hint">Disabled</span>
+          <div class="gallery-nav-state-grid" role="group" aria-label="Disabled navigation buttons">
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Disabled Back" disabled><span class="pui-nav-icon pui-nav-icon--back" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Disabled Forward" disabled><span class="pui-nav-icon pui-nav-icon--forward" aria-hidden="true"></span></button>
+            <button class="pui-icon-button pui-nav-button" type="button" aria-label="Disabled Home" disabled><span class="pui-nav-icon pui-nav-icon--home" aria-hidden="true"></span></button>
+          </div>
+          <label for="sample-focused-search">Focused search field</label>
+          <input class="pui-input pui-search-field" id="sample-focused-search" type="search" value="Selection">
+          <button class="pui-button" id="sample-focus-search" type="button">Focus search field</button>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="input" aria-labelledby="input-title">
+      <h2 id="input-title">Input</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Text &amp; search fields</h3><div class="gallery-stage gallery-column">
+          <label for="sample-text">Name</label><input class="pui-input" id="sample-text" value="Untitled Document">
+          <label for="sample-search">Search</label><span class="pui-search-wrap"><input class="pui-search" id="sample-search" type="search" placeholder="Find an item"></span>
+        </div></article>
+        <article class="gallery-card"><h3>Text area</h3><div class="gallery-stage gallery-column">
+          <label for="sample-textarea">Notes</label><textarea class="pui-textarea" id="sample-textarea" rows="3">Editable sample text.</textarea>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="adjustment" aria-labelledby="adjustment-title">
+      <h2 id="adjustment-title">Adjustment</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Slider &amp; tick marks</h3><div class="gallery-stage gallery-column">
+          <label for="sample-slider">Icon size</label>
+          <div class="pui-range-control"><div class="pui-range-track" aria-hidden="true"></div>
+            <span class="pui-range-thumb" aria-hidden="true"><svg viewBox="0 0 21 22" focusable="false">
+              <path class="pui-thumb-light" d="M 2.25 12 V 2.25 H 18.75"/>
+              <path class="pui-thumb-dark" d="M 18.75 3.25 V 12 L 10.5 18.75"/>
+              <rect class="pui-thumb-grip-light" x="7.125" y="4.5" width="1.25" height="7.5"/>
+              <rect class="pui-thumb-grip-light" x="9.375" y="4.5" width="1.25" height="7.5"/>
+              <rect class="pui-thumb-grip-light" x="11.625" y="4.5" width="1.25" height="7.5"/>
+              <rect class="pui-thumb-grip-dark" x="8.125" y="5" width="1.25" height="7.5"/>
+              <rect class="pui-thumb-grip-dark" x="10.375" y="5" width="1.25" height="7.5"/>
+              <rect class="pui-thumb-grip-dark" x="12.625" y="5" width="1.25" height="7.5"/>
+              <path class="pui-thumb-outline" d="M 0.625 0.625 H 20.375 V 13 L 10.5 21.375 L 0.625 13 Z"/>
+            </svg></span>
+            <input class="pui-range-input" id="sample-slider" type="range" min="0" max="100" value="60" aria-label="Icon size">
+          </div>
+          <div class="pui-ticks" aria-hidden="true"><span>Small</span><span>Medium</span><span>Large</span></div>
+        </div></article>
+        <article class="gallery-card"><h3>Vertical volume control</h3><div class="gallery-stage gallery-column gallery-volume-stage">
+          <div class="pui-volume-control">
+            <button class="pui-volume-button" type="button" aria-label="Volume controls" aria-expanded="true" aria-controls="sample-volume-panel">
+              <svg class="pui-volume-icon" viewBox="0 0 25 25" aria-hidden="true" focusable="false">
+                <path d="M2 9 H7 L14 3 V22 L7 16 H2 Z" fill="var(--pui-r2-volume-icon-color)" stroke="var(--pui-r2-volume-icon-ink)" stroke-width="1.4"/>
+                <path d="M16 8 Q20 12.5 16 17 M19 5 Q25 12.5 19 20" fill="none" stroke="var(--pui-r2-volume-icon-ink)" stroke-width="1.4"/>
+              </svg><span class="pui-volume-arrow" aria-hidden="true"></span>
+            </button>
+            <div class="pui-volume-panel" id="sample-volume-panel">
+              <div class="pui-volume-slider"><div class="pui-volume-track" aria-hidden="true"></div><div class="pui-volume-thumb" aria-hidden="true"></div>
+                <input class="pui-volume-input" id="sample-volume" type="range" min="0" max="100" step="1" value="85" aria-label="Volume">
+              </div>
+            </div>
+          </div>
+          <span class="gallery-hint">Native range demo; does not change system volume.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="scrolling" aria-labelledby="scrolling-title">
+      <h2 id="scrolling-title">Scrolling</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Vertical scrollbar · grouped arrows and thumb</h3><div class="gallery-stage">
+          <div class="pui-scrollbox" data-pui-scrollbars="vertical" role="region" aria-label="Scrollable file list" tabindex="0"><p>Applications</p><p>Desktop</p><p>Documents</p><p>Downloads</p><p>Movies</p><p>Music</p><p>Pictures</p><p>Utilities</p><p>Volume</p></div>
+        </div></article>
+        <article class="gallery-card"><h3>Horizontal scrollbar · grouped arrows and thumb</h3><div class="gallery-stage">
+          <div class="pui-scrollbox is-horizontal" data-pui-scrollbars="horizontal" role="region" aria-label="Scrollable column headers" tabindex="0"><span>Name　Kind　Date Created　Date Modified　Size　Comments　Location　Owner　Permissions　Version　Label　Tags　</span></div>
+        </div></article>
+        <article class="gallery-card"><h3>Both axes · scrollbars meet in a corner</h3><div class="gallery-stage">
+          <div class="pui-scrollbox pui-scrollbox-both" data-pui-scrollbars="both" role="region" aria-label="Scrollable table" tabindex="0"><div class="pui-scrollbox-content"><table><thead><tr><th>Name</th><th>Kind</th><th>Modified</th><th>Size</th><th>Comments</th><th>Location</th></tr></thead><tbody><tr><td>Read Me</td><td>Document</td><td>Today</td><td>4 KB</td><td>Notes</td><td>Documents</td></tr><tr><td>Archive</td><td>Folder</td><td>Yesterday</td><td>—</td><td>Collection</td><td>Volume</td></tr><tr><td>Picture</td><td>Picture</td><td>Monday</td><td>128 KB</td><td>Preview</td><td>Pictures</td></tr><tr><td>Project</td><td>Folder</td><td>Friday</td><td>—</td><td>Work</td><td>Desktop</td></tr><tr><td>Sample</td><td>Document</td><td>Thursday</td><td>12 KB</td><td>Example</td><td>Documents</td></tr></tbody></table></div></div>
+        </div></article>
+        <article class="gallery-card"><h3>Without overflow · disabled state</h3><div class="gallery-stage">
+          <div class="pui-scrollbox pui-scrollbox-empty" data-pui-scrollbars="both" role="region" aria-label="Static short list" tabindex="0"><p>Only one item is present.</p><p>Nothing else to scroll.</p></div>
+        </div></article>
+        <article class="gallery-card"><h3>Resize handle · visual only</h3><div class="gallery-stage"><span class="pui-resize-handle" aria-hidden="true"></span><span class="gallery-hint">Presentation sample; the host window manager owns resizing.</span></div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="containers" aria-labelledby="containers-title">
+      <h2 id="containers-title">Containers</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Group box &amp; panel</h3><div class="gallery-stage gallery-column">
+          <fieldset class="pui-group"><legend>Options</legend><label class="pui-check-label"><input class="pui-checkbox" type="checkbox" checked> Remember selection</label></fieldset>
+          <div class="pui-panel">A neutral panel groups related content.</div>
+        </div></article>
+        <article class="gallery-card"><h3>Separator &amp; image well</h3><div class="gallery-stage gallery-column">
+          <p>Section above</p><hr class="pui-separator"><div class="pui-image-well" role="img" aria-label="Empty image well">Image Well</div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="collections" aria-labelledby="collections-title">
+      <h2 id="collections-title">Collections</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>List box</h3><div class="gallery-stage gallery-column">
+          <label for="sample-list">Files</label><select class="pui-listbox" id="sample-list" size="4" aria-label="File list"><option selected>Applications</option><option>Documents</option><option>Downloads</option><option>Pictures</option></select>
+        </div></article>
+        <article class="gallery-card"><h3>Table, column headers &amp; selection</h3><div class="gallery-stage">
+          <div class="pui-table-wrap"><table class="pui-table" role="grid" aria-label="Sample items"><thead><tr role="row"><th scope="col" role="columnheader">Name</th><th scope="col" role="columnheader">Kind</th><th scope="col" role="columnheader">Size</th></tr></thead><tbody><tr role="row" tabindex="0" aria-selected="true" data-selectable-row><td role="gridcell">Read Me</td><td role="gridcell">Document</td><td role="gridcell">4 KB</td></tr><tr role="row" tabindex="-1" aria-selected="false" data-selectable-row><td role="gridcell">Image</td><td role="gridcell">Picture</td><td role="gridcell">128 KB</td></tr><tr role="row" tabindex="-1" aria-selected="false" data-selectable-row><td role="gridcell">Archive</td><td role="gridcell">Folder</td><td role="gridcell">—</td></tr></tbody></table></div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="indicators" aria-labelledby="indicators-title">
+      <h2 id="indicators-title">Indicators</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card"><h3>Determinate progress</h3><div class="gallery-stage gallery-column"><label for="sample-progress">Copying files · 62%</label><progress class="pui-progress" id="sample-progress" value="62" max="100">62%</progress></div></article>
+        <article class="gallery-card"><h3>Indeterminate progress</h3><div class="gallery-stage gallery-column"><span id="working-label">Searching…</span><div class="pui-progress-indeterminate" role="progressbar" aria-labelledby="working-label" aria-valuetext="In progress"></div></div></article>
+      </div>
+    </section>
+
+    <section class="gallery-family" id="universal-dialogs" aria-labelledby="universal-dialogs-title">
+      <h2 id="universal-dialogs-title">Universal Dialogs</h2>
+      <div class="gallery-card">
+        <div class="gallery-stage" id="dialog-samples"></div>
+        <p class="gallery-status" id="dialog-result" role="status"></p>
+      </div>
+    </section>
+    <footer class="gallery-footer">Universal Dialogs · visual review pending</footer>
+  </main>
+</body>
+</html>

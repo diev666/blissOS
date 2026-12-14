@@ -225,7 +225,7 @@ const iframeAllowPolicies = Array.from(appModule.matchAll(/\ballow:'([^']+)'/g),
 assert.ok(iframeAllowPolicies.length > 0, 'Registered iframe games must retain explicit allow policies');
 assert.ok(iframeAllowPolicies.every(policy => !policy.split(';').some(token => token.trim().toLowerCase() === 'pointer-lock')), 'Pointer Lock must not be declared as a Permissions Policy allow token');
 assert.doesNotMatch(gamesModule + '\n' + appModule, /allowfullscreen/, 'Fullscreen is declared once through the allow attribute');
-assert.match(index, /aqua-ui-kit\.css\?v=20261210-b5-6-shared-refinements-r1/);
+assert.match(index, /aqua-ui-kit\.css\?v=\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/);
 assert.match(index, /aqua-game-window\.css\?v=20261211-b5-7-alignment-link-contrast-r1/);
 assert.match(index, /bliss98\.bundle\.js\?v=\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/);
 

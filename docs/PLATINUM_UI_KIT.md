@@ -1,0 +1,88 @@
+# Platinum UI Kit
+
+**Estado:** integração U.4-P1-R2 implementada em 14/12/2026; suíte focada aprovada em 7/7. Os valores criativos do Visual Lab v1.6 foram aprovados por DIEV e Jony; a revisão visual final da implementação continua pendente de DIEV.
+
+## Fontes e adoção
+
+- Folha canônica: `assets/themes/blissos/css/platinum-ui-kit.css`.
+- Módulo comportamental compartilhado: `assets/js/modules/12-platinum-ui-kit.js`, incluído em `order.json` antes de `07-init.js` e compilado em `assets/js/bliss98.bundle.js`.
+- Galeria oficial: `dev/platinum-ui-gallery.html`, com layout e interação de demonstração em `dev/platinum-ui-gallery.css` e `dev/platinum-ui-gallery.js`.
+- Adoção explícita: consumidores recebem a classe raiz `.platinum-ui` e classes semânticas `pui-*`. `index.html` carrega a folha, mas seus seletores exigem também o marcador Platinum clássico e a raiz opt-in; controles existentes do site não mudam por serem controles HTML comuns. O módulo no bundle apenas expõe a API; não inicializa apps nem altera marcação automaticamente. A galeria carrega a folha canônica e inicializa somente sua raiz.
+- O seletor usa o estado real de Bliss Platinum: `body[data-theme="blissos"][data-blissos-style="classic"]`. `data-blissos-mode="dark"` seleciona o modo escuro; Light é a base. A variante `aqua` de Bliss X é excluída pelo marcador de estilo. Não há outro estilo Platinum vigente identificado na fonte do sistema nesta entrega.
+- O módulo oferece `window.BlissPlatinumUIKit.init(root)`, `refresh(root)` e `destroy(root)`. O comportamento compartilhado é limitado à apresentação e interação dos pop-ups e barras de rolagem customizados. Não acessa catálogo, janelas, localStorage, IndexedDB ou dados reais.
+
+## Famílias
+
+| Família | Classes / elementos de referência | Semântica e comportamento |
+| --- | --- | --- |
+| Buttons | `.pui-button`, `.pui-button-default`, `.pui-bevel-button`, `.pui-icon-button` | `button` nativo; `:active` é momentâneo; default é ação, não seleção persistente. |
+| Selection | `.pui-checkbox`, `.pui-radio`, `.pui-toggle` | Inputs preservam checked/indeterminate/disabled; toggle usa `aria-pressed` e relevo latched. |
+| Menus | `.pui-popup`, `.pui-menu`, `.pui-menu-item`, `.pui-menu-separator` | O pop-up aprimora um único `select` nativo: o valor, nome, submissão de formulário e eventos `input`/`change` continuam pertencendo ao select; botão/listbox fornecem a apresentação e a navegação por teclado. `details/summary` fornece o disclosure e os itens executam `pui:action`. |
+| Navigation | `.pui-tablist`, `.pui-tab`, `.pui-disclosure`, `.pui-stepper` | Tabs têm `role=tablist/tab/tabpanel`, roving focus e setas no demo; disclosure usa `details`; stepper usa botões. |
+| Input | `.pui-input`, `.pui-search`, `.pui-textarea` | Campos editáveis mantêm controles HTML e foco nativo. |
+| Adjustment | `.pui-range` (including volume use), `.pui-ticks` | Range nativo suporta teclado; volume é um uso do mesmo controle, sem API de áudio. |
+| Scrolling | `.pui-scrollbox`, `.pui-scroll-region`, `.pui-scrollbar-*` | O elemento nativo mantém `scrollTop`/`scrollLeft` e o overflow como fonte de verdade; trilhos, polegar e setas são controles visuais/operacionais próprios. Mouse, arraste do polegar, repetição das setas, teclado e wheel movem a posição nativa. Resize e conteúdo dinâmico atualizam a projeção. |
+| Containers | `.pui-group`, `.pui-panel`, `.pui-separator`, `.pui-image-well` | Fieldset/legend e regiões semânticas delimitam conteúdo sem criar chrome de janela. |
+| Collections | `.pui-listbox`, `.pui-table`, `th`, `tr[aria-selected]` | Select nativo, cabeçalho de tabela e seleção são conteúdo de demonstração. |
+| Indicators | `.pui-progress`, `.pui-progress-indeterminate` | `progress` nativo para valor determinado; barra indeterminada demonstra progresso sem inventar porcentagem. |
+
+## Tokens e estados — implantação R1 (registro histórico)
+
+Tokens `--pui-*` ficam no elemento raiz `.platinum-ui`: tinta, fundo, painel, topo/meio/base de controle, contornos, relevos, foco, seleção, estado indisponível, menus e barras. A implementação usa contornos compostos de 2 px nos botões; o pop-up tem altura mínima de 30 px e coluna de setas de 28 px; as barras e botões de seta medem 16 px e o polegar tem mínimo de 24 px. O menu usa sombra rígida de 2 px. São medidas locais dos componentes, não valores do shell. Foco, seleção e progresso herdam `--blissos-accent`, `--blissos-accent-2` e `--blissos-accent-contrast` do Bliss Platinum quando o kit é adotado no site; os fallbacks correspondem ao azul padrão Light/Dark da galeria isolada. Dark Mode redefine os tokens de superfície e preserva geometria/semântica, deixando os valores de destaque ativos do sistema prevalecer. Esses parâmetros são uma primeira implementação de acabamento, sujeitos à revisão visual. Eles não definem nem substituem os tokens do Platinum Window Shell (`platinum-window-shell.css`), como titlebar, frame, controles de janela, estrias e sombra rígida aprovada.
+
+Os estados usam a interação real do elemento: hover, `:active`, `:focus-visible`, `:disabled`, `:checked`, `:indeterminate`, `aria-selected` e `aria-pressed`, conforme aplicável. A pressão transitória não é confundida com seleção latched. Foco tem contorno visível e estados indisponíveis continuam semanticamente desativados. A animação do progresso indeterminado respeita `prefers-reduced-motion`.
+
+## U.4-P1-R2 — especificação canônica vigente
+
+A fonte de valores é BLISS Platinum UI Lab v1.6, com o arquivo JSON final importado antes da conferência. Seus 172 parâmetros incluem valores exclusivos do laboratório; somente os parâmetros aplicáveis foram mapeados para a biblioteca. O zoom de 180% é uma escala de conferência do laboratório e não um token ou dimensão de produção. A implementação canônica é aditiva: mantém os componentes não revisados e os contratos funcionais anteriores.
+
+| Família / parte | Parâmetros R2 |
+| --- | --- |
+| Paleta Light | Superfície #EEEEEE; face #DDDDDD; tinta #111111; borda #171717; highlight #FFFFFF; shade #8C8C8C; sombra #7D7D7D; pressionado #B5B5B5. |
+| Acento e Dark Mode | O acento consulta --blissos-accent e usa #9B97FF somente como fallback; texto selecionado consulta --blissos-accent-contrast. Dark Mode usa as superfícies Platinum existentes e conserva a mesma geometria. |
+| Push / Default Button | Borda 2 px; highlight 1 px; shade 1,25 px; sombra externa 0,25 px; raio 5,5 px; fonte 12 px / peso 600; altura 18 px; padding horizontal 14 px. O foco da ação default usa anel de 1,5 px e gap de 1 px. |
+| Pop-up / menu | Pop-up de 177 px; coluna da seta de 25 px e triângulo de 4,5 px. Menu: borda 1,75 px, sombra rígida 2,75 px, padding 0, linha 16 px e indicador de seleção de 6 px. |
+| Checkbox / radio | Caixa de 13 px, borda 1 px; marca com espessura de 1,75 px, área de 9,5 × 3,75 px e offset X/Y de 0,5 / −1 px; inset do ponto do radio de 3 px. |
+| Slider horizontal | Trilho #ABABAB com 9 px de altura; thumb pontudo de 21 × 22 px, ombro 60, ponta sem offset, raio 3 px, face Light #BDC1F9 e contorno de 1,25 px. Três pares de linhas (seis no total): claras em offset −0,5 / +0,5 px, opacidade 68%; escuras #444597 em +0,5 / +1 px, opacidade 86%; comprimento 7,5 px, espessura 1,25 px e passo 2,25 px. Ticks medem 2 × 10 px. |
+| Volume vertical | Painel de 27,5 px, padding superior/inferior 1 / 0 px, borda 1,5 px, raio 0, highlight branco de 0,25 px, shade #777777 de 0,25 px e sombra #222222 de 1,5 px. Curso vertical de 64 px; trilho de 6 px, inset superior/inferior 8 / 6 px, borda 1 px, raio 3 px, face #AAAAAA, contorno #222222 e bevel de 0,5 px entre highlight #A8A8A8 e shade #686868. Thumb chanfrado de 22,5 × 17 px, raio 2 px, borda 1,25 px; face #A9A9A9, contorno #171717, highlight #CED1D1 de 0,75 px, shade #666666 de 1 px, sombra #333333 de 0,5 px; pressionado usa #929292. Três pares de ranhuras de 11 × 1,25 px, passo 2,5 px: claras com offset −0,5 / −0,75 px e opacidade 49%; escuras #555555 com +0,5 / +0,25 px e opacidade 88%. Botão de 35 × 26,5 px, borda 1,75 px, face #8C8C8C; ícone 21,5 px (#8484CE / tinta #232323), seta 5 px, gap 0. Um input range nativo continua como fonte de valor e interação; a demonstração não controla o áudio do sistema. |
+| Scrollbars | Trilhos, setas e canto com 18 px; borda de 1 px; thumb mínimo de 18 px, borda de 1 px, escala de 100%, inset e raio 0. Quatro pares de ranhuras (oito linhas): claras brancas em offset −0,5 / 0 px e opacidade 54%; escuras #444597 em +0,5 / +1 px e opacidade 82%; comprimento 10 px, espessura 1 px, passo 2 px. Trilho #ABABAB com shade #666666 a 2 px / 55% e highlight #E3E3E3 a 1,5 px / 85%. Setas: face #DDDDDD, borda #171717, highlight branco de 1 px e shade #8C8C8C de 1,25 px. |
+| Resize Handle | Face #DDDDDD. Três pares diagonais (seis linhas) a −45°, comprimento 8 px, espessura 1 px, passo 3 px; claras brancas com offset −0,5 / −0,5 px e opacidade 57%; escuras #8C8C8C com +0,5 / +0,5 px e opacidade 77%. É somente visual; não recebe eventos de ponteiro nem inicia outro mecanismo de redimensionamento. |
+
+Os SVGs exportados pelo projeto final são preservados como imagens de dados na folha canônica, com coordenadas e opacidades aprovadas. Os valores fracionários permanecem nos tokens CSS sem arredondamento. A validação verifica os tokens originais quando Chromium serializa algumas medidas computadas em pixels inteiros.
+
+A raiz explícita .platinum-ui e o seletor de Bliss Platinum clássico continuam obrigatórios. O tema escuro reutiliza os tokens de superfície escura já existentes e o acento do usuário prevalece sobre o fallback. O módulo compartilhado projeta os sliders sobre o range nativo, oferece abertura/fechamento acessível do volume e preserva Escape, clique externo e foco; a janela hospedeira continua sendo dona do resize. Nenhum app, jogo, Control Strip ou outro consumidor de produção foi migrado.
+
+## Referências históricas
+
+- [Mac OS 8 Human Interface Guidelines](https://macrewind.com/techpubs/mac-os-8-human-interface-guidelines/), especialmente [Chapter 2 — Control Guidelines](https://macrewind.com/techpubs/mac-os-8-human-interface-guidelines/chapter-2-control-guidelines-contents/): referências para famílias e funções de controles; a biblioteca implementa versões web com semântica moderna.
+- [Apple Appearance Manager](https://leopard-adc.pepas.com/documentation/macos8/HumanInterfaceToolbox/AppManager/appearancemanager.html): contexto histórico para separar aparência do contrato funcional. A própria documentação identifica a tecnologia como obsoleta para desenvolvimento novo; APIs e limitações antigas não são reproduzidas.
+- [Mac OS 9: The Complete Reference (2000), capítulo 5](https://vintageapple.org/macbooks/pdf/Mac_OS_9_The_Complete_Reference_2000.pdf#page=126), incluindo as figuras 5-1 e 5-2 da Appearance Control Panel e as seções do Finder: referência documental complementar para controles, variações, seleções, barras e diálogos. É uma fonte secundária histórica, não uma especificação normativa da biblioteca.
+
+A galeria é o ponto de conferência dos componentes atuais. Os testes da R1 cobrem select/formulário, teclado/dismissal, menus, scroll nativo, setas, arraste, repetição, resize/conteúdo, isolamento e desmontagem. A suíte U.4-P1-R2 acrescenta os tokens de botões, menu, seleção, acento, sliders, volume vertical, scrollbar, handle visual e ausência de vazamento para outros temas; 7/7 testes focados passaram. Capturas comparativas em escala normal e de laboratório ampliada são evidência de Chromium headless, não aceite visual final. Os aplicativos existentes permanecem sem migração.
+
+## U.4-P1-R3 — correções finais e controles de navegação
+
+A R3 aplica os detalhes aprovados nas referências 01–04, sem importar seletores do laboratório nem criar assets externos. O escopo continua opt-in em Bliss Platinum clássico sob .platinum-ui.
+
+- Setas das scrollbars vertical e horizontal recebem borda externa de 1 px em #171717. A aresta comum entre botões e o encontro do canto é desenhado uma vez; face #DDDDDD, highlight #FFFFFF de 1 px e shade #8C8C8C de 1,25 px permanecem ligados aos tokens aprovados. Trilho, thumb, ranhuras, medidas e operação nativa não mudam.
+- Checkbox mantém caixa 13 × 13 px e borda de 1 px. A marca SVG tem traço contínuo de 1,75 px dentro de 9,5 × 3,75 px, offset +0,5 / −1 px e caminho curto descendente à esquerda seguido por braço longo ascendente à direita. Mixed é um traço escuro central de 7 × 1,75 px. A caixa mantém face cinza e relevo claro superior/esquerdo e escuro inferior/direito; disabled reduz o contraste com opacidade 0,56. Radio permanece inalterado e nativo.
+- A família reutilizável usa .pui-nav-button, .pui-nav-icon, .pui-search-field e .pui-navigation-toolbar. Botões Back/Forward/Home medem 28 × 28 px, têm borda de 1 px, relevo Platinum e ícones SVG mascarados pela cor de acento, com foco, hover, pressão e disabled nativos. O campo retangular tem 27 px, face branca no Light, borda de 1 px e relevo interno; o anel de foco de 2 px usa o acento ativo do sistema. No Dark, campo e tinta usam as superfícies Platinum escuras existentes. Search reutiliza .pui-button-default sem regra visual independente.
+- A galeria mostra os quatro estados de checkbox, eixos de scrollbar, toolbar funcional local e amostras enabled/disabled e foco. O histórico demonstrativo vive apenas na página da galeria; nenhuma aplicação, handler de produto, módulo ou bundle foi migrado/alterado.
+
+A suíte focada R3 passou 10/10 em Playwright 1.58.2 / Chromium 145 headless, servidor 4174, rede externa e WebSockets bloqueados. Capturas comparativas estão fora do repositório em /private/tmp/bliss-u4-p1-r3-captures-final/; elas são evidência automatizada, não substituem o aceite visual de DIEV.
+
+**Tabs reutilizáveis (Task E, R3):** `.pui-tablist`, `.pui-tab` e `.pui-tabpanel` usam a geometria trapezoidal com máscara SVG escalável, contorno tokenizado e cantos superiores arredondados; nenhuma borda diagonal é recortada. A aba selecionada usa a mesma superfície do painel e sobrepõe sua borda inferior em 1 px; inativas usam face mais escura, contorno inferior e relevo discreto. Todas têm texto em negrito. Light/Dark alteram os tokens de superfície, sem mudar altura ou silhueta. O contrato ARIA, foco roving e navegação por clique, setas, Home e End permanecem na galeria compartilhada; não há estilo exclusivo de Settings nem adoção em apps.
+
+A validação dirigida da Task E passou 1/1 em Playwright/Chromium headless isolado, porta 4174: máscara/contornos, continuidade do painel, contraste selected/unselected, negrito, foco, clique e teclado em Light/Dark. Capturas dos dois modos ficam fora do repositório; não equivalem a aceite visual final de DIEV.
+
+## U.4-P1-R4 — Navegação e checkbox
+
+Back, Forward e Home usam contorno escuro nos quatro lados, face cinza e relevo interno invertido ao pressionar. As máscaras SVG usam a cor de destaque para a face e um contorno roxo escuro. As setas espelham a geometria, com iluminação mantida no mesmo eixo. Home inclui telhado, chaminé e porta. Disabled reduz o contraste mantendo a silhueta.
+
+O checkbox marcado usa um SVG com traço de 1,75 px e dois braços próximos de 45°, com a ponta junto ao contorno superior direito. O desenho usa uma caixa de pintura de 11,5 × 13 px para conter o traço sem achatá-lo. Os valores históricos de 9,5 × 3,75 px continuam preservados como tokens, mas não delimitam a marca R4. A caixa do checkbox continua em 13 × 13 px com borda de 1 px.
+
+## Aceite visual final U.4-P1
+
+DIEV aprovou a implementação final do Platinum UI Kit, incluindo as abas, os botões Back / Forward / Home, o checkbox, os componentes v1.6, Scrollbars, Resize Handle e Navigation Toolbar. U.4-P1 está encerrada no escopo do kit. Os tokens históricos permanecem documentados acima. Na R4, os botões continuam em 28 × 28 CSS px com contorno completo de 1 CSS px e ícones em 18 × 18 CSS px. O checkmark mantém traço de 1,75 CSS px em caixa de pintura de 11,5 × 13 CSS px e checkbox externo de 13 × 13 CSS px. As abas da Task E têm 26 CSS px de altura quando inativas e 28 CSS px quando selecionadas, com a face selecionada estendida em 1 CSS px sobre a junção com o painel.
+
+A galeria agora também apresenta as nove famílias de Universal Dialogs em uma seção própria. Os controles internos reutilizam as classes públicas do kit. DIEV aprovou integralmente a apresentação Platinum dos diálogos. Bliss98 e Bliss X permanecem pendentes.

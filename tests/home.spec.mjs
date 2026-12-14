@@ -286,7 +286,7 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await login.getByRole('button', { name:'Bliss X', exact:true }).click();
     await login.getByLabel('Name:', { exact:true }).fill('Visible Rename Test');
     await login.getByRole('button', { name:'Enter', exact:true }).click();
-    await closeLoginAutostartWindows(page);
+    await minimizeLoginAutostartWindows(page);
     await openDesktopContextMenu(page, { action });
     await page.locator(`#ctxMenu [data-ctx-action="${action}"]`).click();
     const icon = page.locator(`#iconGrid .icon[data-item-type="${kind}"]`).last();
@@ -310,20 +310,22 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
   });
 }
 
-async function closeLoginAutostartWindows(page){
+async function minimizeLoginAutostartWindows(page){
   const mediaPlayer = page.locator('#windows > #win_mediaplayer');
-  if(await mediaPlayer.count()){
-    const audio = mediaPlayer.locator('#mpAudio');
-    if(await audio.count()) await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThan(0);
-    if(await mediaPlayer.isVisible()){
-      await mediaPlayer.locator('.mp-app-titlebar .title-controls [data-action="close"]').click();
-      await expect(mediaPlayer).toHaveCount(0);
-    }
-  }
+  await expect(mediaPlayer).toBeVisible({ timeout:5000 });
+  const systemMinimize = mediaPlayer.locator('.frame > .titlebar [data-action="min"]');
+  const appMinimize = mediaPlayer.locator('.mp-app-titlebar .title-controls [data-action="min"]');
+  if(await systemMinimize.isVisible()) await systemMinimize.click();
+  else await appMinimize.click();
+  await expect(mediaPlayer).toBeHidden();
+  await expect(page.locator('#windows .dock-genie-ghost')).toHaveCount(0);
   const music = page.locator('#windows > #win_music');
-  if(await music.count() && await music.isVisible()){
-    await music.locator('[data-action="close"]').first().click();
-    await expect(music).toHaveCount(0);
+  if(await music.isVisible().catch(() => false)){
+    const musicMinimize = music.locator('.frame > .titlebar [data-action="min"]');
+    await expect(musicMinimize).toBeVisible();
+    await musicMinimize.click();
+    await expect(music).toBeHidden();
+    await expect(page.locator('#windows .dock-genie-ghost')).toHaveCount(0);
   }
 }
 
@@ -690,7 +692,7 @@ test('a local login opens Game Center Home from the desktop', async ({ page, con
 test('All Games shows the baseline catalog and opens Minesweeper in its own window', async ({ page, context, baseURL }) => {
   const expectedGameIds = [
     'alien-hominid', 'antbuster', 'bowman-2', 'doom', 'dope-skate', 'happy-wheels-demo',
-    'line-rider-beta-2', 'minesweeper', 'nz-portable', 'sewer-skater', 'snake', 'vice-city',
+    'line-rider-beta-2', 'minesweeper', 'nz-portable', 'sewer-skater', 'skifree', 'snake', 'vice-city',
   ];
 
   await context.route('**/*', route => {
@@ -831,7 +833,7 @@ test('Game Center filters All Games by name and restores the catalog when cleare
   await expect(home).toBeVisible();
   await allGames.click();
   await expect(allGames).toHaveAttribute('aria-selected', 'true');
-  await expect(entries).toHaveCount(12);
+  await expect(entries).toHaveCount(13);
   const originalTitles = await entries.locator('strong').allTextContents();
 
   const search = gameCenter.getByRole('searchbox', { name: 'Search Games', exact: true });
@@ -1735,12 +1737,13 @@ test('Aqua Settings Gear reflects the controls of all 12 registered games', asyn
   }
 });
 
-test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', async ({ page, context, baseURL }) => {
+test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and R2 colors and controls', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
   await blockExternalTraffic(context, baseURL);
   const layouts = [];
   for (const mode of ['classic', 'dark']) {
     const dark = mode === 'dark';
+    await page.setViewportSize({ width:dark ? 1800 : 1400, height:900 });
     await page.goto('/');
     const login = page.locator('#login');
     await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
@@ -1773,11 +1776,43 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
     const mine = page.locator('#win_minesweeper');
     await expect(mine).toBeVisible();
     await expect(mine).not.toHaveClass(/\banim-open\b/);
+    const mineTitle = mine.locator('.frame > .titlebar .title-left > strong');
+    await expect(mineTitle).toHaveText('Minesweeper');
+    const mineTitleFit = await mineTitle.evaluate(node => ({ client: node.clientWidth, scroll: node.scrollWidth }));
+    expect(mineTitleFit.scroll).toBeLessThanOrEqual(mineTitleFit.client);
     await expect(mine.locator('.statusbar')).toBeHidden();
     await expect(gameCenter.locator('.games-header')).toBeVisible();
+    const moveWindow = async (window, x, y) => {
+      const before = await window.boundingBox();
+      const titlebar = await window.locator('.frame > .titlebar').boundingBox();
+      expect(before).not.toBeNull();
+      expect(titlebar).not.toBeNull();
+      const startX = titlebar.x + Math.min(150, titlebar.width - 20);
+      const startY = titlebar.y + titlebar.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(startX + x - before.x, startY + y - before.y, { steps:8 });
+      await page.mouse.up();
+      const after = await window.boundingBox();
+      expect(after).not.toBeNull();
+      expect(Math.abs(after.x - x)).toBeLessThan(8);
+      expect(Math.abs(after.y - y)).toBeLessThan(8);
+    };
 
     for (const active of [true, false]) {
-      if (!active) await openGameCenterFromDock(page);
+      if (!active) {
+        await page.locator('#blissosDock [data-dock-win-id="about"]').click();
+        const about = page.locator('#win_about');
+        await expect(about).toBeVisible();
+        const aboutBounds = await about.boundingBox();
+        expect(aboutBounds).not.toBeNull();
+        await moveWindow(about, Math.max(20, (dark ? 1800 : 1400) - aboutBounds.width - 18), 92);
+        await moveWindow(mine, 12, 92);
+        await about.locator('.frame > .titlebar').click({ position:{ x:120, y:10 } });
+        const mineBounds = await mine.boundingBox();
+        const aboutPlaced = await about.boundingBox();
+        expect(mineBounds.x + mineBounds.width).toBeLessThanOrEqual(aboutPlaced.x);
+      }
       await expect(mine).toHaveAttribute('data-active', active ? '1' : '0');
       await expect(mine).toBeVisible();
       await expect.poll(() => mine.evaluate(element =>
@@ -1795,6 +1830,8 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
         const rect = node => node.getBoundingClientRect();
         const titleStyle = getComputedStyle(title);
         const stripes = getComputedStyle(bar, '::before');
+        const whiteStripes = getComputedStyle(bar, '::after');
+        const windowStyle = getComputedStyle(element);
         return {
           frame: [rect(bar).top - rect(frame).top, rect(content).left - rect(frame).left,
             rect(frame).right - rect(content).right, rect(frame).bottom - rect(content).bottom],
@@ -1806,30 +1843,71 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
           controlGap: rect(max).left - rect(min).right,
           stripeGap: parseFloat(stripes.left) - (rect(close).right - rect(bar).left),
           stripeEnd: parseFloat(stripes.right),
+          stripeLeft: parseFloat(stripes.left),
+          stripeTop: parseFloat(stripes.top),
+          stripeHeight: parseFloat(stripes.height),
+          whiteStripeLeft: parseFloat(whiteStripes.left),
+          whiteStripeRight: parseFloat(whiteStripes.right),
+          whiteStripeTop: parseFloat(whiteStripes.top),
+          whiteStripeHeight: parseFloat(whiteStripes.height),
+          stripeRow: parseFloat(windowStyle.getPropertyValue('--platinum-stripe-row')),
+          stripePitch: parseFloat(windowStyle.getPropertyValue('--platinum-stripe-pitch')),
+          stripeDarkOffset: parseFloat(windowStyle.getPropertyValue('--platinum-stripe-dark-offset')),
+          stripeColors: [
+            windowStyle.getPropertyValue('--platinum-stripe-hi').trim(),
+            windowStyle.getPropertyValue('--platinum-stripe-lo').trim(),
+          ],
+          controlOpacity: getComputedStyle(close).opacity,
           titleOffset: (rect(bar).left + rect(bar).right - rect(title).left - rect(title).right) / 2,
           titleBorders: [titleStyle.borderLeftWidth, titleStyle.borderRightWidth],
           colors: [getComputedStyle(frame).backgroundColor, getComputedStyle(bar).backgroundColor,
             titleStyle.backgroundColor],
           stripeGradient: stripes.backgroundImage,
+          whiteStripeGradient: whiteStripes.backgroundImage,
           stripeOpacity: stripes.opacity,
           contentOutline: getComputedStyle(content).outlineWidth,
+          frameShadow: getComputedStyle(frame).boxShadow,
           topShadow: getComputedStyle(bar).boxShadow,
         };
       });
-      const { colors, stripeGradient, titleOffset, ...geometry } = chrome;
+      const { colors, stripeGradient, whiteStripeGradient, stripeColors, titleOffset, frameShadow, ...geometry } = chrome;
       expect(geometry).toEqual({
         frame: [1, 3.5, 3.5, 3.5], barHeight: 22, buttons: [16, 16, 16],
         closeInset: 3.5, rightInset: 2.5, rightAlignment: 0, controlGap: 5,
-        stripeGap: 4, stripeEnd: 48, titleBorders: ['0px', '0px'],
-        stripeOpacity: '0.7', contentOutline: '1px', topShadow: 'none',
+        stripeGap: 5, stripeEnd: 47, stripeLeft: 24.5, stripeTop: 4, stripeHeight: 14,
+        whiteStripeLeft: 23.5, whiteStripeRight: 48, whiteStripeTop: 4, whiteStripeHeight: 14,
+        stripeRow: 1, stripePitch: 2.333333, stripeDarkOffset: 1,
+        controlOpacity: active ? '0.7' : '0.59', titleBorders: ['0px', '0px'],
+        stripeOpacity: '1', contentOutline: '2px', topShadow: 'none',
       });
+      expect(stripeColors).toEqual(dark ? ['#73767b', '#303237'] : ['#fff', '#96989a']);
       expect(Math.abs(titleOffset)).toBeLessThanOrEqual(0.1);
+      expect(frameShadow).toContain('2px 2px 0px 2px');
       const titleColor = dark
         ? (active ? 'rgb(83, 86, 91)' : 'rgb(72, 75, 80)')
-        : (active ? 'rgb(195, 196, 197)' : 'rgb(213, 214, 215)');
+        : (active ? 'rgb(195, 196, 197)' : 'rgb(204, 204, 204)');
       expect(colors).toEqual([dark ? 'rgb(63, 65, 69)' : 'rgb(200, 200, 200)', titleColor, titleColor]);
-      expect(stripeGradient).toContain('1.5px');
-      expect(stripeGradient).toContain('3px');
+      const transparentLine = 'rgba(0, 0, 0, 0)';
+      const whiteLine = dark ? 'rgb(115, 118, 123)' : 'rgb(255, 255, 255)';
+      const darkLine = dark ? 'rgb(48, 50, 55)' : 'rgb(150, 152, 154)';
+      expect(whiteStripeGradient).toContain(whiteLine + ' 0px');
+      expect(stripeGradient).toContain(transparentLine + ' 0px');
+      expect(stripeGradient).toContain(darkLine + ' 1px');
+      expect(stripeGradient.indexOf(transparentLine)).toBeLessThan(stripeGradient.indexOf(darkLine));
+      expect(whiteStripeGradient.indexOf(whiteLine)).toBeLessThan(whiteStripeGradient.indexOf(transparentLine));
+      expect(stripeGradient).toContain('2.33333px');
+      expect(whiteStripeGradient).toContain('2.33333px');
+      expect(geometry.stripeLeft - geometry.whiteStripeLeft).toBe(1);
+      expect(geometry.whiteStripeRight - geometry.stripeEnd).toBe(1);
+      expect(geometry.stripeHeight / geometry.stripePitch).toBeCloseTo(6, 5);
+      if (process.env.BLISS_CAPTURE_DIR) {
+        const fs = await import('node:fs');
+        const path = await import('node:path');
+        fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
+        const state = `${dark ? 'dark' : 'light'}-${active ? 'active' : 'inactive'}`;
+        await mine.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, `platinum-minesweeper-${state}-r4.png`) });
+        await mine.locator('.frame > .titlebar').screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, `platinum-titlebar-${state}-r4.png`) });
+      }
       layouts.push(geometry);
     }
 
@@ -1963,6 +2041,91 @@ test('Platinum game chrome follows v1.5 in Light/Dark and Active/Inactive', asyn
   expect(layouts).toHaveLength(4);
 });
 
+test('Platinum title icons, shared Media Player and custom app surfaces keep their contracts', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const loginAndOpen = async appId => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+    await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
+    await context.routeWebSocket('**/*', socket => socket.close());
+    const page = await context.newPage();
+    await page.goto('/');
+    const login = page.locator('#login');
+    await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
+    await login.getByLabel('Name:', { exact: true }).fill('U3 Shell R1 Disposable');
+    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    for (const id of ['mediaplayer', 'music']) {
+      const auto = page.locator(`#win_${id}`);
+      if (await auto.isVisible().catch(() => false)) {
+        await auto.locator('.frame > .titlebar [data-action="close"]').click();
+        await expect(auto).toHaveCount(0);
+      }
+    }
+    const icon = page.locator(`#desktopArea .icon[data-app-id="${appId}"]`);
+    await expect(icon).toBeVisible();
+    await icon.dblclick();
+    const window = page.locator(`#win_${appId}`);
+    await expect(window).toBeVisible();
+    await expect(window).not.toHaveClass(/\banim-open\b/);
+    return { context, page, window };
+  };
+
+  for (const [appId, expectedIcon] of [['settings', 'system.png'], ['seeker', 'seeker.png']]) {
+    const { context, window } = await loginAndOpen(appId);
+    const titlebar = window.locator('.frame > .titlebar');
+    const host = titlebar.locator('.title-left > .win-title-icon');
+    const image = host.locator('img');
+    await expect(host).toBeVisible();
+    await expect.poll(() => image.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
+    await expect(image).toHaveAttribute('src', new RegExp(expectedIcon.replace('.', '\\.')));
+    await expect(titlebar.locator('.title-left')).toHaveCSS('gap', '4px');
+    await expect(titlebar.locator('.title-left strong')).toHaveCSS('font-weight', '700');
+    if (appId === 'seeker') {
+      await expect.poll(() => window.locator('[data-seeker-location-icon] img').evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true);
+    }
+    await context.close();
+  }
+
+  const surfaces = [
+    ['mediaplayer', '.mp-app-shell', 'shared'],
+    ['contact', '.contact-book', 'none'],
+    ['ical', '.ical-app', 'shadow'],
+  ];
+  for (const [appId, surfaceSelector, frameFinish] of surfaces) {
+    const { context, page, window } = await loginAndOpen(appId);
+    const surface = window.locator(surfaceSelector);
+    await expect(surface).toBeVisible();
+    const frame = await window.locator('.frame').evaluate(node => {
+      const style = getComputedStyle(node);
+      return {
+        padding: style.padding,
+        background: style.backgroundColor,
+        borderStyle: style.borderStyle,
+        shadow: style.boxShadow,
+        radius: style.borderRadius,
+      };
+    });
+    if (frameFinish === 'shared') {
+      expect(frame.padding).toBe('1px 3.5px 3.5px');
+      expect(frame.background).toBe('rgb(200, 200, 200)');
+      expect(frame.shadow).toContain('2px 2px 0px 2px');
+      await expect(window.locator('.frame > .content')).toHaveCSS('background-color', 'rgb(238, 238, 238)');
+      await expect(window.locator('.mp-app-titlebar')).toBeHidden();
+    } else {
+      expect(frame.padding).toBe('0px');
+      expect(frame.background).toBe('rgba(0, 0, 0, 0)');
+    }
+    if (frameFinish === 'none') {
+      expect(frame.borderStyle).toBe('none');
+      expect(frame.shadow).toBe('none');
+    } else if (frameFinish === 'shadow') {
+      expect(frame.borderStyle).toBe('none');
+      expect(frame.radius).toBe('12px 12px 30px 30px');
+      expect(frame.shadow).toContain('18px 42px');
+    }
+    await context.close();
+  }
+});
+
 test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
   await blockExternalTraffic(context, baseURL);
@@ -2056,7 +2219,7 @@ test('Platinum chrome stays scoped during live switches to Bliss X and Bliss98',
   await appleMenu.locator('.has-submenu').hover();
   await appleMenu.locator('[data-blissos-settings-tab="system"]').click();
   const osSettings = page.locator('#settingsOsTheme');
-  await expect(page.locator('#win_settings .title-controls [data-action="close"]')).not.toHaveCSS('background-image', /game-window-close\.png/);
+  await expect(page.locator('#win_settings .title-controls [data-action="close"]')).toHaveCSS('background-image', /game-window-close\.png/);
   await osSettings.getByRole('button', { name: 'Bliss X', exact: true }).click();
   await expect(mine).toHaveClass(/\baqua-game-window-v2\b/);
   await expect(titlebar).toHaveCSS('height', '28.5px');
@@ -2826,4 +2989,493 @@ test('Settings preserve per-system choices across switching and reload', async (
   await expect(settings.locator('[data-set-wallpaper="galaxy-blue"]')).toHaveAttribute('aria-pressed', 'true');
   await openSection('dock');
   await expect(settings.locator('#settingsDockSize')).toHaveValue('100');
+});
+
+test('Platinum R4 applies shared frame shadow and stripe refinements while preserving tokens', async ({ page }) => {
+  for (const dark of [false, true]) {
+    await page.goto('/');
+    const login = page.locator('#login');
+    await login.getByRole('button', { name:'Bliss Platinum', exact:true }).click();
+    const mode = login.locator('#loginDarkMode');
+    if ((await mode.getAttribute('aria-pressed')) === String(!dark)) await mode.click();
+    await login.getByLabel('Name:', { exact:true }).fill('Disposable Platinum R3');
+    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const open = async id => {
+      if (id === 'seeker') {
+        await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+        await page.locator('#blissosAppleMenu [data-blissos-open-app="seeker"]').click();
+      } else {
+        const icon = page.locator(`#desktopArea .icon[data-app-id="${id}"]`);
+        await expect(icon).toBeVisible();
+        await icon.dblclick();
+      }
+      const window = page.locator(`#win_${id}`);
+      await expect(window).toBeVisible();
+      await expect(window).not.toHaveClass(/\banim-open\b/);
+      return window;
+    };
+    const settings = await open('settings');
+    const inactiveColor = dark ? 'rgb(72, 75, 80)' : 'rgb(204, 204, 204)';
+    const activeColor = dark ? 'rgb(83, 86, 91)' : 'rgb(195, 196, 197)';
+    await expect(settings.locator(':scope > .frame > .statusbar')).toBeHidden();
+    await expect(settings.locator(':scope > .frame > .content')).toHaveCSS('background-color', dark ? 'rgb(48, 50, 55)' : 'rgb(238, 238, 238)');
+    const settingsChrome = settings.locator(':scope > .frame > .titlebar');
+    await expect(settingsChrome).toHaveCSS('background-color', activeColor);
+    const firstPass = await settings.evaluate(window => {
+      const frame = window.querySelector(':scope > .frame');
+      const bar = window.querySelector(':scope > .frame > .titlebar');
+      const control = bar.querySelector('[data-action="close"]');
+      const before = getComputedStyle(bar, '::before');
+      const after = getComputedStyle(bar, '::after');
+      const frameShadow = getComputedStyle(frame).boxShadow;
+      return {
+        opacity:getComputedStyle(control).opacity,
+        frameShadow,
+        frameOutline:getComputedStyle(window).getPropertyValue('--platinum-frame-outline').trim(),
+        contentOutline:getComputedStyle(frame.querySelector(':scope > .content')).outlineWidth,
+        hardShadowOffset:getComputedStyle(window).getPropertyValue('--platinum-hard-shadow-offset').trim(),
+        stripe:[before.height, before.backgroundImage, after.height, after.backgroundImage, parseFloat(before.left)-parseFloat(after.left), before.width, after.width],
+      };
+    });
+    expect(firstPass.opacity).toBe('0.7');
+    expect(firstPass.frameOutline).toBe('2px');
+    expect(firstPass.contentOutline).toBe('2px');
+    expect(firstPass.hardShadowOffset).toBe('2px');
+    expect(firstPass.frameShadow).toContain('2px 2px 0px 2px');
+    expect(firstPass.frameShadow).not.toMatch(/\b[2-9]px\s+[2-9]px\s+[1-9]\d*px/);
+    expect(firstPass.stripe[0]).toBe('14px');
+    expect(firstPass.stripe[2]).toBe('14px');
+    expect(firstPass.stripe[1]).toContain('repeating-linear-gradient');
+    expect(firstPass.stripe[3]).toContain('repeating-linear-gradient');
+    expect(firstPass.stripe[4]).toBe(1);
+    expect(parseFloat(firstPass.stripe[5])).toBeGreaterThan(0);
+    expect(parseFloat(firstPass.stripe[6])).toBeGreaterThan(0);
+    const activeClose = settings.locator('[data-action="close"]');
+    await activeClose.hover();
+    await expect(activeClose).toHaveCSS('opacity', '0.78');
+    await activeClose.focus();
+    await expect(activeClose).toHaveCSS('outline-style', 'solid');
+    await page.mouse.move(0, 0);
+
+    const seeker = await open('seeker');
+    await expect(settings).toHaveAttribute('data-active', '0');
+    await expect(seeker).toHaveAttribute('data-active', '1');
+    await expect(settingsChrome).toHaveCSS('background-color', inactiveColor);
+    await expect(settings.locator('[data-action="close"]')).toHaveCSS('opacity', '0.59');
+    await expect(settings.locator(':scope > .frame > .statusbar')).toBeHidden();
+    await page.reload();
+  }
+});
+
+test('Bliss X Game Center states remain intact and iCal Leather controls follow the same depth pattern', async ({ page, context, baseURL }) => {
+  await blockExternalTraffic(context, baseURL);
+  const enter = async (theme, dark = false) => {
+    await page.goto('/');
+    const login = page.locator('#login');
+    await login.getByRole('button', { name:theme, exact:true }).click();
+    const mode = login.locator('#loginDarkMode');
+    if ((await mode.getAttribute('aria-pressed')) !== String(dark)) await mode.click();
+    await login.getByLabel('Name:', { exact:true }).fill('Disposable Material Controls');
+    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const icon = page.locator('#desktopArea .icon[data-app-id="ical"]');
+    await expect(icon).toBeVisible();
+    await icon.dblclick();
+    const window = page.locator('#win_ical');
+    await expect(window).toBeVisible();
+    await expect(window).not.toHaveClass(/\banim-open\b/);
+    return window;
+  };
+  const capture = async (locator, filename) => {
+    if (!process.env.BLISS_CAPTURE_DIR) return;
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
+    await locator.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, filename) });
+  };
+  const styleOf = node => {
+    const style = getComputedStyle(node);
+    return {
+      background:style.backgroundColor,
+      image:style.backgroundImage,
+      border:style.border,
+      shadow:style.boxShadow,
+      textShadow:style.textShadow,
+      color:style.color,
+      before:getComputedStyle(node, '::before').content,
+      after:getComputedStyle(node, '::after').content,
+    };
+  };
+
+  const window = await enter('Bliss X');
+  const gameCenter = await openGameCenterFromDock(page);
+  const homeTab = gameCenter.locator('.games-nav-tab[data-games-page="home"]');
+  const allGamesTab = gameCenter.locator('.games-nav-tab[data-games-page="all-games"]');
+  await expect(homeTab).toHaveAttribute('aria-selected', 'true');
+  await expect(allGamesTab).toHaveAttribute('aria-selected', 'false');
+  const gameCenterNormal = await allGamesTab.evaluate(styleOf);
+  const gameCenterSelected = await homeTab.evaluate(styleOf);
+  expect(gameCenterNormal.background).toBe('rgba(0, 0, 0, 0)');
+  expect(gameCenterNormal.shadow).toBe('none');
+  expect(gameCenterNormal.textShadow).toBe('rgba(30, 14, 5, 0.76) 0px 1px 2px');
+  expect(gameCenterSelected.background).toBe('rgba(34, 17, 7, 0.36)');
+  expect(gameCenterSelected.shadow).toContain('0px 2px 4px 0px inset');
+  expect(gameCenterSelected.shadow).toContain('0px 1px 0px 0px inset');
+  await allGamesTab.hover();
+  await expect.poll(() => allGamesTab.evaluate(node => getComputedStyle(node).backgroundColor))
+    .toBe('rgba(255, 245, 222, 0.13)');
+  expect(await allGamesTab.evaluate(node => getComputedStyle(node).boxShadow)).toBe('none');
+  await page.mouse.down();
+  await expect(allGamesTab).toHaveAttribute('aria-selected', 'false');
+  await expect.poll(() => allGamesTab.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 5px 0px inset');
+  const gameCenterPressed = await allGamesTab.evaluate(styleOf);
+  expect(gameCenterPressed.shadow).not.toBe(gameCenterSelected.shadow);
+  await page.mouse.up();
+  await expect(allGamesTab).toHaveAttribute('aria-selected', 'true');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => allGamesTab.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 4px 0px inset');
+  await capture(gameCenter.locator('.games-toolbar'), 'game-center-bliss-x-light-normal-selected.png');
+  const gamesSearch = gameCenter.locator('.games-search input');
+  await expect(gamesSearch).toBeVisible();
+  const gameCenterGroup = await gameCenter.locator('.games-segment-control').evaluate(node => {
+    const style = getComputedStyle(node);
+    return { border:style.border, shadow:style.boxShadow };
+  });
+  expect(gameCenterGroup.shadow).toContain('inset');
+  await gameCenter.locator('.title-controls [data-action="close"]').click();
+  await expect(gameCenter).toHaveCount(0);
+  await expect(window).toBeVisible();
+
+  const header = window.locator('.ical-header');
+  const controls = window.locator('.ical-toolbar');
+  await expect.poll(() => header.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('ical.png');
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/assets/apps/ical/textures/ical.png')))).toBe(true);
+  const search = controls.locator('.ical-search');
+  await expect(search).toBeVisible();
+  const searchImage = await search.evaluate(node => getComputedStyle(node).backgroundImage);
+  expect(searchImage).toContain('linear-gradient');
+  expect(searchImage).toContain('rgb(255, 255, 255)');
+  const month = window.locator('[data-ical-view="month"]');
+  const day = window.locator('[data-ical-view="day"]');
+  await expect(day).toHaveAttribute('aria-selected', 'true');
+  await expect(month).toHaveAttribute('aria-selected', 'false');
+  await page.mouse.move(0, 0);
+  const normalMaterial = await month.evaluate(styleOf);
+  expect(normalMaterial.background).toBe('rgba(0, 0, 0, 0)');
+  expect(normalMaterial.shadow).toBe('none');
+  expect(normalMaterial.image).toContain('linear-gradient');
+  const groupShadow = await window.locator('.ical-segment').evaluate(node => getComputedStyle(node).boxShadow);
+  expect(groupShadow).toContain('inset');
+  await capture(controls, 'ical-bliss-x-light-controls-normal-selected.png');
+
+  await month.hover();
+  await expect.poll(() => month.evaluate(node => getComputedStyle(node).backgroundImage))
+    .toContain('rgba(255, 244, 219, 0.13)');
+  const hoverMaterial = await month.evaluate(styleOf);
+  expect(hoverMaterial.shadow).toBe('none');
+  expect(hoverMaterial.image).not.toBe(normalMaterial.image);
+  await page.mouse.down();
+  await expect(month).toHaveAttribute('aria-selected', 'false');
+  await expect.poll(() => month.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 5px 0px inset');
+  const pressedMaterial = await month.evaluate(styleOf);
+  expect(pressedMaterial.shadow).not.toBe(normalMaterial.shadow);
+  expect(pressedMaterial.image).not.toBe(hoverMaterial.image);
+  await page.mouse.up();
+  await expect(month).toHaveAttribute('aria-selected', 'true');
+  await expect(month).toHaveClass(/is-selected/);
+  await expect.poll(() => month.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('rgba(43, 26, 10, 0.48)');
+  await expect.poll(() => month.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 4px 0px inset');
+  await expect(window.locator('[data-ical-date-caption]')).not.toBeEmpty();
+  const selectedMaterial = await month.evaluate(styleOf);
+  expect(selectedMaterial.background).toBe('rgba(0, 0, 0, 0)');
+  expect(selectedMaterial.image).toContain('rgba(65, 39, 16, 0.36)');
+  expect(selectedMaterial.image).not.toBe(normalMaterial.image);
+  expect(selectedMaterial.shadow).toContain('0px 2px 4px 0px inset');
+  expect(selectedMaterial.shadow).toContain('0px 1px 0px 0px inset');
+  expect(selectedMaterial.shadow).toContain('rgba(255, 238, 205, 0.22)');
+  expect(selectedMaterial.shadow).not.toBe(pressedMaterial.shadow);
+  expect(await window.locator('.ical-segment').evaluate(node => getComputedStyle(node).boxShadow)).toBe(groupShadow);
+  expect(await window.locator('[data-ical-view]:not([data-ical-view="month"])').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-selected')))).toEqual(['false', 'false', 'false']);
+  expect(selectedMaterial.border).toBe(normalMaterial.border);
+  await window.locator('[data-ical-action="next"]').click();
+  await expect(window.locator('[data-ical-date-caption]')).not.toBeEmpty();
+  await capture(controls, 'ical-bliss-x-light-controls-selected.png');
+
+  const darkWindow = await enter('Bliss X', true);
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'dark');
+  const darkHeader = darkWindow.locator('.ical-header');
+  await expect.poll(() => darkHeader.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('ical.png');
+  const darkSearch = darkWindow.locator('.ical-search');
+  await expect(darkSearch).toBeVisible();
+  const darkSearchImage = await darkSearch.evaluate(node => getComputedStyle(node).backgroundImage);
+  expect(darkSearchImage).toContain('linear-gradient');
+  expect(darkSearchImage).toContain('rgb(255, 255, 255)');
+  const darkMonth = darkWindow.locator('[data-ical-view="month"]');
+  const darkDay = darkWindow.locator('[data-ical-view="day"]');
+  await expect(darkMonth).toHaveAttribute('aria-selected', 'true');
+  await darkDay.click();
+  await expect(darkDay).toHaveAttribute('aria-selected', 'true');
+  await expect(darkMonth).toHaveAttribute('aria-selected', 'false');
+  await page.mouse.move(0, 0);
+  await expect.poll(() => darkMonth.evaluate(node => getComputedStyle(node).boxShadow)).toBe('none');
+  const darkNormal = await darkMonth.evaluate(styleOf);
+  expect(darkNormal.background).toBe('rgba(0, 0, 0, 0)');
+  expect(darkNormal.shadow).toBe('none');
+  expect(darkNormal.image).toContain('linear-gradient');
+  await capture(darkWindow.locator('.ical-toolbar'), 'ical-bliss-x-dark-controls-normal-selected.png');
+
+  await darkMonth.hover();
+  await expect.poll(() => darkMonth.evaluate(node => getComputedStyle(node).backgroundImage))
+    .toContain('rgba(255, 238, 211, 0.14)');
+  const darkHover = await darkMonth.evaluate(styleOf);
+  expect(darkHover.shadow).toBe('none');
+  expect(darkHover.image).not.toBe(darkNormal.image);
+  await page.mouse.down();
+  await expect(darkMonth).toHaveAttribute('aria-selected', 'false');
+  await expect.poll(() => darkMonth.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 5px 0px inset');
+  const darkPressed = await darkMonth.evaluate(styleOf);
+  expect(darkPressed.shadow).not.toBe(darkNormal.shadow);
+  expect(darkPressed.image).not.toBe(darkHover.image);
+  await page.mouse.up();
+  await expect(darkMonth).toHaveAttribute('aria-selected', 'true');
+  await expect.poll(() => darkMonth.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('rgba(20, 13, 8, 0.58)');
+  await expect.poll(() => darkMonth.evaluate(node => getComputedStyle(node).boxShadow))
+    .toContain('0px 2px 4px 0px inset');
+  const darkSelected = await darkMonth.evaluate(styleOf);
+  expect(darkSelected.image).toContain('rgba(35, 22, 13, 0.34)');
+  expect(darkSelected.image).not.toBe(darkNormal.image);
+  expect(darkSelected.shadow).toContain('0px 2px 4px 0px inset');
+  expect(darkSelected.shadow).toContain('0px 1px 0px 0px inset');
+  expect(darkSelected.shadow).toContain('rgba(255, 231, 200, 0.16)');
+  expect(darkSelected.shadow).not.toBe(darkPressed.shadow);
+  await darkWindow.locator('[data-ical-action="next"]').click();
+  await expect(darkWindow.locator('[data-ical-date-caption]')).not.toBeEmpty();
+  await capture(darkWindow.locator('.ical-toolbar'), 'ical-bliss-x-dark-controls-selected.png');
+
+  for (const theme of ['Bliss Platinum', 'Bliss98']) {
+    const legacy = await enter(theme);
+    const legacyHeader = await legacy.locator('.ical-header').evaluate(node => getComputedStyle(node).backgroundImage);
+    expect(legacyHeader).not.toContain('ical.png');
+    await page.reload();
+  }
+});
+
+test('Poetry icons and Media Player session survive live system theme changes', async ({ page, context, baseURL }) => {
+  await blockExternalTraffic(context, baseURL);
+  await page.setViewportSize({ width:2500, height:1400 });
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name:'Bliss Platinum', exact:true }).click();
+  await login.getByLabel('Name:', { exact:true }).fill('Disposable Theme Cycle');
+  await login.getByRole('button', { name:'Enter', exact:true }).click();
+
+  for (const id of ['mediaplayer', 'music']) {
+    const auto = page.locator(`#win_${id}`);
+    if (await auto.isVisible().catch(() => false)) {
+      await auto.locator('.frame > .titlebar [data-action="close"]').click();
+      await expect(auto).toHaveCount(0);
+    }
+  }
+  const playerIcon = page.locator('#desktopArea .icon[data-app-id="mediaplayer"]');
+  await expect(playerIcon).toBeVisible();
+  await playerIcon.dblclick();
+  const player = page.locator('#win_mediaplayer');
+  await expect(player).toBeVisible();
+  const samples = 48000 * 60;
+  const wav = Buffer.alloc(44 + samples * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples * 2, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(48000, 24);
+  wav.writeUInt32LE(96000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples * 2, 40);
+  await player.locator('#mpFileInput').setInputFiles({ name:'theme-cycle.wav', mimeType:'audio/wav', buffer:wav });
+  await player.locator('[data-mp-pick]').last().click();
+  const audio = player.locator('#mpAudio');
+  await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThan(0.2);
+  await player.locator('#mpVol').focus();
+  await player.locator('#mpVol').press('ArrowRight');
+  const playerNode = await player.elementHandle();
+  const audioNode = await audio.elementHandle();
+  await page.evaluate(element => { window.__themeCycleAudio = element; }, audioNode);
+  const playlist = await player.locator('[data-mp-pick]').allTextContents();
+  const before = await audio.evaluate(element => ({
+    src:element.currentSrc, time:element.currentTime, volume:element.volume, paused:element.paused,
+  }));
+  expect(before.paused).toBe(false);
+
+  const poetryIcon = page.locator('#desktopArea .icon[data-app-id="poetry"]');
+  await expect(poetryIcon).toBeVisible();
+  await poetryIcon.dblclick();
+  const poetry = page.locator('#win_poetry');
+  await expect(poetry).toBeVisible();
+  const poetryNode = await poetry.elementHandle();
+  const imagePath = async () => poetry.locator('[data-poem-id] img').first().getAttribute('src');
+  const platinumIcon = await imagePath();
+  expect(platinumIcon).toContain('/blissos/icons/poetry2.png');
+  const positionWindow = async (window, x, y) => {
+    const before = await window.boundingBox();
+    const titlebar = await window.locator('.frame > .titlebar').boundingBox();
+    expect(before).not.toBeNull();
+    expect(titlebar).not.toBeNull();
+    const startX = titlebar.x + Math.min(150, titlebar.width - 20);
+    const startY = titlebar.y + titlebar.height / 2;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX + x - before.x, startY + y - before.y, { steps:8 });
+    await page.mouse.up();
+    const after = await window.boundingBox();
+    expect(after).not.toBeNull();
+    expect(Math.abs(after.x - x)).toBeLessThan(8);
+    expect(Math.abs(after.y - y)).toBeLessThan(8);
+  };
+  await positionWindow(poetry, 30, 110);
+  await positionWindow(player, 1260, 110);
+  const incidentalMusic = page.locator('#win_music');
+  if (await incidentalMusic.isVisible().catch(() => false)) {
+    await page.locator('#blissosDock [data-dock-win-id="music"]').click();
+    await incidentalMusic.locator('.frame > .titlebar [data-action="close"]').click();
+    await expect(incidentalMusic).toHaveCount(0);
+  }
+  if (process.env.BLISS_CAPTURE_DIR) {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
+    await page.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, 'platinum-media-player-and-poetry-r3.png') });
+  }
+  await poetry.locator('[data-poem-id]').first().click();
+  const readingTitle = await poetry.locator('h2').innerText();
+  const readingBody = await poetry.locator('.poem-body').innerText();
+
+  const switchSystem = async (id, bodyTheme, blissosStyle) => {
+    const settingsIcon = page.locator('#desktopArea .icon[data-app-id="settings"]');
+    await expect(settingsIcon).toBeVisible();
+    await settingsIcon.dblclick();
+    const settings = page.locator('#win_settings');
+    await expect(settings).toBeVisible();
+    const themePicker = settings.locator('#settingsOsTheme');
+    if (!(await themePicker.isVisible())) {
+      const systemTile = settings.locator('[data-settings-open="system"]');
+      if (!(await systemTile.isVisible())) await settings.locator('[data-settings-show-all="1"]').click();
+      await systemTile.click();
+    }
+    await themePicker.locator(`[data-set-os-theme="${id}"]`).click();
+    await expect(page.locator('body')).toHaveAttribute('data-theme', bodyTheme);
+    if (blissosStyle) await expect(page.locator('body')).toHaveAttribute('data-blissos-style', blissosStyle);
+    await settings.locator('.frame > .titlebar [data-action="close"]').click();
+    await expect(settings).toHaveCount(0);
+    await expect(poetry).toBeVisible();
+    await expect(poetry.locator('h2')).toHaveText(readingTitle);
+    await expect(poetry.locator('.poem-body')).toHaveText(readingBody);
+    expect(await poetry.evaluate((element, original) => element === original, poetryNode)).toBe(true);
+    expect(await player.evaluate((element, original) => element === original, playerNode)).toBe(true);
+    const media = await audio.evaluate((element, original) => ({
+      same:element === original, src:element.currentSrc, time:element.currentTime,
+      volume:element.volume, paused:element.paused,
+    }), audioNode);
+    expect(media.same).toBe(true);
+    expect(media.src).toBe(before.src);
+    expect(media.time).toBeGreaterThanOrEqual(before.time);
+    expect(media.volume).toBe(before.volume);
+    expect(media.paused).toBe(false);
+    expect(await player.locator('[data-mp-pick]').allTextContents()).toEqual(playlist);
+    await poetry.locator('[data-poetry-action="back"]').click();
+    await expect.poll(imagePath).toContain(id === 'bliss98' ? '/bliss98/icons/poetry2.png'
+      : id === 'blissaqua' ? '/aqua/icons/poetry2.png' : '/blissos/icons/poetry2.png');
+    if (process.env.BLISS_CAPTURE_DIR) {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
+      await poetry.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, `poetry-${id}-r3.png`) });
+    }
+    await poetry.locator('[data-poem-id]').first().click();
+    await expect(poetry.locator('h2')).toHaveText(readingTitle);
+    return media;
+  };
+
+  await switchSystem('blissaqua', 'blissos', 'aqua');
+  await switchSystem('bliss98', 'bliss98');
+  const finalMedia = await switchSystem('blissos', 'blissos', 'classic');
+  expect(finalMedia.time).toBeGreaterThan(before.time);
+
+  await poetry.locator('.frame > .titlebar [data-action="close"]').click();
+  await expect(poetry).toHaveCount(0);
+  const outerTitlebar = player.locator('.frame > .titlebar');
+  await expect(outerTitlebar).toBeVisible();
+  const start = await outerTitlebar.boundingBox();
+  const playerBeforeDrag = await player.boundingBox();
+  expect(start).not.toBeNull();
+  expect(playerBeforeDrag).not.toBeNull();
+  await page.mouse.move(start.x + 150, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 230, start.y + start.height / 2 + 35, { steps:8 });
+  await page.mouse.up();
+  const moved = await player.boundingBox();
+  expect(moved).not.toBeNull();
+  expect(moved.x).toBeGreaterThan(playerBeforeDrag.x + 40);
+  if (process.env.BLISS_CAPTURE_DIR) {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
+    await player.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, 'media-player-platinum-r3.png') });
+  }
+});
+
+test('Platinum iCal invalid dates use Universal Dialogs and preserve the event form', async ({ page, context, baseURL }) => {
+  await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
+  await context.routeWebSocket('**/*', socket => socket.close());
+  await page.goto('/');
+  const login = page.locator('#login');
+  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
+  await login.getByLabel('Name:', { exact: true }).fill('Dialog Fixture');
+  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const dock = page.locator('#blissosDock');
+  await dock.locator('[data-dock-win-id="ical"]').click();
+  const ical = page.locator('#windows #win_ical');
+  const dialog = page.locator('[data-ical-validation-error]');
+  for (const [lang, name] of [['en', 'Error'], ['pt', 'Erro']]) {
+    if (lang === 'pt') {
+      await dock.locator('[data-dock-win-id="settings"]').click();
+      await page.locator('#win_settings [data-settings-open="language"]').click();
+      await page.locator('#win_settings [data-set-lang="pt"]').click();
+      await dock.locator('[data-dock-win-id="ical"]').click();
+    }
+    await ical.locator('[data-ical-action="new"]').click();
+    const form = ical.locator('[data-ical-event-form]');
+    await form.locator('[name="title"]').fill('Fixture');
+    await form.locator('[name="startDate"]').fill('2026-12-14');
+    await form.locator('[name="endDate"]').fill('2026-12-13');
+    const submit = form.locator('[type="submit"]');
+    await submit.click();
+    await expect(dialog).toHaveAccessibleName(name);
+    await expect(dialog.getByRole('button', { name: 'OK' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(form.locator('[name="title"]')).toHaveValue('Fixture');
+    await expect(submit).toBeFocused();
+    if (lang === 'pt') {
+      await submit.click();
+      await expect(dialog).toBeVisible();
+      const dockIcon = dock.locator('[data-dock-win-id="ical"]');
+      await dockIcon.click();
+      await expect(ical).toBeHidden();
+      await expect(dialog).toHaveCount(0);
+      await dockIcon.click();
+      await expect(submit).toBeVisible();
+    } else {
+      await form.locator('[data-ical-close-modal]').last().click();
+    }
+  }
 });

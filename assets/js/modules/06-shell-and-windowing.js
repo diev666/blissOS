@@ -3117,10 +3117,6 @@ function toggleFitWindow(appId) {
             gameContent.dataset.fitMinH = String(state.isMobile ? (runtime.mobileMinHeight || runtime.minHeight || 360) : (runtime.minHeight || 480));
           }
         }
-        if(appId === 'mediaplayer'){
-          const nativeTitlebar = el.querySelector('.frame > .titlebar[data-drag="1"]');
-          if(nativeTitlebar) nativeTitlebar.removeAttribute('data-drag');
-        }
         if(appId === 'contact') bindContactBookWindow(el);
 
         // Focus at pointerdown, including on window controls. Capture phase lets
@@ -3232,10 +3228,11 @@ function toggleFitWindow(appId) {
       }
 
       function makeDraggable(winEl, appId){
-        // Contacts redraws its book DOM whenever the selection changes. Listen
-        // on the persistent window and delegate from the current drag strip.
+        // Contacts redraws its book DOM, and Media Player switches visible titlebars.
+        // Delegate their drag gestures from the persistent window.
         const isRuntimeErrorDialog = appId === 'runtime-error-dialog';
-        const dragSurface = appId === 'contact' ? winEl : winEl.querySelector('[data-drag="1"]');
+        const dragSurface = appId === 'contact' || appId === 'mediaplayer'
+          ? winEl : winEl.querySelector('[data-drag="1"]');
         const artworkDragHandle = appId === 'contact'
           ? '.contact-book-window-drag-handle'
           : (appId === 'ical' ? '.ical-window-drag-handle' : '');
@@ -3250,6 +3247,7 @@ function toggleFitWindow(appId) {
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           const dragTarget = getEventTargetEl(e);
           if(appId === 'contact' && (!dragTarget || !dragTarget.closest || !dragTarget.closest('.contact-book-window-drag-handle'))) return;
+          if(appId === 'mediaplayer' && !dragTarget?.closest?.('.frame > .titlebar, .mp-app-titlebar')) return;
           if(dragTarget?.closest?.('[data-window-no-drag]')) return;
           if(artworkDragHandle && dragTarget && dragTarget.closest && dragTarget.closest(artworkDragHandle)){
             const rect = winEl.getBoundingClientRect();

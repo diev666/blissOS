@@ -1634,6 +1634,33 @@ function mountIframeGameRuntime(host, context){
   };
 }
 
+// SkiFree extends the shared iframe shell with its same-origin runtime API.
+function mountSkiFreeRuntime(host, context){
+  const instance = mountIframeGameRuntime(host, context);
+  const frame = host.querySelector('[data-iframe-runtime-frame]');
+  const api = ()=>frame.contentWindow?.blissSkiFree;
+  const setLanguage = ()=>api()?.setLanguage(state.lang);
+  const ready = instance.ready.then(()=>{
+    setLanguage();
+    const focused = context.isFocused();
+    api()?.setActive(focused);
+    if(focused && document.hasFocus()) frame.focus({ preventScroll:true });
+  });
+  return {
+    ...instance,
+    ready,
+    setLanguage,
+    toolbarActions:{
+      ...instance.toolbarActions,
+      togglePause:()=>{ frame.focus({ preventScroll:true }); api()?.togglePause(); },
+      restart:()=>{ frame.focus({ preventScroll:true }); api()?.restart(); }
+    },
+    focus:()=>{ instance.focus(); api()?.setActive(true); },
+    blur:()=>{ api()?.setActive(false); instance.blur(); },
+    destroy:()=>{ try{ api()?.dispose(); }finally{ instance.destroy(); } }
+  };
+}
+
 let activeGamesContextMenu = null;
 let activeGamesContextCleanup = null;
 
@@ -10313,6 +10340,7 @@ function applyOsTheme(){
   refreshOpenFolderWindows();
   refreshOpenTxtWindows();
   refreshOpenSeekerWindows();
+  renderPoetryWindow();
   renderTaskButtons();
   updateBlissOSActiveApp();
   updateOpenWindowTitleIcons();

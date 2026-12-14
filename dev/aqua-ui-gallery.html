@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>BLISS Aqua UI Gallery — Development</title>
-  <link rel="stylesheet" href="../assets/themes/aqua/css/aqua-ui-kit.css?v=20261210-b5-6-shared-refinements-r1">
+  <link rel="stylesheet" href="../assets/themes/aqua/css/aqua-ui-kit.css?v=20261213-u4-x1-corrective-r1">
   <link rel="stylesheet" href="./aqua-ui-gallery.css">
   <script defer src="../assets/js/modules/11-aqua-ui-kit.js?v=20261210-b3-1-aqua-ui-kit-r1"></script>
   <script defer src="./aqua-ui-gallery.js?v=20261210-b3-1-aqua-ui-kit-r1"></script>
@@ -13,7 +13,7 @@
 <body data-theme="blissos" data-blissos-style="aqua" data-blissos-mode="light">
   <div class="gallery-shell">
     <header class="gallery-header">
-      <div><p class="gallery-eyebrow">BLISS · DEVELOPMENT RESOURCE</p><h1>Aqua UI Kit Gallery</h1><p>46 approved components · 161 editable parts · v2.1 source. These examples do not create desktop, Dock, Launchpad or app entries.</p></div>
+      <div><p class="gallery-eyebrow">BLISS · DEVELOPMENT RESOURCE</p><h1>Aqua UI Kit Gallery</h1><p>46 approved components · 161 editable parts · v2.1 source. The additive material controls are an unapproved U.4-X1 pilot and are excluded from those counts.</p></div>
       <div class="gallery-controls" aria-label="Gallery controls">
         <button type="button" id="gallery-mode" aria-pressed="false">Dark Mode</button>
         <button type="button" id="gallery-window-state" aria-pressed="false">Window active</button>
@@ -344,7 +344,30 @@ Edit this text.&lt;/textarea&gt;</code></pre><ul><li><strong>Field</strong></li>
       
       <p class="gallery-feedback" aria-live="polite"></p>
       <details><summary>HTML structure and component parts</summary><pre><code>&lt;div class=&quot;aqua-ui-spinner&quot; role=&quot;status&quot; aria-label=&quot;Loading&quot;&gt;&lt;/div&gt;</code></pre><ul><li><strong>Spinner</strong></li></ul></details>
-    </article></div></section></main>
+    </article></div></section>
+    <section class="gallery-family" id="family-material" aria-labelledby="heading-material">
+      <h2 id="heading-material">Material Controls — U.4-X1 Pilot</h2>
+      <div class="gallery-grid">
+        <article class="gallery-card" data-component="material-controls">
+          <header class="gallery-card-head"><div><h3>Bliss X Material Controls</h3><code>aqua-ui-material-*</code></div></header>
+          <div class="gallery-stage window" data-active="1">
+            <button type="button" class="aqua-ui-material-button aqua-ui-material-leather">Leather</button>
+            <button type="button" class="aqua-ui-material-icon aqua-ui-material-wood" aria-label="Wood icon">★</button>
+            <button type="button" class="aqua-ui-material-toggle aqua-ui-material-leather" aria-pressed="true">Selected toggle</button>
+            <div class="aqua-ui-material-segmented aqua-ui-material-metal" role="group" aria-label="Material segment">
+              <button type="button" aria-pressed="false">Day</button><button type="button" aria-pressed="true">Month</button><button type="button" aria-pressed="false">Year</button>
+            </div>
+            <div class="aqua-ui-material-navigation aqua-ui-material-wood" role="group" aria-label="Material navigation">
+              <button type="button" aria-label="Back" aria-pressed="false">‹</button><button type="button" aria-label="Forward" aria-pressed="false">›</button>
+            </div>
+            <button type="button" class="aqua-ui-material-popup aqua-ui-material-metal" aria-haspopup="menu" aria-expanded="false">Pop-Up ▾</button>
+            <button type="button" class="aqua-ui-material-button aqua-ui-material-leather" disabled>Disabled</button>
+          </div>
+          <p class="gallery-note">Hover, press, toggle the selected segment, and use Tab to inspect focus. The button and navigation structures retain native actions; colors and surfaces are styles only.</p>
+          <p class="gallery-feedback" aria-live="polite"></p>
+        </article>
+      </div>
+    </section></main>
     <footer class="gallery-footer">BLISS Aqua UI Kit · Development gallery · No production user data</footer>
   </div>
 </body>

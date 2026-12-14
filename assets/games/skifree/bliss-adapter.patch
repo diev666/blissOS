@@ -1,0 +1,344 @@
+diff --git a/index.html b/index.html
+index b0bf7dc..adb07d4 100644
+--- a/index.html
++++ b/index.html
+@@ -11,17 +11,6 @@
+     <main id="app">
+       <canvas id="game"></canvas>
+       <div id="style-effects" aria-live="polite" aria-atomic="false"></div>
+-      <nav id="language-switcher" aria-label="Selecionar idioma">
+-        <button type="button" data-language="en-US" aria-label="English (United States)" title="English (United States)">
+-          <span aria-hidden="true">🇺🇸</span>
+-        </button>
+-        <button type="button" data-language="pt-BR" aria-label="Português (Brasil)" title="Português (Brasil)">
+-          <span aria-hidden="true">🇧🇷</span>
+-        </button>
+-        <button type="button" data-language="es-ES" aria-label="Español (España)" title="Español (España)">
+-          <span aria-hidden="true">🇪🇸</span>
+-        </button>
+-      </nav>
+       <section id="hud" aria-label="Status do SkiFree">
+         <div class="hud-title">SkiFree</div>
+         <dl>
+diff --git a/src/main.js b/src/main.js
+index d9ca6fb..26ec17d 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -81,7 +81,6 @@ const SKI_TRACK_SAMPLE_DISTANCE = 5;
+ const SKI_TRACK_SEPARATION = 7;
+ const RIVAL_KIND = "rival-player";
+ const RIVAL_COUNT = 3;
+-const LANGUAGE_STORAGE_KEY = "skifree-language";
+ const DEFAULT_LANGUAGE = "en-US";
+ const SUPPORTED_LANGUAGES = new Set(["pt-BR", "en-US", "es-ES"]);
+ const SPANISH_COUNTRIES = new Set([
+@@ -227,68 +226,6 @@ function translate(language, key, variables = {}) {
+   );
+ }
+ 
+-function storedLanguage() {
+-  try {
+-    const language = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+-    return SUPPORTED_LANGUAGES.has(language) ? language : null;
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-function browserSuggestedLanguage() {
+-  if (browserSuggestsBrazil()) return "pt-BR";
+-  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+-  if (languages.some((language) => language?.toLowerCase().startsWith("es"))) return "es-ES";
+-  return DEFAULT_LANGUAGE;
+-}
+-
+-function languageForCountry(country) {
+-  const code = country.toUpperCase();
+-  if (code === "BR") return "pt-BR";
+-  if (SPANISH_COUNTRIES.has(code)) return "es-ES";
+-  return DEFAULT_LANGUAGE;
+-}
+-
+-function browserSuggestsBrazil() {
+-  const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+-  if (languages.some((language) => language?.toLowerCase() === "pt-br")) return true;
+-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+-  return [
+-    "America/Sao_Paulo", "America/Manaus", "America/Belem", "America/Fortaleza",
+-    "America/Recife", "America/Maceio", "America/Bahia", "America/Cuiaba",
+-    "America/Campo_Grande", "America/Porto_Velho", "America/Boa_Vista",
+-    "America/Rio_Branco", "America/Noronha", "America/Araguaina",
+-    "America/Santarem", "America/Eirunepe"
+-  ].includes(timeZone);
+-}
+-
+-async function detectInitialLanguage() {
+-  const selected = storedLanguage();
+-  if (selected) return selected;
+-  if (["localhost", "127.0.0.1", "::1"].includes(window.location.hostname)) {
+-    return browserSuggestedLanguage();
+-  }
+-
+-  const controller = new AbortController();
+-  const timeout = window.setTimeout(() => controller.abort(), 1200);
+-  try {
+-    const response = await fetch(new URL("api/country", window.location.href), {
+-      headers: { Accept: "application/json" },
+-      signal: controller.signal
+-    });
+-    if (response.ok && response.headers.get("content-type")?.includes("application/json")) {
+-      const { country } = await response.json();
+-      if (country) return languageForCountry(country);
+-    }
+-  } catch {
+-    // Local development has no edge country signal; browser hints are the fallback.
+-  } finally {
+-    window.clearTimeout(timeout);
+-  }
+-  return browserSuggestedLanguage();
+-}
+-
+ const COURSE_LANES = Object.freeze({
+   race: {
+     labelKey: "courseRace",
+@@ -375,13 +312,59 @@ class AssetStore {
+     this.sizes.set(id, { width, height });
+   }
+ 
+-  loadImage(url) {
+-    return new Promise((resolve, reject) => {
+-      const image = new Image();
+-      image.onload = () => resolve(image);
+-      image.onerror = () => reject(new Error(`Could not load ${url}`));
+-      image.src = url;
+-    });
++  async loadImage(url) {
++    const response = await fetch(url);
++    if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`);
++    const buffer = await response.arrayBuffer();
++    const bitmap = new DataView(buffer);
++    if (bitmap.byteLength < 54 || bitmap.getUint16(0, true) !== 0x4d42) {
++      throw new Error(`Invalid BMP header: ${url}`);
++    }
++
++    const dibSize = bitmap.getUint32(14, true);
++    const width = bitmap.getInt32(18, true);
++    const signedHeight = bitmap.getInt32(22, true);
++    const planes = bitmap.getUint16(26, true);
++    const bitsPerPixel = bitmap.getUint16(28, true);
++    const compression = bitmap.getUint32(30, true);
++    if (dibSize < 40 || width <= 0 || signedHeight === 0 || planes !== 1 || bitsPerPixel !== 4 || compression !== 0) {
++      throw new Error(`Unsupported BMP format: ${url}`);
++    }
++
++    const height = Math.abs(signedHeight);
++    const pixelOffset = bitmap.getUint32(10, true);
++    const paletteOffset = 14 + dibSize;
++    const paletteCount = bitmap.getUint32(46, true) || 16;
++    const rowStride = Math.ceil(width * bitsPerPixel / 32) * 4;
++    if (paletteCount < 1 || paletteCount > 16 || paletteOffset + paletteCount * 4 > pixelOffset ||
++        pixelOffset + rowStride * height > bitmap.byteLength) {
++      throw new Error(`Invalid BMP pixel or palette data: ${url}`);
++    }
++
++    const canvas = document.createElement("canvas");
++    canvas.width = width;
++    canvas.height = height;
++    const context = canvas.getContext("2d", { willReadFrequently: true });
++    if (!context) throw new Error(`Could not create bitmap canvas: ${url}`);
++    const imageData = context.createImageData(width, height);
++    const bytes = new Uint8Array(buffer);
++    for (let y = 0; y < height; y += 1) {
++      const sourceY = signedHeight > 0 ? height - 1 - y : y;
++      const rowOffset = pixelOffset + sourceY * rowStride;
++      for (let x = 0; x < width; x += 1) {
++        const packed = bytes[rowOffset + (x >> 1)];
++        const paletteIndex = x % 2 === 0 ? packed >> 4 : packed & 0x0f;
++        if (paletteIndex >= paletteCount) throw new Error(`Invalid BMP palette index: ${url}`);
++        const colorOffset = paletteOffset + paletteIndex * 4;
++        const target = (y * width + x) * 4;
++        imageData.data[target] = bytes[colorOffset + 2];
++        imageData.data[target + 1] = bytes[colorOffset + 1];
++        imageData.data[target + 2] = bytes[colorOffset];
++        imageData.data[target + 3] = 255;
++      }
++    }
++    context.putImageData(imageData, 0, 0);
++    return canvas;
+   }
+ 
+   makeTransparentCanvas(image) {
+@@ -444,7 +427,9 @@ class SkiFreeGame {
+     this.resultCard = document.querySelector("#course-result-card");
+     this.resultName = document.querySelector("#course-result-name");
+     this.resultList = document.querySelector("#course-result-list");
+-    this.languageSwitcher = document.querySelector("#language-switcher");
++    this.lifecycle = new AbortController();
++    this.active = false;
++    this.disposed = false;
+ 
+     this.renderer = new THREE.WebGLRenderer({
+       canvas: this.canvas,
+@@ -482,23 +467,16 @@ class SkiFreeGame {
+ 
+     this.resize = this.resize.bind(this);
+     this.frame = this.frame.bind(this);
+-    this.setLanguage(this.language, false);
++    this.setLanguage(this.language);
+   }
+ 
+   t(key, variables = {}) {
+     return translate(this.language, key, variables);
+   }
+ 
+-  setLanguage(language, persist = true) {
++  setLanguage(language) {
+     if (!SUPPORTED_LANGUAGES.has(language)) return;
+     this.language = language;
+-    if (persist) {
+-      try {
+-        localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+-      } catch {
+-        // The language still changes when storage is unavailable.
+-      }
+-    }
+ 
+     document.documentElement.lang = language;
+     document.querySelectorAll("[data-i18n]").forEach((element) => {
+@@ -506,10 +484,6 @@ class SkiFreeGame {
+     });
+     document.querySelector("#hud")?.setAttribute("aria-label", this.t("hudAria"));
+     this.resultCard?.setAttribute("aria-label", this.t("resultsAria"));
+-    this.languageSwitcher?.setAttribute("aria-label", this.t("languageSwitcherAria"));
+-    this.languageSwitcher?.querySelectorAll("button[data-language]").forEach((button) => {
+-      button.setAttribute("aria-pressed", String(button.dataset.language === language));
+-    });
+ 
+     if (this.courseModes) {
+       for (const mode of Object.values(this.courseModes)) mode.label = this.t(mode.labelKey);
+@@ -561,24 +535,24 @@ class SkiFreeGame {
+   }
+ 
+   async start() {
+-    this.languageSwitcher.addEventListener("click", (event) => {
+-      const button = event.target.closest("button[data-language]");
+-      if (button) this.setLanguage(button.dataset.language, true);
+-    });
+-    window.addEventListener("resize", this.resize);
+-    window.addEventListener("keydown", (event) => this.onKeyDown(event));
+-    window.addEventListener("keyup", (event) => this.input.keys.delete(event.code));
+-    window.addEventListener("pointermove", (event) => this.onPointerMove(event));
+-    window.addEventListener("pointerdown", (event) => this.onPointerDown(event));
+-    window.addEventListener("pointerup", (event) => this.onPointerUp(event));
+-    window.addEventListener("pointercancel", (event) => this.onPointerUp(event, true));
+-    window.addEventListener("blur", () => this.setPaused(true));
++    const { signal } = this.lifecycle;
++    const listen = (type, handler) => window.addEventListener(type, handler, { signal });
++    listen("resize", this.resize);
++    listen("keydown", event => { if (this.active) this.onKeyDown(event); });
++    listen("keyup", event => this.input.keys.delete(event.code));
++    listen("pointermove", event => { if (this.active) this.onPointerMove(event); });
++    listen("pointerdown", event => { if (this.active) this.onPointerDown(event); });
++    listen("pointerup", event => { if (this.active) this.onPointerUp(event); });
++    listen("pointercancel", event => this.onPointerUp(event, true));
++    listen("blur", () => this.pauseForShell());
++    listen("pagehide", () => this.dispose());
+ 
+     this.resize();
+     await this.assets.loadAll(ASSET_IDS);
++    if (this.disposed) return;
+     this.loadingCard.hidden = true;
+     this.restart();
+-    requestAnimationFrame(this.frame);
++    this.frameId = requestAnimationFrame(this.frame);
+   }
+ 
+   resize() {
+@@ -1080,7 +1054,7 @@ class SkiFreeGame {
+     }
+ 
+     this.render();
+-    requestAnimationFrame(this.frame);
++    this.frameId = requestAnimationFrame(this.frame);
+   }
+ 
+   update(dt) {
+@@ -2578,6 +2552,20 @@ class SkiFreeGame {
+     return reverse[state] || state;
+   }
+ 
++  pauseForShell() {
++    this.input.keys.clear();
++    this.setPaused(true);
++  }
++
++  dispose() {
++    if (this.disposed) return;
++    this.disposed = true;
++    this.lifecycle.abort();
++    cancelAnimationFrame(this.frameId);
++    this.renderer.dispose();
++    this.renderer.forceContextLoss();
++  }
++
+   setPaused(paused) {
+     if (!this.started) return;
+     if (this.gameOver) return;
+@@ -2590,20 +2578,51 @@ class SkiFreeGame {
+     this.pauseCard.textContent = this.t("paused");
+     this.pauseCard.hidden = !paused;
+     document.title = paused ? this.t("pausedTitle") : "SkiFree";
++    if (window.parent !== window) {
++      window.parent.postMessage({ type: "bliss-skifree-state", paused }, location.origin);
++    }
+   }
+ }
+ 
+ async function boot() {
+-  const language = await detectInitialLanguage();
+-  const game = new SkiFreeGame(language);
+-  window.skiFreeGame = game;
++  const embedded = window.parent !== window;
++  const game = new SkiFreeGame(DEFAULT_LANGUAGE);
++  const send = data => {
++    if (embedded) window.parent.postMessage({ type: "bliss-skifree-state", ...data }, location.origin);
++  };
++  let ready = false;
++  window.addEventListener("message", event => {
++    if (event.source === window.parent && event.origin === location.origin &&
++        event.data?.type === "bliss-skifree-handshake" && ready) send({ ready, started: true });
++  }, { signal: game.lifecycle.signal });
++  window.blissSkiFree = {
++    setActive(active) {
++      game.active = active;
++      if (!active) game.pauseForShell();
++    },
++    pause: () => game.pauseForShell(),
++    togglePause: () => game.setPaused(!game.paused),
++    restart: () => game.restart(),
++    setLanguage: language => game.setLanguage(language === "pt" ? "pt-BR" : "en-US"),
++    dispose: () => game.dispose()
++  };
++  window.blissSkiFreePause = () => game.pauseForShell();
++  game.active = !embedded;
+   try {
+     await game.start();
++    if (game.disposed) return;
++    ready = true;
++    if (!game.active) game.pauseForShell();
++    send({ ready, started: true, paused: game.paused });
+   } catch (error) {
+     console.error(error);
+-    const loadCard = document.querySelector("#load-card");
+-    loadCard.textContent = translate(language, "loadFailed");
++    game.loadingCard.textContent = game.t("loadFailed");
++    send({ error: game.t("loadFailed") });
+   }
+ }
+ 
+-boot();
++boot().catch(error => {
++  if (window.parent !== window) {
++    window.parent.postMessage({ type: "bliss-skifree-state", error: String(error) }, location.origin);
++  }
++});

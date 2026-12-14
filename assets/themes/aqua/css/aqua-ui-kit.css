@@ -5776,3 +5776,165 @@ body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-ui-back-forward.aqua
   border-top-right-radius: inherit;
   border-bottom-right-radius: inherit;
 }
+
+/* U.4-X1 — additive material control family; the approved 46 universal controls remain unchanged. */
+body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-ui-material-leather {
+  --aqua-ui-material-ink: #573817;
+  --aqua-ui-material-border: rgba(91, 57, 28, .62);
+  --aqua-ui-material-surface: transparent;
+  --aqua-ui-material-hover: rgba(255, 244, 219, .13);
+  --aqua-ui-material-selected: rgba(65, 39, 16, .36);
+  --aqua-ui-material-pressed: rgba(54, 30, 11, .44);
+  --aqua-ui-material-shadow: inset 0 1px rgba(255, 239, 208, .25), 0 1px 1px rgba(47, 28, 13, .16);
+  --aqua-ui-material-hover-shadow: none;
+  --aqua-ui-material-selected-shadow: inset 0 2px 4px rgba(43, 26, 10, .48), inset 0 1px 0 rgba(255, 238, 205, .22);
+  --aqua-ui-material-pressed-shadow: inset 0 2px 5px rgba(38, 21, 8, .50);
+  --aqua-ui-material-group-shadow: inset 0 1px 2px rgba(43, 26, 10, .30), 0 1px 0 rgba(255, 239, 205, .20);
+  --aqua-ui-material-texture: url("../../../apps/ical/textures/ical.png");
+  --aqua-ui-material-texture-size: 100% 900%;
+  --aqua-ui-material-texture-position: center top;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-ui-material-wood {
+  --aqua-ui-material-ink: #fff4df;
+  --aqua-ui-material-border: rgba(52, 27, 12, .78);
+  --aqua-ui-material-surface: rgba(37, 19, 8, .12);
+  --aqua-ui-material-hover: rgba(255, 231, 190, .16);
+  --aqua-ui-material-selected: rgba(47, 22, 8, .35);
+  --aqua-ui-material-pressed: rgba(25, 12, 4, .48);
+  --aqua-ui-material-shadow: inset 0 1px rgba(255, 238, 205, .26), 0 1px 2px rgba(27, 15, 6, .36);
+  --aqua-ui-material-hover-shadow: inset 0 1px rgba(255, 242, 216, .38), 0 1px 3px rgba(27, 15, 6, .46);
+  --aqua-ui-material-selected-shadow: inset 0 1px 2px rgba(27, 15, 6, .4), inset 0 -1px rgba(255, 230, 193, .18);
+  --aqua-ui-material-pressed-shadow: inset 0 2px 4px rgba(22, 12, 5, .6);
+  --aqua-ui-material-group-shadow: inset 0 1px 2px rgba(27, 15, 6, .38), 0 1px rgba(255, 230, 193, .22);
+  --aqua-ui-material-texture: url("../../../shared/textures/wood.jpg");
+  --aqua-ui-material-texture-size: cover;
+  --aqua-ui-material-texture-position: center;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] .aqua-ui-material-metal {
+  --aqua-ui-material-ink: #30343a;
+  --aqua-ui-material-border: rgba(91, 101, 113, .72);
+  --aqua-ui-material-surface: rgba(211, 218, 227, .24);
+  --aqua-ui-material-hover: rgba(255, 255, 255, .3);
+  --aqua-ui-material-selected: rgba(101, 117, 137, .24);
+  --aqua-ui-material-pressed: rgba(51, 62, 77, .32);
+  --aqua-ui-material-shadow: inset 0 1px rgba(255, 255, 255, .72), 0 1px 2px rgba(31, 37, 45, .24);
+  --aqua-ui-material-hover-shadow: inset 0 1px rgba(255, 255, 255, .82), 0 1px 3px rgba(31, 37, 45, .3);
+  --aqua-ui-material-selected-shadow: inset 0 1px 2px rgba(46, 57, 70, .26), inset 0 -1px rgba(255, 255, 255, .32);
+  --aqua-ui-material-pressed-shadow: inset 0 2px 4px rgba(35, 43, 52, .38);
+  --aqua-ui-material-group-shadow: inset 0 1px 2px rgba(49, 26, 6, .22), 0 1px rgba(255, 255, 255, .5);
+  --aqua-ui-material-texture: linear-gradient(180deg, #e9e9e9 0%, #b2b2b2 23px, #d0d0d0 26px);
+  --aqua-ui-material-texture-size: 100% 100%;
+  --aqua-ui-material-texture-position: center;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .aqua-ui-material-leather {
+  --aqua-ui-material-ink: #f2e2c8;
+  --aqua-ui-material-border: rgba(35, 23, 13, .76);
+  --aqua-ui-material-surface: rgba(35, 22, 13, .24);
+  --aqua-ui-material-hover: rgba(255, 238, 211, .14);
+  --aqua-ui-material-selected: rgba(35, 22, 13, .34);
+  --aqua-ui-material-pressed: rgba(20, 13, 8, .48);
+  --aqua-ui-material-hover-shadow: none;
+  --aqua-ui-material-selected-shadow: inset 0 2px 4px rgba(20, 13, 8, .58), inset 0 1px 0 rgba(255, 231, 200, .16);
+  --aqua-ui-material-pressed-shadow: inset 0 2px 5px rgba(12, 8, 5, .64);
+  --aqua-ui-material-group-shadow: inset 0 1px 2px rgba(20, 13, 8, .42), 0 1px 0 rgba(255, 231, 200, .16);
+}
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .aqua-ui-material-wood {
+  --aqua-ui-material-ink: #fff0d7;
+  --aqua-ui-material-border: rgba(21, 11, 5, .84);
+  --aqua-ui-material-surface: rgba(17, 9, 4, .22);
+  --aqua-ui-material-hover: rgba(255, 233, 200, .14);
+  --aqua-ui-material-selected: rgba(17, 9, 4, .38);
+  --aqua-ui-material-pressed: rgba(10, 5, 2, .54);
+}
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .aqua-ui-material-metal {
+  --aqua-ui-material-ink: #e7ebf1;
+  --aqua-ui-material-border: rgba(24, 30, 38, .76);
+  --aqua-ui-material-surface: rgba(24, 30, 38, .26);
+  --aqua-ui-material-hover: rgba(231, 238, 248, .18);
+  --aqua-ui-material-selected: rgba(24, 30, 38, .36);
+  --aqua-ui-material-pressed: rgba(16, 20, 27, .5);
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+) {
+  box-sizing: border-box;
+  appearance: none;
+  border: var(--aqua-ui-material-border-width, 1px) solid var(--aqua-ui-material-border, rgba(91, 57, 28, .62));
+  border-radius: var(--aqua-ui-material-radius, 5px);
+  color: var(--aqua-ui-material-ink, #573817);
+  background-color: transparent;
+  background-image: linear-gradient(var(--aqua-ui-material-fill, var(--aqua-ui-material-surface, transparent)), var(--aqua-ui-material-fill, var(--aqua-ui-material-surface, transparent))), var(--aqua-ui-material-texture, none);
+  background-size: var(--aqua-ui-material-texture-size, auto);
+  background-position: var(--aqua-ui-material-texture-position, center);
+  background-repeat: no-repeat;
+  box-shadow: var(--aqua-ui-material-shadow, inset 0 1px rgba(255, 239, 208, .38), 0 1px 2px rgba(47, 28, 13, .22));
+  text-shadow: var(--aqua-ui-material-text-shadow, 0 1px rgba(255, 243, 220, .42));
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(.aqua-ui-material-segmented, .aqua-ui-material-navigation) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: stretch;
+  border: var(--aqua-ui-material-border-width, 1px) solid var(--aqua-ui-material-border, rgba(91, 57, 28, .62));
+  border-radius: var(--aqua-ui-material-radius, 6px);
+  background-color: transparent;
+  background-image: linear-gradient(var(--aqua-ui-material-fill, var(--aqua-ui-material-surface, transparent)), var(--aqua-ui-material-fill, var(--aqua-ui-material-surface, transparent))), var(--aqua-ui-material-texture, none);
+  background-size: var(--aqua-ui-material-texture-size, auto);
+  background-position: var(--aqua-ui-material-texture-position, center);
+  background-repeat: no-repeat;
+  box-shadow: var(--aqua-ui-material-group-shadow, inset 0 1px 2px rgba(49, 26, 6, .34), 0 1px rgba(255, 232, 188, .34));
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(.aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button) {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-segmented > button:not(:last-child), .aqua-ui-material-navigation > button:not(:last-child)
+) { border-right: 1px solid color-mix(in srgb, var(--aqua-ui-material-border, #5b391c) 70%, transparent); }
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+):hover {
+  --aqua-ui-material-fill: var(--aqua-ui-material-hover, rgba(255, 244, 219, .17));
+  box-shadow: var(--aqua-ui-material-hover-shadow, inset 0 1px rgba(255, 247, 228, .5), 0 1px 3px rgba(47, 28, 13, .28));
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+):is([aria-pressed="true"], [aria-selected="true"], .is-selected, .is-active) {
+  --aqua-ui-material-fill: var(--aqua-ui-material-selected, rgba(83, 47, 15, .22));
+  box-shadow: var(--aqua-ui-material-selected-shadow, inset 0 1px 2px rgba(54, 30, 11, .28), inset 0 -1px rgba(255, 238, 205, .18));
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+):active {
+  --aqua-ui-material-fill: var(--aqua-ui-material-pressed, rgba(54, 30, 11, .34));
+  box-shadow: var(--aqua-ui-material-pressed-shadow, inset 0 2px 4px rgba(38, 21, 8, .46));
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+):focus-visible { outline: 2px solid rgba(64, 93, 126, .92); outline-offset: 2px; }
+body[data-theme="blissos"][data-blissos-style="aqua"] :is(
+  .aqua-ui-material-button, .aqua-ui-material-icon, .aqua-ui-material-toggle, .aqua-ui-material-popup,
+  .aqua-ui-material-segmented > button, .aqua-ui-material-navigation > button
+):is(:disabled, [aria-disabled="true"]) { opacity: .48; cursor: default; }
+
+/* iCal keeps the original continuous leather texture behind transparent Material Controls. */
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical .ical-header {
+  background-image: url("../../../apps/ical/textures/ical.png");
+  background-position: center top;
+  background-size: 100% 900%;
+  background-repeat: no-repeat;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_ical .ical-header {
+  background-image: linear-gradient(rgba(35, 22, 13, .24), rgba(35, 22, 13, .24)), url("../../../apps/ical/textures/ical.png");
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical .aqua-ui-material-leather {
+  --aqua-ui-material-texture: none;
+}

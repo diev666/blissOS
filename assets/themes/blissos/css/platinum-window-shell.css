@@ -1,0 +1,251 @@
+/* U.3-P1 — shared Platinum window shell, using the D.1-approved game chrome values. */
+body[data-theme="blissos"][data-blissos-style="classic"] .window {
+  --platinum-frame: #c8c8c8;
+  --platinum-edge: #cfcfcf;
+  --platinum-content: #eeeeee;
+  --platinum-game-content: #e7e7e7;
+  --platinum-active: #c3c4c5;
+  --platinum-inactive: #cccccc;
+  --platinum-ink: #17191b;
+  --platinum-stripe-hi: #fff;
+  --platinum-stripe-lo: #96989a;
+  --platinum-title: var(--platinum-inactive);
+  --platinum-title-ink: color-mix(in srgb, var(--platinum-ink) 72%, var(--platinum-title));
+  --platinum-control-opacity: .59;
+  --platinum-control-active-opacity: .70;
+  --platinum-control-hover-opacity: .78;
+  --platinum-top: 1px;
+  --platinum-side: 3.5px;
+  --platinum-outline: 1px;
+  --platinum-frame-outline: 2px;
+  --platinum-content-outline: 2px;
+  --platinum-hard-shadow-offset: 2px;
+  --platinum-bar: 22px;
+  --platinum-button: 16px;
+  --platinum-control-gap: 5px;
+  --platinum-close-inset: 3.5px;
+  --platinum-stripe-row: 1px;
+  --platinum-stripe-height: 14px;
+  --platinum-stripe-pitch: 2.333333px;
+  --platinum-stripe-dark-offset: 1px;
+  --platinum-stripe-start: calc(var(--platinum-close-inset) + var(--platinum-button) + 4px);
+  --platinum-control-end: max(0px, calc(var(--platinum-side) - var(--platinum-top)));
+  --platinum-stripe-end: max(48px, calc(var(--platinum-control-end) + 2 * var(--platinum-button) + var(--platinum-control-gap)));
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"]
+  .window {
+  --platinum-frame: #3f4145;
+  --platinum-edge: #777a80;
+  --platinum-content: #303237;
+  --platinum-game-content: #303237;
+  --platinum-active: #53565b;
+  --platinum-inactive: #484b50;
+  --platinum-ink: #f2f2f2;
+  --platinum-stripe-hi: #73767b;
+  --platinum-stripe-lo: #303237;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window[data-active="1"] {
+  --platinum-title: var(--platinum-active);
+  --platinum-title-ink: var(--platinum-ink);
+  --platinum-control-opacity: var(--platinum-control-active-opacity);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullscreen)
+  .window:not(.mobile-game, :fullscreen):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame {
+  box-sizing: border-box;
+  padding: var(--platinum-top) var(--platinum-side) var(--platinum-side);
+  border: 0;
+  border-radius: 0;
+  background: var(--platinum-frame);
+  box-shadow:
+    0 0 0 var(--platinum-frame-outline) #111,
+    inset 1px 1px 0 #f5f5f5,
+    inset -1px -1px 0 #777,
+    1px 1px 0 var(--platinum-frame-outline) #111,
+    var(--platinum-hard-shadow-offset) var(--platinum-hard-shadow-offset) 0 var(--platinum-frame-outline) #111;
+
+  > .content {
+    outline: var(--platinum-content-outline) solid #111;
+    outline-offset: calc(-1 * var(--platinum-content-outline));
+  }
+
+  > .titlebar {
+    box-sizing: border-box;
+    flex: 0 0 var(--platinum-bar);
+    height: var(--platinum-bar);
+    padding: 1px 0;
+    margin-inline: calc(var(--platinum-top) - var(--platinum-side));
+    background: var(--platinum-title);
+    border-bottom: 1px solid var(--platinum-edge);
+    box-shadow: none;
+  }
+
+  > .titlebar::before {
+    inset: calc((var(--platinum-bar) - var(--platinum-stripe-height)) / 2)
+      calc(var(--platinum-stripe-end) - var(--platinum-stripe-dark-offset)) auto
+      calc(var(--platinum-stripe-start) + var(--platinum-stripe-dark-offset));
+    width: auto;
+    height: var(--platinum-stripe-height);
+    transform: none;
+    background: repeating-linear-gradient(to bottom,
+      transparent 0 var(--platinum-stripe-row),
+      var(--platinum-stripe-lo) var(--platinum-stripe-row) var(--platinum-stripe-pitch));
+    opacity: 1;
+    z-index: 1;
+  }
+
+  > .titlebar::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--platinum-bar) - var(--platinum-stripe-height)) / 2)
+      var(--platinum-stripe-end) auto var(--platinum-stripe-start);
+    height: var(--platinum-stripe-height);
+    width: auto;
+    transform: none;
+    background: repeating-linear-gradient(to bottom,
+      var(--platinum-stripe-hi) 0 var(--platinum-stripe-row),
+      transparent var(--platinum-stripe-row) var(--platinum-stripe-pitch));
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  > .titlebar > .title-left {
+    max-width: max(0px, calc(100% - 2 * var(--platinum-stripe-end) - 6px));
+    padding-inline: 13px;
+    background: var(--platinum-title);
+    border: 0;
+    box-shadow: none;
+    color: var(--platinum-title-ink);
+    position: relative;
+    z-index: 2;
+  }
+
+  > .titlebar > .title-left {
+    display: flex;
+    align-items: center;
+  }
+
+  > .titlebar > .title-left > strong {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.1;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  > .titlebar > .title-controls {
+    inset: 0;
+    height: auto;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  > .titlebar > .title-controls > .wctl {
+    box-sizing: border-box;
+    top: calc((var(--platinum-bar) - var(--platinum-button)) / 2);
+    width: var(--platinum-button);
+    height: var(--platinum-button);
+    border: 0;
+    border-radius: 0;
+    background: var(--platinum-control-image) center / 100% 100% no-repeat;
+    box-shadow: none;
+    color: transparent;
+    image-rendering: pixelated;
+    opacity: var(--platinum-control-opacity);
+    outline: var(--platinum-outline) solid #000;
+    outline-offset: calc(-1 * var(--platinum-outline));
+    pointer-events: auto;
+  }
+
+  > .titlebar > .title-controls > [data-action="close"] {
+    --platinum-control-image: url("../icons/game-window-close.png");
+    left: var(--platinum-close-inset);
+  }
+
+  > .titlebar > .title-controls > [data-action="min"] {
+    --platinum-control-image: url("../icons/game-window-minimize.png");
+    right: calc(var(--platinum-control-end) + var(--platinum-button) + var(--platinum-control-gap));
+  }
+
+  > .titlebar > .title-controls > [data-action="max"] {
+    --platinum-control-image: url("../icons/game-window-maximize.png");
+    right: var(--platinum-control-end);
+  }
+
+  > .titlebar > .title-controls > .wctl:is(:hover, :focus-visible, :active) {
+    opacity: var(--platinum-control-hover-opacity);
+  }
+
+  > .titlebar > .title-controls > .wctl:active {
+    filter: brightness(.85);
+  }
+
+  > .titlebar > .title-controls > .wctl:focus-visible {
+    outline: 2px solid #2268c5;
+    outline-offset: 1px;
+  }
+}
+
+/* The Media Player keeps its internal playback UI; Platinum uses the shared outer chrome. */
+body[data-theme="blissos"][data-blissos-style="classic"] #win_mediaplayer .mp-app-titlebar {
+  display: none;
+}
+
+/* These are static shell labels, not app status. Functional counters remain in app content. */
+body[data-theme="bliss98"] .window > .frame > .statusbar,
+body[data-theme="blissos"][data-blissos-style="classic"] .window > .frame > .statusbar {
+  display: none !important;
+}
+
+/* Conventional Platinum document surfaces use the approved neutral base. App skins keep their own surface. */
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window:not(.game-window-independent, .win-txt):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame > .content {
+  background-color: var(--platinum-content);
+}
+
+/* Conventional windows reveal the existing registry-resolved title icon. */
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window:not(.game-window-independent):not(.mobile-game, :fullscreen):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame > .titlebar > .title-left > .win-title-icon {
+  display: inline-flex !important;
+  flex: 0 0 16px;
+  width: 16px !important;
+  height: 16px !important;
+  align-items: center;
+  justify-content: center;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window:not(.game-window-independent):not(.mobile-game, :fullscreen):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame > .titlebar > .title-left > .win-title-icon :is(img, svg) {
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window:not(.game-window-independent):not(.mobile-game, :fullscreen):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame > .titlebar > .title-left {
+  gap: 4px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window:not(.game-window-independent):not(.mobile-game, :fullscreen):not(:has(> .frame > .content > :is(.ical-app, .contact-book), > .frame > .games-header))
+  > .frame > .titlebar > .title-left > strong {
+  font-weight: 700;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window.game-window-independent > .frame > .titlebar > .title-left > .win-title-icon {
+  display: none !important;
+}

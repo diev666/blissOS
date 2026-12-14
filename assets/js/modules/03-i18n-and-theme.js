@@ -13,6 +13,12 @@ const I18N = {
           'common.soon': 'Soon.',
           'common.ok': 'OK',
           'common.cancel': 'Cancel',
+          'dialogs.error': "Error",
+          'dialogs.delete': "Delete",
+          'dialogs.discard': "Don't Save",
+          'dialogs.save': "Save",
+          'dialogs.value': "Value",
+          'dialogs.ok': "OK",
           'common.save': 'Save',
           'common.open': 'Open',
           'common.copy': 'Copy',
@@ -66,6 +72,10 @@ const I18N = {
           'app.seeker.file': 'File Seeker',
           'app.seeker.short': 'Seeker',
           'games.snake': 'Snake',
+          'games.skifree': 'SkiFree',
+          'games.credits.skifree': 'Original SkiFree: Chris Pirih (1991). Three.js remake: Ary Ribeiro. Integration: BLISS®.',
+          'games.skifree.pause': 'Pause / Resume',
+          'games.skifree.restart': 'Restart',
           'games.viceCity': 'GTA Vice City',
           'games.nzPortable': 'NZ Portable',
           'games.nzPortable.credits': 'Credits & Sources',
@@ -779,6 +789,12 @@ const I18N = {
           'common.soon': 'Em breve.',
           'common.ok': 'OK',
           'common.cancel': 'Cancelar',
+          'dialogs.error': "Erro",
+          'dialogs.delete': "Apagar",
+          'dialogs.discard': "Não salvar",
+          'dialogs.save': "Salvar",
+          'dialogs.value': "Valor",
+          'dialogs.ok': "OK",
           'common.save': 'Salvar',
           'common.open': 'Abrir',
           'common.copy': 'Copiar',
@@ -832,6 +848,10 @@ const I18N = {
           'app.seeker.file': 'File Seeker',
           'app.seeker.short': 'Seeker',
           'games.snake': 'Snake',
+          'games.skifree': 'SkiFree',
+          'games.credits.skifree': 'SkiFree original: Chris Pirih (1991). Remake em Three.js: Ary Ribeiro. Integração: BLISS®.',
+          'games.skifree.pause': 'Pausar / Continuar',
+          'games.skifree.restart': 'Reiniciar',
           'games.viceCity': 'GTA Vice City',
           'games.nzPortable': 'NZ Portable',
           'games.nzPortable.credits': 'Créditos e fontes',
@@ -1623,6 +1643,7 @@ const I18N = {
         state.lang = (lang === 'pt') ? 'pt' : 'en';
         safeStorage.setItem('bliss98_lang', state.lang);
         applyI18n();
+        for(const win of state.windows.values()) win.gameRuntimeInstance?.setLanguage?.();
         if(typeof refreshICalDynamicIconInstances === 'function') refreshICalDynamicIconInstances();
         if(state.games.view === 'list' && state.windows.has('games')) renderGamesWindow();
       }

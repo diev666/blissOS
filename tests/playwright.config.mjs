@@ -4,7 +4,7 @@ const port = 4174;
 const origin = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
-  testMatch: 'home.spec.mjs',
+  testMatch: ['home.spec.mjs', 'platinum-ui-kit.spec.mjs', 'skifree.spec.mjs'],
   outputDir: process.env.BLISS_TEST_OUTPUT_DIR || 'test-results',
   use: {
     browserName: 'chromium',

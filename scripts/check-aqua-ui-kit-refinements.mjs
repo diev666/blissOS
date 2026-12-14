@@ -77,6 +77,6 @@ const marks = gallery.match(/class="aqua-ui-slider-tick-marks"[^>]*>(.*?)<\/div>
 assert.equal((marks.match(/<span><\/span>/g) || []).length, 5, 'Gallery Tick Marks sample must contain five aligned marks');
 
 assert.match(index, /bliss98\.bundle\.js\?v=\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/);
-assert.match(gallery, /aqua-ui-kit\.css\?v=20261210-b5-6-shared-refinements-r1/);
+assert.match(gallery, /aqua-ui-kit\.css\?v=\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*/);
 
 console.log('Aqua UI Kit refinement source checks passed (CSS structure, Light/Dark Combo Box, Back/Forward, modality, Breadcrumbs, checkbox/radio, Tick Marks and cache references).');

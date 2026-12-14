@@ -1,146 +1,6 @@
-/* D.1 — Platinum v1.5. Native fullscreen and mobile game shells keep their layout. */
-body[data-theme="blissos"][data-blissos-style="classic"] .window.game-window-independent {
-  --platinum-frame: #c8c8c8;
-  --platinum-edge: #cfcfcf;
-  --platinum-content: #e7e7e7;
-  --platinum-active: #c3c4c5;
-  --platinum-inactive: #d5d6d7;
-  --platinum-ink: #17191b;
-  --platinum-stripe-hi: #fff;
-  --platinum-stripe-lo: #96989a;
-  --platinum-title: var(--platinum-inactive);
-  --platinum-title-ink: color-mix(in srgb, var(--platinum-ink) 72%, var(--platinum-title));
-  --platinum-control-opacity: .55;
-  --platinum-top: 1px;
-  --platinum-side: 3.5px;
-  --platinum-outline: 1px;
-  --platinum-bar: 22px;
-  --platinum-button: 16px;
-  --platinum-control-gap: 5px;
-  --platinum-close-inset: 3.5px;
-  --platinum-stripe-start: calc(var(--platinum-close-inset) + var(--platinum-button) + 4px);
-  --platinum-control-end: max(0px, calc(var(--platinum-side) - var(--platinum-top)));
-  --platinum-stripe-end: max(48px, calc(var(--platinum-control-end) + 2 * var(--platinum-button) + var(--platinum-control-gap)));
-}
-
-body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"]
-  .window.game-window-independent {
-  --platinum-frame: #3f4145;
-  --platinum-edge: #777a80;
-  --platinum-content: #303237;
-  --platinum-active: #53565b;
-  --platinum-inactive: #484b50;
-  --platinum-ink: #f2f2f2;
-  --platinum-stripe-hi: #73767b;
-  --platinum-stripe-lo: #303237;
-}
-
-body[data-theme="blissos"][data-blissos-style="classic"]
-  .window.game-window-independent[data-active="1"] {
-  --platinum-title: var(--platinum-active);
-  --platinum-title-ink: var(--platinum-ink);
-  --platinum-control-opacity: 1;
-}
-
+/* D.1 — game runtime content and controls; the shared outer shell is in platinum-window-shell.css. */
 body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullscreen)
   .window.game-window-independent:not(.mobile-game, :fullscreen) > .frame {
-  box-sizing: border-box;
-  padding: var(--platinum-top) var(--platinum-side) var(--platinum-side);
-  border: 0;
-  border-radius: 0;
-  background: var(--platinum-frame);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--platinum-edge) 52%, var(--platinum-frame)), 2px 3px 6px #0005;
-
-  > .titlebar {
-    box-sizing: border-box;
-    flex: 0 0 var(--platinum-bar);
-    height: var(--platinum-bar);
-    padding: 1px 0;
-    margin-inline: calc(var(--platinum-top) - var(--platinum-side));
-    background: var(--platinum-title);
-    border-bottom: 1px solid var(--platinum-edge);
-    box-shadow: none;
-  }
-
-  > .titlebar::before {
-    inset: 1.5px var(--platinum-stripe-end) 1.5px var(--platinum-stripe-start);
-    width: auto;
-    background: repeating-linear-gradient(to bottom,
-      var(--platinum-stripe-hi) 0 1.5px, var(--platinum-stripe-lo) 1.5px 3px);
-    opacity: .7;
-  }
-
-  > .titlebar::after {
-    display: none;
-  }
-
-  > .titlebar > .title-left {
-    max-width: max(0px, calc(100% - 2 * var(--platinum-stripe-end) - 6px));
-    padding-inline: 13px;
-    background: var(--platinum-title);
-    border: 0;
-    box-shadow: none;
-    color: var(--platinum-title-ink);
-  }
-
-  .win-title-icon {
-    display: none !important;
-  }
-
-  .title-left strong {
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  > .titlebar > .title-controls {
-    inset: 0;
-    height: auto;
-    pointer-events: none;
-  }
-
-  .title-controls > .wctl {
-    box-sizing: border-box;
-    top: calc((var(--platinum-bar) - var(--platinum-button)) / 2);
-    width: var(--platinum-button);
-    height: var(--platinum-button);
-    border: 0;
-    border-radius: 0;
-    background: var(--platinum-control-image) center / 100% 100% no-repeat;
-    box-shadow: none;
-    color: transparent;
-    image-rendering: pixelated;
-    opacity: var(--platinum-control-opacity);
-    outline: var(--platinum-outline) solid #000;
-    outline-offset: calc(-1 * var(--platinum-outline));
-    pointer-events: auto;
-  }
-
-  .title-controls > [data-action="close"] {
-    --platinum-control-image: url("../icons/game-window-close.png");
-    left: var(--platinum-close-inset);
-  }
-
-  .title-controls > [data-action="min"] {
-    --platinum-control-image: url("../icons/game-window-minimize.png");
-    right: calc(var(--platinum-control-end) + var(--platinum-button) + var(--platinum-control-gap));
-  }
-
-  .title-controls > [data-action="max"] {
-    --platinum-control-image: url("../icons/game-window-maximize.png");
-    right: var(--platinum-control-end);
-  }
-
-  .title-controls > .wctl:is(:hover, :focus-visible, :active) {
-    opacity: 1;
-  }
-
-  .title-controls > .wctl:active {
-    filter: brightness(.85);
-  }
-
   > .statusbar {
     display: none;
   }
@@ -148,8 +8,8 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullsc
   > .content {
     padding: 0 !important; /* Overrides the legacy ID-scoped Minesweeper padding. */
     border-radius: 0;
-    background-color: var(--platinum-content);
-    outline: var(--platinum-outline) solid #000;
+    background-color: var(--platinum-game-content);
+    outline: var(--platinum-content-outline) solid #000;
     outline-offset: calc(-1 * var(--platinum-outline));
   }
 
@@ -202,7 +62,7 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullsc
 
   .game-runtime-toolbar [data-game-audio-slider] {
     --platinum-range-track: linear-gradient(to right, var(--platinum-stripe-lo) 0 var(--game-volume-percent, 50%),
-      var(--platinum-content) var(--game-volume-percent, 50%) 100%);
+      var(--platinum-game-content) var(--game-volume-percent, 50%) 100%);
     --platinum-raised-edge: inset 1px 1px var(--platinum-stripe-hi), inset -1px -1px var(--platinum-stripe-lo);
     appearance: none;
     -webkit-appearance: none;
@@ -266,7 +126,7 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullsc
     box-shadow: inset 1px 1px var(--platinum-stripe-lo), inset -1px -1px var(--platinum-stripe-hi);
   }
 
-  :is(.title-controls > .wctl, .game-runtime-toolbar button, .game-runtime-toolbar input,
+  :is(.game-runtime-toolbar button, .game-runtime-toolbar input,
       [data-mine-action], .mine-select):focus-visible {
     outline: 2px solid #2268c5;
     outline-offset: 1px;
@@ -392,10 +252,10 @@ body[data-theme="blissos"][data-blissos-style="classic"]
 
 body[data-theme="blissos"][data-blissos-style="classic"]
   #win_minesweeper.platinum-game-compact:not(.mobile-game, :fullscreen) > .frame > .content {
-  --platinum-mine-recess: color-mix(in srgb, var(--platinum-content) 86%, #000);
+  --platinum-mine-recess: color-mix(in srgb, var(--platinum-game-content) 86%, #000);
   --platinum-mine-divider: color-mix(in srgb, var(--platinum-ink) 55%, var(--platinum-frame));
   border-radius: 0;
-  background: var(--platinum-content);
+  background: var(--platinum-game-content);
   box-shadow: none;
 
   /* Stats and grid share the same surface, flush to the window's existing frame. */
@@ -405,7 +265,7 @@ body[data-theme="blissos"][data-blissos-style="classic"]
     gap: 0;
     padding: 0;
     color: var(--platinum-ink);
-    background: var(--platinum-content);
+    background: var(--platinum-game-content);
   }
 
   .mine-header { display: contents; }

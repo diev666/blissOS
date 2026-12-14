@@ -1,0 +1,51 @@
+/* Layout belongs only to the official component gallery; control appearance is canonical in platinum-ui-kit.css. */
+body[data-theme="blissos"][data-blissos-style="classic"] {
+  min-height: 100vh;
+  margin: 0;
+  background: #777b84;
+}
+body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"] { background: #1c1e21; }
+.gallery-page { max-width: 1180px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 36px) 42px; }
+.gallery-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 18px; border: 1px solid var(--pui-border-dark); background: var(--pui-panel); box-shadow: inset 1px 1px 0 var(--pui-bevel-hi), inset -1px -1px 0 var(--pui-bevel-shadow), 2px 2px 0 #111; }
+.gallery-header h1 { margin: 0; font-size: clamp(23px, 4vw, 32px); line-height: 1.1; }
+.gallery-header p { margin: 5px 0 0; color: var(--pui-muted-ink); }
+.gallery-header .gallery-eyebrow { margin: 0 0 5px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.gallery-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.gallery-note, .gallery-status { margin: 14px 1px; padding: 9px 12px; border: 1px solid var(--pui-border); background: var(--pui-panel); }
+.gallery-status { min-height: 20px; color: var(--pui-muted-ink); font-size: 12px; }
+.gallery-family { margin: 26px 0; }
+.gallery-family > h2 { margin: 0 0 10px; padding: 0 2px 5px; border-bottom: 1px solid var(--pui-border); font-size: 20px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; gap: 12px; }
+.gallery-card { min-width: 0; border: 1px solid var(--pui-border-dark); background: var(--pui-panel); box-shadow: inset 1px 1px 0 var(--pui-bevel-hi), 1px 1px 0 var(--pui-border-dark); }
+.gallery-card > h3 { margin: 0; padding: 7px 9px; border-bottom: 1px solid var(--pui-border); font-size: 14px; font-weight: 600; }
+.gallery-stage { display: flex; min-height: 74px; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px; }
+.gallery-stage.gallery-stack, .gallery-stage.gallery-column { align-items: flex-start; flex-direction: column; }
+.gallery-stage.gallery-column { gap: 7px; }
+.gallery-stage.gallery-volume-stage { min-height: 180px; flex-direction: row; align-items: center; justify-content: center; gap: 24px; padding: 24px; }
+.gallery-hint { max-width: 240px; color: var(--pui-muted-ink); font-size: 11px; }
+.gallery-stage code { font-size: 11px; }
+.gallery-stage p { margin: 2px 0; }
+.gallery-stage .pui-disclosure { width: 100%; }
+.gallery-popup-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.gallery-stage > .pui-scroll-region { width: 100%; }
+.pui-scrollbox-content { min-width: 560px; }
+.pui-scrollbox-content table { min-width: 560px; border-collapse: collapse; }
+.pui-scrollbox-content th, .pui-scrollbox-content td { padding: 4px 8px; border: 1px solid var(--pui-border); text-align: left; white-space: nowrap; }
+.gallery-footer { padding: 16px 0 0; color: var(--pui-ink); text-align: center; font-size: 12px; }
+@media (max-width: 600px) {
+  .gallery-page { padding: 12px 10px 26px; }
+  .gallery-header { align-items: flex-start; flex-direction: column; padding: 13px; }
+  .gallery-grid { grid-template-columns: minmax(0, 1fr); }
+  .gallery-stage { padding: 12px 9px; }
+  .gallery-toolbar { width: 100%; }
+}
+
+/* R3 gallery layout only; component finishes remain in platinum-ui-kit.css. */
+.gallery-navigation-toolbar { max-width: 760px; }
+.gallery-nav-location { min-height: 1.4em; color: var(--pui-muted-ink); }
+.gallery-nav-state-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gallery-nav-state-grid .pui-nav-button { flex: 0 0 28px; }
+
+/* Task E gallery sample: show the tab/panel seam as a continuous component. */
+.gallery-stage.gallery-tabs-stage { gap: 0; }
+.gallery-tabs-stage > :is(.pui-tablist, .pui-tabpanel) { width: 100%; }

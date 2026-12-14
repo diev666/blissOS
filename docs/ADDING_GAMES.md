@@ -206,3 +206,7 @@ The canvas has a 640×360 logical surface on desktop and a 640×640 logical surf
 - A new HTML5 iframe or Flash game is catalog-driven. A Flash game's native dimensions must be read from its SWF header and validated in its registry metadata. A custom game still needs its own render/initialize callbacks, and a standalone game still needs a window content renderer.
 - Keep IDs stable and unique across all `APPS`, not only among games.
 - The catalog can grow independently of the 12 decorative Home slots. All Games and search are not capped at 12.
+
+### SkiFree — local review
+
+SkiFree uses the shared iframe window shell and the stable APPS ID `skifree`. It reaches Launchpad, the Start Games submenu and catalog views through the existing registered-game projections. The wrapper adds the upstream native pause/restart and current language while the shared shell owns input shielding, fullscreen, readiness and history. The [integration notes](../assets/games/skifree/BLISS-INTEGRATION.md) record the pinned source, reproducible build, licenses and redistribution hold. Keep this local preview out of deployment until rights are confirmed.

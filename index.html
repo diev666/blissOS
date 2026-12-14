@@ -10681,24 +10681,26 @@
       .trash-empty-msg{
         font-weight:700;
       }
-      #win_mediaplayer.mp-app-window .frame{
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) #win_mediaplayer.mp-app-window .frame{
         background:transparent;
         border:0;
         box-shadow:none;
         overflow:hidden;
       }
-      #win_mediaplayer.mp-app-window .frame > .titlebar,
-      #win_mediaplayer.mp-app-window .frame > .menubar,
-      #win_mediaplayer.mp-app-window .frame > .statusbar{
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) #win_mediaplayer.mp-app-window .frame > .titlebar,
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) #win_mediaplayer.mp-app-window .frame > .menubar,
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) #win_mediaplayer.mp-app-window .frame > .statusbar{
         display:none;
       }
       #win_mediaplayer .content{
         padding:0;
-        height:100%;
         min-height:0;
         display:block;
-        background:transparent;
         overflow:hidden;
+      }
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) #win_mediaplayer .content{
+        height:100%;
+        background:transparent;
       }
       .mp-app-shell{
         height:100%;
@@ -10706,15 +10708,17 @@
         display:flex;
         flex-direction:column;
         overflow:hidden;
+        color:#1f2736;
+        font-family:"Lucida Grande","Lucida Sans Unicode",Tahoma,Geneva,sans-serif;
+        font-size:12px;
+      }
+      body:not([data-theme="blissos"][data-blissos-style="classic"]) .mp-app-shell{
         border:1px solid #8b8f96;
         border-radius:8px;
         background:
           repeating-linear-gradient(180deg, rgba(255,255,255,0.14) 0 1px, rgba(0,0,0,0.03) 1px 2px),
           linear-gradient(180deg, #d9dbe0 0%, #b1b5bc 100%);
-        color:#1f2736;
         box-shadow:0 14px 30px rgba(12,18,29,0.22), inset 0 1px 0 rgba(255,255,255,0.6);
-        font-family:"Lucida Grande","Lucida Sans Unicode",Tahoma,Geneva,sans-serif;
-        font-size:12px;
       }
       .mp-app-titlebar{
         height:30px;
@@ -11677,93 +11681,6 @@
       }
       body.dark #win_mediaplayer .mp-list{
         background:#12171f;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-shell{
-        border:1px solid var(--blissos-border);
-        border-radius:2px;
-        box-shadow:inset 1px 1px 0 var(--blissos-border-hi), inset -1px -1px 0 var(--blissos-border-lo);
-        background:var(--blissos-surface-2);
-        color:var(--blissos-text);
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar{
-        height:20px;
-        border-bottom:1px solid var(--blissos-border);
-        background:
-          repeating-linear-gradient(180deg, var(--blissos-titlebar-line-hi) 0 1px, var(--blissos-titlebar-line-lo) 1px 2px),
-          var(--blissos-titlebar-active);
-        color:var(--blissos-text);
-        text-shadow:none;
-        position:relative;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar::before,
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar::after{
-        content:"";
-        position:absolute;
-        top:0;
-        bottom:0;
-        pointer-events:none;
-        z-index:2;
-        background:var(--blissos-titlebar-active);
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar::before{
-        left:0;
-        width:44px;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar::after{
-        right:0;
-        width:74px;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls{
-        left:6px;
-        right:6px;
-        top:1px;
-        transform:none;
-        width:auto;
-        height:18px;
-        display:block;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl{
-        position:absolute;
-        top:0;
-        border-radius:2px;
-        background:var(--blissos-surface-2);
-        border:1px solid var(--blissos-border);
-        box-shadow:inset 1px 1px 0 var(--blissos-border-hi), inset -1px -1px 0 var(--blissos-border-lo);
-        color:var(--blissos-text);
-        font-size:12px;
-        line-height:1;
-        text-indent:0;
-        overflow:hidden;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="close"]{
-        left:0;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="min"]{
-        right:16px;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="max"]{
-        right:0;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="close"],
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="min"],
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-controls .wctl[data-action="max"]{
-        background:var(--blissos-surface-2);
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-left{
-        max-width:calc(100% - 146px);
-        background:var(--blissos-titlebar-active);
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-left strong{
-        overflow:visible;
-        text-overflow:clip;
-      }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-app-titlebar .title-left .win-title-icon{
-        width:16px;
-        height:16px;
-        display:inline-flex;
       }
       body[data-theme="blissos"]:not([data-blissos-style="aqua"]) #win_mediaplayer .mp-mini{
         border:1px solid var(--blissos-border);
@@ -14938,30 +14855,37 @@
       }
       #win_ical .ical-toolbar-leading{display:flex;align-items:center;gap:8px;justify-self:start;}
       #win_ical .ical-leather-button{
-        min-height:31px;padding:0 12px;border:1px solid rgba(93,57,18,.75);border-radius:5px;
-        color:#fff3d4;font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;
+        min-height:31px;padding:0 12px;
+        font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;
+        cursor:pointer;
+      }
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-leather-button{
+        border:1px solid rgba(93,57,18,.75);border-radius:5px;color:#fff3d4;
         text-shadow:0 -1px 1px rgba(55,31,7,.8),0 1px rgba(255,255,255,.2);
         background:
           linear-gradient(180deg,rgba(255,220,151,.28),transparent 48%,rgba(77,42,10,.2)),
           repeating-linear-gradient(0deg,rgba(66,37,13,.06) 0 1px,transparent 1px 3px),
           linear-gradient(#c99553,#9f672b);
         box-shadow:inset 0 1px rgba(255,236,191,.7),inset 0 -1px rgba(64,39,15,.52),0 1px 2px rgba(48,30,12,.4);
-        cursor:pointer;
       }
-      #win_ical .ical-leather-button:hover{filter:brightness(1.08);}
-      #win_ical .ical-leather-button:active{background:linear-gradient(#80501f,#b27a39);box-shadow:inset 0 2px 4px rgba(45,24,6,.55);}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-leather-button:hover{filter:brightness(1.08);}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-leather-button:active{background:linear-gradient(#80501f,#b27a39);box-shadow:inset 0 2px 4px rgba(45,24,6,.55);}
       #win_ical .ical-add-button{width:34px;padding:0;font-size:20px;line-height:1;}
-      #win_ical .ical-segment{display:flex;align-items:stretch;justify-self:center;padding:3px;border:1px solid #775126;border-radius:6px;background:linear-gradient(#a87031,#d0a361 16%,#996226);box-shadow:inset 0 1px 2px rgba(49,26,6,.5),0 1px rgba(255,232,188,.45);}
-      #win_ical .ical-segment button{min-width:66px;height:27px;border:0;border-right:1px solid rgba(86,52,17,.52);padding:0 12px;background:transparent;color:#fff0d0;font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;text-shadow:0 1px rgba(60,35,10,.6);cursor:pointer;}
+      #win_ical .ical-segment{display:flex;align-items:stretch;justify-self:center;padding:3px;}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-segment{border:1px solid #775126;border-radius:6px;background:linear-gradient(#a87031,#d0a361 16%,#996226);box-shadow:inset 0 1px 2px rgba(49,26,6,.5),0 1px rgba(255,232,188,.45);}
+      #win_ical .ical-segment button{min-width:66px;height:27px;padding:0 12px;font:600 12px Geneva,"Lucida Grande",Arial,sans-serif;cursor:pointer;}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-segment button{border:0;border-right:1px solid rgba(86,52,17,.52);background:transparent;color:#fff0d0;text-shadow:0 1px rgba(60,35,10,.6);}
       #win_ical .ical-segment button:last-child{border-right:0;}
-      #win_ical .ical-segment button.is-active{border-radius:4px;background:linear-gradient(#fffef9,#f1e5d0 55%,#dfceb0);color:#63431d;text-shadow:0 1px #fff;box-shadow:0 1px 3px rgba(47,31,13,.6),inset 0 1px white;}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-segment button.is-active{border-radius:4px;background:linear-gradient(#fffef9,#f1e5d0 55%,#dfceb0);color:#63431d;text-shadow:0 1px #fff;box-shadow:0 1px 3px rgba(47,31,13,.6),inset 0 1px white;}
       #win_ical .ical-search{justify-self:end;width:min(100%,220px);height:28px;display:flex;align-items:center;gap:6px;padding:0 9px;border:1px solid #b5b8bb;border-radius:16px;background:linear-gradient(#fff,#f4f6f8);box-shadow:inset 0 1px 2px rgba(0,0,0,.12),0 1px rgba(255,255,255,.55);color:#78818a;}
       #win_ical .ical-search span{font-size:20px;line-height:1;}
       #win_ical .ical-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#26313d;font:12px Geneva,"Lucida Grande",Arial,sans-serif;}
-      #win_ical .ical-navigation{justify-self:center;display:flex;align-items:center;overflow:hidden;border:1px solid rgba(96,64,28,.75);border-radius:5px;background:linear-gradient(#d8b982,#a7793c);box-shadow:inset 0 1px rgba(255,255,255,.5),0 1px 2px rgba(50,30,8,.32);}
-      #win_ical .ical-navigation button{height:26px;padding:0 8px;border:0;border-right:1px solid rgba(91,60,24,.38);background:transparent;color:#fff3d7;text-shadow:0 1px rgba(45,27,7,.45);font:600 11px Geneva,Arial,sans-serif;cursor:pointer;}
+      #win_ical .ical-navigation{justify-self:center;display:flex;align-items:center;overflow:hidden;}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-navigation{border:1px solid rgba(96,64,28,.75);border-radius:5px;background:linear-gradient(#d8b982,#a7793c);box-shadow:inset 0 1px rgba(255,255,255,.5),0 1px 2px rgba(50,30,8,.32);}
+      #win_ical .ical-navigation button{height:26px;padding:0 8px;font:600 11px Geneva,Arial,sans-serif;cursor:pointer;}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-navigation button{border:0;border-right:1px solid rgba(91,60,24,.38);background:transparent;color:#fff3d7;text-shadow:0 1px rgba(45,27,7,.45);}
       #win_ical .ical-navigation button:last-child{border-right:0;}
-      #win_ical .ical-navigation button:hover{background:rgba(255,255,255,.17);}
+      body:not([data-theme="blissos"][data-blissos-style="aqua"]) #win_ical .ical-navigation button:hover{background:rgba(255,255,255,.17);}
       #win_ical .ical-stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;overflow:auto;margin:10px 24px 28px;padding:10px 8px 5px;}
       #win_ical .ical-day-view{box-sizing:border-box;height:100%;min-height:0;padding-top:17px;display:grid;grid-template-columns:minmax(205px,27%) minmax(0,1fr);gap:14px;}
       #win_ical .ical-day-sidebar{min-height:0;display:flex;flex-direction:column;overflow:auto;padding:3px 5px 5px 6px;}
@@ -16361,9 +16285,11 @@
         --bliss98-game-inactive:linear-gradient(90deg, #444a54, #737c86);
       }
 </style>
-    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261210-b5-6-shared-refinements-r1" />
+    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261213-u4-x1-r2" />
     <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-game-window.css?v=20261211-b5-7-alignment-link-contrast-r1" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261211-d1-minesweeper-fit" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-window-shell.css?v=20261213-u3-p1-r5" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261213-u3-p1-r3" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261214-platinum-dialogs" />
     <script>
       (function(){
         if(new URLSearchParams(window.location.search).get('mobilePreview') !== 'iphone17') return;
@@ -16641,6 +16567,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261212-phase09-i18n-r2"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261214-gc-skifree-local"></script>
   </body>
 </html>

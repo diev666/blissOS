@@ -9,5 +9,7 @@
   "06-shell-and-windowing.js",
   "08-launchpad-aqua.js",
   "11-aqua-ui-kit.js",
+  "12-platinum-ui-kit.js",
+  "13-universal-dialogs.js",
   "07-init.js"
 ]
