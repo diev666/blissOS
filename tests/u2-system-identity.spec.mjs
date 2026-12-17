@@ -35,6 +35,16 @@ async function takeCapture(page, name) {
   await page.screenshot({ path:join(captureDir, name), animations:'disabled' });
 }
 
+async function takeMenuBarCapture(page, name) {
+  if(!captureDir) return;
+  await mkdir(captureDir, { recursive:true });
+  await page.screenshot({
+    path:join(captureDir, name),
+    clip:{ x:0, y:0, width:1280, height:70 },
+    animations:'disabled',
+  });
+}
+
 async function toggleDarkFromSettings(page, dark) {
   await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
   await page.locator('#blissosAppleMenu .has-submenu').first().hover();
@@ -331,4 +341,131 @@ test.describe('compact touch viewport', () => {
     await expect(appMenu).toHaveAttribute('aria-expanded', 'true');
     await expectBelowBar(page, page.locator('#blissosAppMenuDrop'));
   });
+});
+
+test('U.2 R2 keeps menu contents centered and selection flush with the bar top', async ({ page }) => {
+  await login(page, 'blissos');
+  const bar = page.locator('#blissosMenubar');
+  const appMenu = page.locator('#blissosAppMenu');
+  const appMenuDrop = page.locator('#blissosAppMenuDrop');
+  const brand = bar.locator('.blissos-menu-brand');
+  const edit = bar.locator('[data-blissos-menu="edit"]');
+  const special = bar.locator('[data-blissos-menu="special"]');
+
+  async function activateDesktopMenu() {
+    await appMenu.click();
+    await appMenuDrop.locator('[data-blissos-appmenu-app="bliss"]').click();
+    await expect(special).toBeVisible();
+  }
+
+  async function expectVerticalCenters() {
+    const report = await page.evaluate(() => {
+      const bar = document.querySelector('#blissosMenubar');
+      const bounds = bar.getBoundingClientRect();
+      const center = (bounds.top + bounds.bottom) / 2;
+      const selectors = [
+        ['BLISS logo', '.blissos-menu-brand img'],
+        ['File', '[data-blissos-menu="file"]'],
+        ['Edit', '[data-blissos-menu="edit"]'],
+        ['View', '[data-blissos-menu="view"]'],
+        ['Special', '[data-blissos-menu="special"]'],
+        ['Help', '[data-blissos-menu="help"]'],
+        ['Clock', '#blissosClock'],
+        ['Separator', '.blissos-menu-sep'],
+        ['Application icon', '#blissosAppMenuIcon'],
+        ['Application name', '#blissosAppMenuLabel'],
+      ];
+      return {
+        top:bounds.top,
+        leftScrollportTop:document.querySelector('.blissos-menu-left').getBoundingClientRect().top,
+        height:bounds.height,
+        cssHeight:parseFloat(getComputedStyle(bar).height),
+        elements:selectors.map(([name, selector]) => {
+          const element = document.querySelector(selector);
+          const rect = element.getBoundingClientRect();
+          const visible = !!(rect.width && rect.height && getComputedStyle(element).visibility !== 'hidden');
+          return { name, visible, center:visible ? (rect.top + rect.bottom) / 2 : null, barCenter:center };
+        }),
+      };
+    });
+    expect(report.cssHeight).toBe(30);
+    expect(report.height).toBeCloseTo(29.6, 0);
+    expect(Math.abs(report.leftScrollportTop - report.top)).toBeLessThan(0.02);
+    for(const item of report.elements){
+      expect(item.visible, `${item.name} must be visible for the alignment check`).toBe(true);
+      expect(Math.abs(item.center - item.barCenter), `${item.name} vertical center`).toBeLessThan(0.25);
+    }
+  }
+
+  async function expectSelectionCoversTopBorder(locator, expectedColor) {
+    const geometry = await locator.evaluate(element => {
+      const bar = document.querySelector('#blissosMenubar');
+      const barRect = bar.getBoundingClientRect();
+      const itemRect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const barStyle = getComputedStyle(bar);
+      return {
+        topGap:itemRect.top - barRect.top,
+        bottomGap:barRect.bottom - itemRect.bottom,
+        scale:barRect.height / parseFloat(barStyle.height),
+        topBorder:parseFloat(barStyle.borderTopWidth),
+        bottomBorder:parseFloat(barStyle.borderBottomWidth),
+        background:style.backgroundColor,
+        color:style.color,
+        shadow:style.boxShadow,
+      };
+    });
+    expect(geometry.topGap).toBeCloseTo(geometry.topBorder * geometry.scale, 2);
+    expect(geometry.bottomGap).toBeCloseTo(geometry.bottomBorder * geometry.scale, 2);
+    expect(geometry.background).toBe(expectedColor);
+    expect(geometry.color).toBe('rgb(255, 255, 255)');
+    expect(geometry.shadow).toContain(`${expectedColor} 0px -1px 0px`);
+  }
+
+  await page.locator('#windows #win_mediaplayer .titlebar').click();
+  await activateDesktopMenu();
+  await expectVerticalCenters();
+  await edit.hover();
+  await expectSelectionCoversTopBorder(edit, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Light-Edit-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Light-Edit-Selected-Bar.png');
+  await brand.click();
+  await expectSelectionCoversTopBorder(brand, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Light-Brand-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Light-Brand-Selected-Bar.png');
+  await page.keyboard.press('Escape');
+  await appMenu.click();
+  await expectSelectionCoversTopBorder(appMenu, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Light-Application-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Light-Application-Selected-Bar.png');
+  await page.keyboard.press('Escape');
+
+  await toggleDarkFromSettings(page, true);
+  await activateDesktopMenu();
+  await expectVerticalCenters();
+  await edit.hover();
+  await expectSelectionCoversTopBorder(edit, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Dark-Edit-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Dark-Edit-Selected-Bar.png');
+  await brand.click();
+  await expectSelectionCoversTopBorder(brand, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Dark-Brand-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Dark-Brand-Selected-Bar.png');
+  await page.keyboard.press('Escape');
+  await appMenu.click();
+  await expectSelectionCoversTopBorder(appMenu, 'rgb(57, 51, 154)');
+  await takeCapture(page, 'U2-R2-Dark-Application-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Dark-Application-Selected-Bar.png');
+  await page.keyboard.press('Escape');
+
+  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
+  await page.locator('#windows #win_settings [data-set-blissos-accent="yellow"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-accent', 'yellow');
+  await activateDesktopMenu();
+  await edit.hover();
+  const accentSelection = await edit.evaluate(element => getComputedStyle(element).backgroundColor);
+  expect(accentSelection).not.toBe('rgb(57, 51, 154)');
+  await expectSelectionCoversTopBorder(edit, accentSelection);
+  await takeCapture(page, 'U2-R2-Dark-Accent-Selected.png');
+  await takeMenuBarCapture(page, 'U2-R2-Dark-Accent-Selected-Bar.png');
 });

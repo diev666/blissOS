@@ -39,7 +39,7 @@ Os nomes visíveis permanecem BlissOS, Bliss98, Bliss Platinum e Bliss X; os IDs
 | Application Menu quando Desktop/Seeker ativo | `assets/themes/blissos/icons/seeker e blissOS application menu icon.png` | Ícone clássico do Seeker; outro app usa o ícone canônico e título localizado do registry. |
 | Variantes Bliss X preservadas | `assets/themes/aqua/icons/Bliss X Logo.png`; `assets/themes/aqua/icons/bliss X metallic logo.png` | Mantidas no mapa central para superfícies futuras; não atribuídas ao menu atual. |
 
-DIEV aprovou o favicon, as marcas Bliss98 e Platinum e a identidade Bliss X em Light e Dark. A revisão do acabamento da barra e dos menus Platinum segue em U.2-R1. Consulte o [Platinum UI Kit](PLATINUM_UI_KIT.md#u2--system-menu-bar) para as medidas e os estados implementados.
+DIEV aprovou o favicon, as marcas Bliss98 e Platinum, a identidade Bliss X em Light e Dark e os 11 critérios da System Identity & Menu Bar. A U.2 foi encerrada após a correção da seleção Platinum, que cobre a borda superior da barra sem alterar a borda inferior, e a confirmação de que os elementos permanecem centralizados verticalmente. Consulte o [Platinum UI Kit](PLATINUM_UI_KIT.md#u2--system-menu-bar) para os valores e estados implementados.
 
 ## 3. Aqua UI Kit universal
 
@@ -223,3 +223,54 @@ Referência Aqua: Dock tridimensional e separador no estilo Lion. Animação Gen
 ## 9. Manutenção
 
 Registrar cada alteração estética aprovada em [DECISIONS.md](DECISIONS.md) com valores, referência, arquivo e escopo. Vincular o simulador aprovado ou commit quando disponível. Não substituir os valores do código real por estimativas deste documento. Ver [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md).
+
+
+## Bliss Platinum Control Strip — implementação sob validação
+
+O Control Strip é exclusivo do Bliss Platinum clássico e adota `.platinum-ui` com os tokens de superfície, contorno, highlight, shade, acento e Dark Mode do Platinum UI Kit. Esta seção separa a regra-base legada, a especificação Visual Lab v1.1 e os refinamentos R3 do código atual; a aprovação do laboratório não equivale a aceite visual da implementação.
+
+A regra-base legada mede 360 × 36 CSS px, com ancoragem a 6 px da esquerda e pelo menos 5 px da borda inferior; também define corpo de 34 px, recolhimento de 38 px, alvo de módulo 38 × 30 px e ícone de 24 × 24 px. Esses valores são substituídos pelo override U.5-S4 descrito abaixo. O popover mede 268 px antes do limite da viewport. Os controles mantêm foco de teclado e estados nativos, com rolagem horizontal dos módulos e resize da faixa.
+
+A interface mantém Black & White, 4 Grays, 4 Colors, 16 Grays, 16 Colors, 256 Grays, 256 Colors, Thousands of Colors e Millions of Colors, além da preferência de dithering. Por decisão emergencial U.5-S1, o runtime atualmente força Millions of Colors e ignora essas seleções na renderização, preservando seus valores salvos. O código de quantização e da matriz Bayer 4 × 4 permanece no módulo para investigação futura. Esses algoritmos são aproximações de CSS/SVG, não uma reprodução certificada das tabelas de cores históricas da Apple.
+
+O Dock fica oculto somente no Platinum clássico. Suas preferências e pins são preservados, e o Application Menu continua disponível. A implementação visual do Control Strip foi reprovada por DIEV e U.5 segue aberta.
+
+### U.5-S4 — Visual Lab v1.1 aprovado
+
+DIEV aprovou a especificação visual do pacote `BLISS-Control-Strip-U5-S4-Approved-v1.1.zip`, SHA-256 `4fbd7d92c62156285b80fc23b22b6f9f9370d57eafa59e5cf20a1a63a941ab64`. O JSON incluído é a fonte dos 38 parâmetros em CSS px: geometria `height 25.5`, `module 35.5`, `icon 21`, `iconGap 2.5`, `arrow 6.5`, `close 14.5`, `scroll 16.5`, `cap 22.5`, `cut 8.5`, `grip 4.5`, `bottom 8`; superfícies `face #cccccc`, `capFace #cbcbcb`, `edge #171717`, `hi #eaeded`, `shade #979797`, `shadow #333333`, `pressed #808080`, `ink #111111`, `disabled #898989`, `line 1.5`, `bevel 1.5`, `shadowSize 1`; menus `menu #dddddd`, `accent #39339a`, `menuFont 10`, `menuWeight 500`, `menuRow 16`, `menuBorder 1.75`, `menuShadow 2`, `menuPad 1`, `menuGap 0`, `menuMin 0`; volume `volumeWidth 24`, `volumeHeight 75`, `trackWidth 5.5`, `thumbWidth 18`, `thumbHeight 14`.
+
+A implementação aplica os valores ao shell clássico Platinum e reutiliza as ações reais e a entrada de volume mestre. O painel de som é 24 × 75 CSS px, sem rótulo Mute, divisória ou espaço extra. O zoom de 150% do laboratório não é usado no runtime. Dark Mode e acento configurável seguem os tokens e preferências existentes. O aceite do Visual Lab valida a especificação, não a implementação. Monitor Colors e dithering continuam suspensos por U.5-S1.
+
+### U.5-S4-R3 — refinamentos sob revisão
+
+A implementação atual ajusta a faixa Platinum para 30,5 CSS px, encosta em `left: 0` e `bottom: 0`, usa `#C2C2C2` no Light Mode e desenha bordas superiores/inferiores escuras contínuas de 1,5 px até o início do chanfro. A barra permanece no escopo do Bliss Platinum clássico. A sequência dos módulos é Music, Appearance, Display, Desktop Pictures, Monitor Colors, Control Panels e Sound. As setas têm relevo afundado e estados acessíveis enabled/disabled; abrir/recolher anima por 160 ms com `ease-in-out`, exceto sob `prefers-reduced-motion` ou enquanto a largura é arrastada. O módulo Display reutiliza `.pui-checkbox` e o estado real de CRT/Scanlines. Music atualiza o SVG e o texto Play/Pause no nó existente quando o estado da mídia muda. Ícones, volume aprovado, Dark Mode e remoção do Dock permanecem preservados. Estes são registros da implementação pendente de revisão visual, não um aceite do resultado em runtime. Monitor Colors/dithering continuam suspensos por U.5-S1, sem alteração das preferências salvas.
+
+### U.5-S4-R4 — geometria e interação sob revisão
+
+A barra do Bliss Platinum clássico mede 34,5 CSS px; a extremidade usa geometria SVG/viewBox com a mesma altura. Os ícones aprovados permanecem em seus tamanhos e centralizados no novo eixo vertical. Light usa face `#C2C2C2`, contorno externo de 1,5 px e bevel de módulo de 2 px, com highlight `#F2F2F2` e shade `#808080`; Dark conserva tokens escuros. A separação à direita de cada módulo é um único relevo interno, sem uma segunda borda. A ordem atual vem exclusivamente de `PCS_MODULES`: Appearance, Display, Desktop Pictures, Monitor Colors, Control Panels, Music e Sound.
+
+O handle chanfrado fica no DOM durante resize e retém pointer capture no próprio botão. A faixa aceita largura para um módulo visível e cruza para recolhimento apenas ao continuar o arraste abaixo desse limite; o chanfro sozinho continua clicável e pode ser arrastado para reexpandir. Clique e arraste continuam distintos, a largura expandida anterior é mantida e o resize manual não usa a transição de clique. `prefers-reduced-motion` desativa a animação aprovada de 160 ms. O popover Display reutiliza `.pui-checkbox`: setters centrais de CRT e Scanlines sincronizam os controles vivos sem reconstruir o menu. Estes ajustes de implementação aguardam validação funcional e visual; preservam o volume, os ícones dos módulos, Dark Mode, remoção do Dock e a suspensão de Monitor Colors/dithering.
+
+### U.5-S4-R5 — acabamento e sincronização sob revisão
+
+A implementação R5 mede 38,5 CSS px incluindo bordas e mantém a superfície Light em `#C0C0C0`. Os botões usam bevel interno de 3 px com highlight superior/esquerdo e shade inferior/direito; o estado pressionado inverte essas faces também durante hover. O Dark Mode continua usando seus tokens. O cap tem viewBox de 22,5 × 38,5 e seu detalhe central foi deslocado para acompanhar a altura sem escalar os ícones; o slider aprovado permanece 24 × 75 px.
+
+CRT e Scanlines agora usam o evento nativo `change` após a ativação do checkbox; o handler envia o valor real de `input.checked` aos setters canônicos e restaura foco no input, sem substituir o DOM do painel. `applyOldCrt()` e `applyScanlines()` atualizam as caixas existentes quando Settings altera as mesmas preferências. O teste dirigido WebKit passou 1/1; o acabamento ainda aguarda revisão visual de DIEV. Estes valores descrevem a implementação R5 e não constituem aceite visual nem encerramento da U.5.
+
+### U.5-S5 — Settings e escala/transparência (implementado; aceite visual pendente)
+
+No Bliss Platinum clássico, o painel Settings apresenta a seção de Control Strip mantendo o identificador legado `dock`, os IDs dos controles e o ícone `dock.png`. Os campos persistidos `dockSize` e `dockOpacity` continuam por perfil de sistema: no Platinum clássico controlam escala e transparência da faixa; em Bliss X continuam controlando o Dock. A escala geométrica aplica 75%–125% ao corpo, módulos e cap, com 58 como valor neutro de 100%; o slider de volume preserva seus 24 × 75 CSS px e a largura manual permanece independente. Na implementação inicial, a transparência afetava somente algumas superfícies. A correção S5-R1 aplica `opacity` ao elemento raiz e compõe uniformemente a barra inteira, incluindo controles, ícones e rótulos. Light Mode usa `#C0C0C0`; Dark Mode mantém os tokens de superfície existentes.
+
+Magnification e ocultação automática não são apresentadas em Settings no Platinum clássico; a UI e o comportamento de Dock em Bliss X permanecem intactos. A primeira leitura das dimensões ocorria antes de as variáveis geométricas do tema Platinum estarem disponíveis, levando a uma base nula e a uma escala sem efeito dimensional. O módulo agora só armazena as medidas-base depois que os tokens computados são válidos. Estas alterações tiveram um teste dirigido Playwright/Chromium headless 1/1 na porta 4174, com tráfego externo e WebSockets bloqueados, incluindo persistência de Size/Opacity após reload e isolamento de Bliss X. Não houve gate completo nem aprovação visual/manual de DIEV para o acabamento S5 nesta operação; CRT e Scanlines permanecem fora de mudança e já foram aprovados por DIEV.
+
+
+### U.5-S5-R1 — opacidade composta da faixa
+
+O setter da preferência legada `dockOpacity` define `opacity` no elemento raiz `#platinumControlStrip`. Assim, superfícies, contornos, relevos, decoração, conteúdo SVG/ícones, setas, controles e popover de volume recebem a mesma composição. As cores internas permanecem sólidas em Light/Dark e não recebem uma segunda aplicação alfa; o markup e os handlers internos foram mantidos. Esta correção substitui a transparência parcial de fundo da implementação inicial S5. O teste Playwright focado foi atualizado para verificar os níveis de 0%, 50% e 100%, descendentes dentro do mesmo root e controles habilitados, mas não pôde ser executado: o runner não está instalado e o registry está inacessível. Como alternativa, uma validação direta em Chrome 158 headless via CDP, na porta 4174 com perfil descartável e bloqueio de HTTP externo, passou: confirmou a composição raiz nos três níveis, estilos locais de descendentes inalterados entre 100% e 50%, hit-test em 0% e restauração do valor 50% após recarga; nenhuma requisição externa foi observada. Os verificadores estáticos passaram; sem gate completo ou aprovação visual manual.
+
+
+### U.5-S4-R6 — tokens Dark Mode do Control Strip sob revisão
+
+No Bliss Platinum clássico, o root `#platinumControlStrip` centraliza os tokens Dark Mode `--pcs-dark-surface: #3B3D41`, `--pcs-dark-highlight: #606369`, `--pcs-dark-shadow: #222428`, `--pcs-dark-border: #181A1D`, `--pcs-dark-hover: #46494D` e `--pcs-dark-pressed: #2D2F33`. Tokens existentes de face, relevo, borda, superfície hover e pressed são projetados a partir dessa paleta para módulos, divisórias, setas e cap chanfrado. O relevo permanece com 3 px; o pressed inverte highlight/sombra. Os símbolos SVG coloridos não recebem filtro novo. Light Mode (`#C0C0C0`), altura R5 (38,5 px), opacidade uniforme e CRT/Scanlines não foram alterados.
+
+A validação dirigida usou Chromium headless isolado em 4174 e perfil descartável: estilos computados e capturas 1× confirmaram normal, hover, pressed e seta disabled; também foram conferidos a borda externa e a preservação dos tokens Light. Os screenshots estão em `/private/tmp/bliss-u5-s4-r6.Ty6rvc/review/`. Esta verificação não é aceite visual manual; U.5 continua aberta.

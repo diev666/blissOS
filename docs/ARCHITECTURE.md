@@ -206,6 +206,8 @@ A U.2-R1 aplica `.platinum-ui.pui-system-menu` às raízes dos dropdowns da barr
 
 Em viewport compacta, o Chromium isolado registrou `touchend` sem `click` ao alternar rapidamente entre menus. O bloqueio legado de ampliação por toque duplo cancelava o segundo evento dentro de 320 ms. A exceção fica restrita à barra e aos menus Platinum, que já usam `touch-action: manipulation`.
 
+A U.2-R2 confirmou que o topo dos botões começava depois da borda superior de 1 CSS px da barra. A sombra de seleção estende o token do estado selecionado 1 CSS px para cima, deixando intactos o retângulo de layout e o limite inferior. O grupo esquerdo tem `overflow-x: auto`, que recorta esse desenho fora da caixa de rolagem; `margin-block-start: -1px` com `padding-block-start: 1px` estende o recorte até a borda sem deslocar os itens ou alterar sua ordem horizontal. O DOM manteve o centro vertical dos elementos na barra de 30 CSS px em Light e Dark; a medição visual considera a escala subpixel do efeito CRT.
+
 ## 10. Preparação para as próximas fases
 
 Os resultados e estados das fases são mantidos no [ROADMAP.md](ROADMAP.md); este documento descreve contratos técnicos, não replica o status do projeto. Consulte também [DEVELOPMENT_STANDARDS.md](DEVELOPMENT_STANDARDS.md), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), [AQUA_UI_KIT.md](AQUA_UI_KIT.md), [ADDING_GAMES.md](ADDING_GAMES.md) e [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md).
@@ -217,3 +219,14 @@ DIEV aprovou a apresentação Platinum, encerrada no escopo da galeria e do pilo
 `13-universal-dialogs.js` expõe `BlissDialogs.open` para as nove famílias. O chamador fornece título, mensagem, ícone opcional, ações e tradução, modalidade, proprietário e controle de origem. A API devolve a janela, a Promise com a ação e eventual valor, e métodos para fechar e atualizar progresso real fornecido pelo chamador. O elemento HTML `dialog` fornece modalidade explícita via `showModal`; a apresentação Platinum é opt-in. O serviço observa o ciclo da janela existente, encerra quando o proprietário é removido ou ocultado, e descarta listeners e observador ao resolver o resultado. O piloto contextual encerra ao sair de Platinum.
 
 O primeiro consumidor é a validação de horários do iCal em Platinum. O restante do iCal, Game Error e Game Credits continuam com seus contratos atuais. Configurações usa suas próprias funções de seleção, input e confirmação, enquanto iCal e Contacts ainda têm outras chamadas nativas. A infraestrutura comum não migra esses fluxos neste lote nem cria outro registro de janelas.
+
+
+## U.5 — Bliss Platinum Control Strip
+
+`assets/js/modules/14-platinum-control-strip.js` registra sete módulos e injeta `#platinumControlStrip` sob `#desktop` somente para Bliss Platinum clássico. O shell e os popovers usam os tokens e os componentes públicos de `platinum-ui-kit.css`. Appearance, Display, Desktop Pictures e Control Panels reutilizam o estado existente e `openSettingsAndTab()`. Music controla a sessão do Media Player existente. Sound mantém o volume lógico de cada elemento de mídia e aplica o nível mestre pelo adaptador; a cobertura de áudio não inclui WebAudio nem players de terceiros dentro de iframes cross-origin.
+
+A projeção de Dock é ocultada apenas no sistema Platinum clássico. Os pins e as preferências continuam armazenados. A posição do Desktop ocupa a área sem Dock, e o Application Menu continua oferecendo acesso a apps ativos, ocultos e minimizados. O `Game Registry`, o catálogo de apps e os dados de preferências de outros sistemas não são recriados pelo módulo.
+
+`Monitor Colors` mantém no módulo a implementação de filtro SVG, quantização por canal e tile Bayer 4×4. Sob U.5-S1, um interruptor de runtime desativa esse processamento e força `#desktop` ao estado `millions`; mudanças na interface ainda podem atualizar preferências persistentes, mas não reativam o filtro. A implementação permanece disponível para investigação futura. Nenhuma medição de raster final foi aprovada.
+
+O filtro é suspenso enquanto existe fullscreen nativo do navegador ou fullscreen móvel, e a barra é ocultada nesses estados. Não houve validação de fullscreen real de jogo, touch, WebKit, consumo de CPU/GPU ou estabilidade de tela longa. Esses limites não devem ser tratados como aprovados.

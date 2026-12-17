@@ -1231,7 +1231,7 @@ Eu sou o buffalo branco extinto`
               <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
               <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
               <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
-              ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="settings.tab.dock">Dock</button>` : ''}
+              ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
               <button class="settings-tab" type="button" role="tab" data-tab="system" aria-controls="settingsPanel_system" data-i18n="settings.tab.system">System</button>
               <button class="settings-tab" type="button" role="tab" data-tab="sound" aria-controls="settingsPanel_sound" data-i18n="settings.tab.sound">Sounds</button>
               <button class="settings-tab" type="button" role="tab" data-tab="performance" aria-controls="settingsPanel_performance" data-i18n="settings.tab.performance">Performance</button>
@@ -1616,10 +1616,38 @@ Eu sou o buffalo branco extinto`
                     <img class="pixel" src="./assets/themes/blissos/icons/dock.png" data-settings-icon="dock.png" width="48" height="48" alt="" />
                   </div>
                   <div>
-                    <strong data-i18n="settings.tab.dock">Dock</strong>
-                    <div class="tiny" data-i18n="settings.dock.desc">Adjust Dock size, magnification, and visibility.</div>
+                    <strong data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</strong>
+                    <div class="tiny" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.controlStrip.desc' : 'settings.dock.desc'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Adjust Control Strip size and opacity.' : 'Adjust Dock size, magnification, and visibility.'}</div>
                   </div>
                 </div>
+                ${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? `
+                <div class="settings-dock-layout">
+                  <div class="settings-block settings-dock-block">
+                    <div class="settings-dock-row">
+                      <label class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
+                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:58%;">
+                        <input id="settingsDockSize" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="size" />
+                      </span>
+                    </div>
+                    <div class="settings-dock-scale tiny">
+                      <span data-i18n="settings.dock.small">Small</span>
+                      <span data-i18n="settings.dock.large">Large</span>
+                    </div>
+                  </div>
+                  <div class="settings-block settings-dock-block">
+                    <div class="settings-dock-row">
+                      <label class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
+                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:100%;">
+                        <input id="settingsDockOpacity" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="opacity" />
+                      </span>
+                    </div>
+                    <div class="settings-dock-scale tiny">
+                      <span data-i18n="settings.dock.min">Min</span>
+                      <span data-i18n="settings.dock.max">Max</span>
+                    </div>
+                  </div>
+                </div>
+                ` : `
                 <div class="settings-dock-layout">
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
@@ -1667,6 +1695,7 @@ Eu sou o buffalo branco extinto`
                     </label>
                   </div>
                 </div>
+                `}
               </div>
               ` : ''}
               <div class="settings-panel" role="tabpanel" data-tab="sound" id="settingsPanel_sound">

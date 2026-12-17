@@ -8,6 +8,7 @@
       function showDesktop(){
         $('#login').classList.add('hidden');
         $('#desktop').classList.remove('hidden');
+        window.BlissPlatinumControlStrip?.render();
         $('#username').blur();
         themeApplying = true;
         applyWallpaper(state.wallpaper);
@@ -753,12 +754,15 @@ function renderIcons(){
         if(!list) return;
         list.textContent = '';
         const fragment = document.createDocumentFragment();
+        const dockSettingsLabelKey = state.settings.theme === 'blissos' && !state.settings.blissosAqua
+          ? 'settings.tab.controlStrip'
+          : 'settings.tab.dock';
 
         const settingsTabsAll = [
           { id:'general', icon:'./assets/themes/bliss98/icons/computer.png', labelKey:'settings.tab.general' },
           { id:'language', icon:'./assets/themes/bliss98/icons/language.png', labelKey:'settings.tab.language' },
           { id:'appearance', icon:'./assets/themes/bliss98/icons/appearance.png', labelKey:'settings.tab.appearance' },
-          { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:'settings.tab.dock' },
+          { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:dockSettingsLabelKey },
           { id:'sound', icon:'./assets/themes/bliss98/icons/sound.png', labelKey:'settings.tab.sound' },
           { id:'system', icon:'./assets/themes/bliss98/icons/system.png', labelKey:'settings.tab.system' },
           { id:'performance', icon:'./assets/shared/icons/performance.png', labelKey:'settings.tab.performance' },
@@ -4354,8 +4358,10 @@ function renderBlissOSDock(){
     }
   };
   const blissos = state.settings.theme === 'blissos';
-  dock.classList.toggle('hidden', !blissos);
-  if(!blissos){
+  const showDock = blissos && !!state.settings.blissosAqua;
+  window.BlissPlatinumControlStrip?.render();
+  dock.classList.toggle('hidden', !showDock);
+  if(!showDock){
     dock.style.removeProperty('--blissos-dock-scale');
     dock.style.removeProperty('--aqua-dock-inner-max-w');
     dock.style.removeProperty('--blissos-dock-opacity');
@@ -4716,11 +4722,14 @@ function renderBlissOSAppleMenu(){
   const menu = $('#blissosAppleMenu');
   if(!menu) return;
   const apps = APPS.filter(app => app.id !== 'trash' && app.id !== 'settings' && app.showOnDesktop !== false && isAppAvailableInCurrentTheme(app));
+  const dockSettingsLabelKey = state.settings.theme === 'blissos' && !state.settings.blissosAqua
+    ? 'settings.tab.controlStrip'
+    : 'settings.tab.dock';
   const settingsTabs = [
     { id:'general', icon:'./assets/themes/bliss98/icons/computer.png', labelKey:'settings.tab.general' },
     { id:'language', icon:'./assets/themes/bliss98/icons/language.png', labelKey:'settings.tab.language' },
     { id:'appearance', icon:'./assets/themes/bliss98/icons/appearance.png', labelKey:'settings.tab.appearance' },
-    { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:'settings.tab.dock' },
+    { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:dockSettingsLabelKey },
     { id:'sound', icon:'./assets/themes/bliss98/icons/sound.png', labelKey:'settings.tab.sound' },
     { id:'system', icon:'./assets/themes/bliss98/icons/computer.png', labelKey:'settings.tab.system' },
     { id:'performance', icon:'./assets/shared/icons/performance.png', labelKey:'settings.tab.performance' },

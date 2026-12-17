@@ -18,11 +18,13 @@ Na U.2-R1, `.platinum-ui.pui-menubar` e `.platinum-ui.pui-system-menu` adotam a 
 | Elemento | Valores implementados na U.2-R1 |
 | --- | --- |
 | Barra e tipografia | Altura de 30 CSS px, com 28 CSS px internos. Arial como primeira opção, 15 CSS px, peso 700. Padding horizontal de 10 CSS px nos botões, reduzido a 6 CSS px em viewports de até 540 CSS px. |
-| Seleção | Retângulo que preenche a altura interna da barra ou a largura útil do item, com texto branco. `#39339A` no acento padrão. As preferências de cor individuais usam uma mistura de 44% do acento efetivo com preto. |
+| Seleção | Retângulo com texto branco. `#39339A` no acento padrão. A pintura cobre a altura interna e avança 1 CSS px sobre a borda superior da barra, preservando sua borda inferior. As preferências de cor individuais usam uma mistura de 44% do acento efetivo com preto. |
 | Dropdowns | Fundo opaco `#DDDDDD` no Light (`--pui-r2-face`) e `#3B3D41` no Dark (`--pui-panel`). Contorno contínuo de 1 CSS px e sombra rígida de 2 CSS px abaixo e à direita. Altura mínima de item de 24 CSS px, separador de duas linhas e seta triangular nos submenus existentes. |
 | Application Menu | Colunas fixas para marca de seleção e ícone, seguidas de nome localizado. Slot de 22 × 22 CSS px nos itens e no botão da barra. O PNG do Seeker é exibido a 34 × 34 CSS px dentro desse slot. O desenho com alfa acima de 127 ocupa cerca de 18 × 20 CSS px após a compensação da margem transparente. |
 
-O andamento da revisão visual dos três componentes Platinum está em [ROADMAP.md](ROADMAP.md).
+O histórico da validação e aprovação dos três componentes Platinum está em [ROADMAP.md](ROADMAP.md).
+
+Na U.2-R2, os dez elementos da barra mantêm seus centros a menos de 0,25 CSS px do centro da barra, incluindo sob o efeito CRT e em Light/Dark. O espaço da seleção acima do item usa uma sombra sólida de 1 CSS px com a mesma cor do estado selecionado; a caixa do botão e o alinhamento horizontal não mudam. O grupo esquerdo estende seu recorte de rolagem verticalmente com margem superior de −1 CSS px e preenchimento superior de 1 CSS px, mantendo o conteúdo no lugar. Menu principal, logo e Application Menu compartilham a regra, os estados Dark e as preferências de acento.
 
 ## Famílias
 
@@ -99,3 +101,10 @@ O checkbox marcado usa um SVG com traço de 1,75 px e dois braços próximos de 
 DIEV aprovou a implementação final do Platinum UI Kit, incluindo as abas, os botões Back / Forward / Home, o checkbox, os componentes v1.6, Scrollbars, Resize Handle e Navigation Toolbar. U.4-P1 está encerrada no escopo do kit. Os tokens históricos permanecem documentados acima. Na R4, os botões continuam em 28 × 28 CSS px com contorno completo de 1 CSS px e ícones em 18 × 18 CSS px. O checkmark mantém traço de 1,75 CSS px em caixa de pintura de 11,5 × 13 CSS px e checkbox externo de 13 × 13 CSS px. As abas da Task E têm 26 CSS px de altura quando inativas e 28 CSS px quando selecionadas, com a face selecionada estendida em 1 CSS px sobre a junção com o painel.
 
 A galeria agora também apresenta as nove famílias de Universal Dialogs em uma seção própria. Os controles internos reutilizam as classes públicas do kit. DIEV aprovou integralmente a apresentação Platinum dos diálogos. Bliss98 e Bliss X permanecem pendentes.
+
+
+## U.5 — Control Strip como consumidor do kit
+
+O Bliss Platinum Control Strip utiliza a camada `.platinum-ui`, os tokens R2 de superfície e relevo e os estados de botão/foco já definidos nesta biblioteca. Seu módulo de volume vertical reaproveita a semântica nativa `input[type=range]`; resize permanece no handler do Control Strip, sem alterar a geometria do Window Manager. Os popovers usam itens e tokens de menu existentes. A faixa é um consumidor do kit e não aumenta o inventário de componentes fundamentais nem migra Settings ou outros aplicativos.
+
+As dimensões e o status de revisão estão registrados em `DESIGN_SYSTEM.md` e `ROADMAP.md`. A implementação ainda aguarda validação automatizada completa e revisão visual de DIEV.

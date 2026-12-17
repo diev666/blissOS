@@ -9046,7 +9046,7 @@ function getFactoryOsProfile(theme){
   const normalized = normalizeOsThemeChoice(theme);
   const blissFamily = normalized !== 'bliss98';
   const isAqua = normalized === 'blissaqua';
-  return {
+  const profile = {
     wallpaper: isAqua ? 'galaxy' : (blissFamily ? 'bigcat' : 'classic'),
     themePreset: 'default',
     titlebar: 'defaultBlue',
@@ -9068,6 +9068,18 @@ function getFactoryOsProfile(theme){
     systemVolume: 0.8,
     systemSoundsEnabled: true,
   };
+  if(normalized === 'blissos'){
+    Object.assign(profile, {
+      blissosAccent: loadBlissosAccent(),
+      platinumControlStripExpanded: true,
+      platinumControlStripWidth: 360,
+      platinumColorDepth: 'millions',
+      platinumDithering: true,
+      platinumMuted: false,
+    });
+  }
+  if(normalized === 'blissaqua') profile.blissosAccent = loadBlissosAccent();
+  return profile;
 }
 
 function removeSettingsStorageForCurrentOs(){
@@ -9439,10 +9451,12 @@ function applySoundVolumes(){
   const master = state.settings.masterVolume ?? 0.8;
   const system = state.settings.systemVolume ?? 0.8;
   const enabled = areSystemSoundsEnabled();
-  const vol = enabled ? clamp(master * system, 0, 1) : 0;
+  const mute = window.BlissPlatinumControlStrip?.getMuteMultiplier() ?? 1;
+  const vol = enabled ? clamp(master * system * mute, 0, 1) : 0;
   Object.values(SFX).forEach(entry => {
     if(entry.audio) entry.audio.volume = vol;
   });
+  window.BlissPlatinumControlStrip?.applyAudioMaster();
 }
 
 function getMusicVolume(){
@@ -9549,6 +9563,10 @@ function isDockAutoHideEnabled(){
   return !!state.settings.dockAutoHide;
 }
 
+function isPlatinumClassicControlStrip(){
+  return state.settings.theme === 'blissos' && !state.settings.blissosAqua;
+}
+
 function updateDockSettingsUI(root=document){
   const size = getDockSizePercent();
   const magnification = isDockMagnificationEnabled();
@@ -9583,7 +9601,8 @@ function updateDockSettingsUI(root=document){
 function setDockSize(value){
   state.settings.dockSize = clamp(Math.round(Number(value) || 0), 0, 100);
   updateDockSettingsUI();
-  renderBlissOSDock();
+  if(isPlatinumClassicControlStrip()) window.BlissPlatinumControlStrip?.setSizePercent(state.settings.dockSize);
+  else renderBlissOSDock();
   syncOsProfile();
 }
 
@@ -9604,7 +9623,8 @@ function setDockMagnificationStrength(value){
 function setDockOpacity(value){
   state.settings.dockOpacity = clamp(Math.round(Number(value) || 0), 0, 100);
   updateDockSettingsUI();
-  renderBlissOSDock();
+  if(isPlatinumClassicControlStrip()) window.BlissPlatinumControlStrip?.setOpacityPercent(state.settings.dockOpacity);
+  else renderBlissOSDock();
   syncOsProfile();
 }
 
@@ -10150,12 +10170,18 @@ function getDefaultOsProfiles(){
       systemSoundsEnabled: loadSystemSoundsEnabled(),
     },
     blissos: {
+      blissosAccent: loadBlissosAccent(),
       wallpaper: 'bigcat',
       themePreset: 'default',
       titlebar: 'defaultBlue',
       bliss98Accent,
       darkMode: false,
       blissosDarkMode: false,
+      platinumControlStripExpanded: true,
+      platinumControlStripWidth: 360,
+      platinumColorDepth: 'millions',
+      platinumDithering: true,
+      platinumMuted: false,
       blissosAqua: false,
       dockSize: 58,
       dockMagnification: true,
@@ -10172,6 +10198,7 @@ function getDefaultOsProfiles(){
       systemSoundsEnabled: loadSystemSoundsEnabled(),
     },
     blissaqua: {
+      blissosAccent: loadBlissosAccent(),
       wallpaper: 'galaxy',
       themePreset: 'default',
       titlebar: 'defaultBlue',
@@ -10249,6 +10276,15 @@ function syncOsProfile(){
     systemVolume: state.settings.systemVolume,
     systemSoundsEnabled: state.settings.systemSoundsEnabled,
   };
+  if(theme !== 'bliss98') state.settings.osProfiles[theme].blissosAccent = state.settings.blissosAccent || loadBlissosAccent();
+  if(theme === 'blissos'){
+    const profile = state.settings.osProfiles[theme];
+    profile.platinumControlStripExpanded = state.settings.platinumControlStripExpanded !== false;
+    profile.platinumControlStripWidth = Number.isFinite(state.settings.platinumControlStripWidth) ? state.settings.platinumControlStripWidth : 360;
+    profile.platinumColorDepth = state.settings.platinumColorDepth || 'millions';
+    profile.platinumDithering = state.settings.platinumDithering !== false;
+    profile.platinumMuted = !!state.settings.platinumMuted;
+  }
   saveOsProfiles();
 }
 
@@ -10259,6 +10295,14 @@ function applyOsProfile(theme){
   const profile = state.settings.osProfiles[profileTheme] || defaults[profileTheme];
   const blissFamily = profileTheme !== 'bliss98';
   const isAqua = profileTheme === 'blissaqua';
+  if(profileTheme !== 'bliss98') state.settings.blissosAccent = profile.blissosAccent || loadBlissosAccent();
+  if(profileTheme === 'blissos'){
+    state.settings.platinumControlStripExpanded = profile.platinumControlStripExpanded !== false;
+    state.settings.platinumControlStripWidth = Number.isFinite(profile.platinumControlStripWidth) ? profile.platinumControlStripWidth : 360;
+    state.settings.platinumColorDepth = profile.platinumColorDepth || 'millions';
+    state.settings.platinumDithering = profile.platinumDithering !== false;
+    state.settings.platinumMuted = !!profile.platinumMuted;
+  }
   state.settings.theme = blissFamily ? 'blissos' : 'bliss98';
   state.settings.blissosAqua = isAqua;
   state.wallpaper = profile.wallpaper || (isAqua ? 'aqua' : (blissFamily ? 'bigcat' : 'classic'));
@@ -12887,6 +12931,7 @@ function applyScanlines(){
   document.body.classList.toggle('scanlines', state.settings.scanlines);
   saveScanlines();
   updateScanlinesButtons();
+  window.BlissPlatinumControlStrip?.refreshDisplayState();
 }
 
 function applyRetroGlow(){
@@ -12901,6 +12946,7 @@ function applyOldCrt(){
   document.body.classList.toggle('old-crt', state.settings.oldCrt);
   saveOldCrt();
   updateOldCrtButtons();
+  window.BlissPlatinumControlStrip?.refreshDisplayState();
 }
 
 function applyDarkMode(){

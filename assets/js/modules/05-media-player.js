@@ -533,9 +533,11 @@
 
       function mpSetOutputVolume(els){
         if(!els || !els.audio) return;
+        const master = window.BlissPlatinumControlStrip?.getMasterMultiplier() ?? 1;
+        const effectiveVolume = clamp(mp.vol * master, 0, 1);
         if(mpEnsureWebAudioOutput(els)){
           const { context, gain } = mpWebAudio;
-          const value = clamp(mp.vol, 0, 1);
+          const value = effectiveVolume;
           if(context.state === 'running'){
             gain.gain.setTargetAtTime(value, context.currentTime, 0.015);
           } else {
@@ -544,7 +546,7 @@
           els.audio.volume = 1;
           return;
         }
-        els.audio.volume = mp.vol;
+        els.audio.volume = effectiveVolume;
       }
 
       function mpBindAudioEventsOnce(audio){

@@ -31,6 +31,36 @@ const I18N = {
           'aria.menuBar': 'BlissOS Menu Bar',
           'aria.calendar': 'Calendar',
           'aria.dock': 'BlissOS Dock',
+          'controlStrip.label': 'Bliss Control Strip',
+          'controlStrip.expand': 'Expand Control Strip',
+          'controlStrip.collapse': 'Collapse Control Strip',
+          'controlStrip.resize': 'Resize Control Strip',
+          'controlStrip.previous': 'Previous modules',
+          'controlStrip.next': 'Next modules',
+          'controlStrip.sound': 'Sound',
+          'controlStrip.volume': 'Volume',
+          'controlStrip.mute': 'Mute',
+          'controlStrip.unmute': 'Unmute',
+          'controlStrip.music': 'Music',
+          'controlStrip.play': 'Play',
+          'controlStrip.pause': 'Pause',
+          'controlStrip.previousTrack': 'Previous Track',
+          'controlStrip.nextTrack': 'Next Track',
+          'controlStrip.noTrack': 'No track selected',
+          'controlStrip.openPlayer': 'Open Media Player',
+          'controlStrip.appearance': 'Appearance',
+          'controlStrip.light': 'Light Mode',
+          'controlStrip.dark': 'Dark Mode',
+          'controlStrip.display': 'Display',
+          'controlStrip.crt': 'CRT',
+          'controlStrip.scanlines': 'Scanlines',
+          'controlStrip.desktopPictures': 'Desktop Pictures',
+          'controlStrip.monitorColors': 'Monitor Colors',
+          'controlStrip.controlPanels': 'Control Panels',
+          'controlStrip.colorDepth': 'Color depth',
+          'controlStrip.dithering': 'Dithering',
+          'controlStrip.openSettings': 'Open Settings',
+          'controlStrip.noWallpapers': 'No wallpapers available',
           'aria.appMenu': 'BlissOS App Menu',
           'aria.activeAppMenu': 'BlissOS Active App Menu',
           'aria.platformMenu': 'BlissOS Menu',
@@ -41,6 +71,15 @@ const I18N = {
           'aria.playerMore': 'More options',
           'aria.wallpaperPrevious': 'Previous wallpapers',
           'aria.wallpaperNext': 'Next wallpapers',
+          'controlStrip.depth.bw': 'Black & White',
+          'controlStrip.depth.gray4': '4 Grays',
+          'controlStrip.depth.color4': '4 Colors',
+          'controlStrip.depth.gray16': '16 Grays',
+          'controlStrip.depth.color16': '16 Colors',
+          'controlStrip.depth.gray256': '256 Grays',
+          'controlStrip.depth.color256': '256 Colors',
+          'controlStrip.depth.thousands': 'Thousands of Colors',
+          'controlStrip.depth.millions': 'Millions of Colors',
           'start.menu': 'Menu',
 
           'menubar.file': 'File',
@@ -356,6 +395,7 @@ const I18N = {
           'settings.tab.language': 'Language',
           'settings.tab.appearance': 'Appearance',
           'settings.tab.dock': 'Dock',
+          'settings.tab.controlStrip': 'Control Strip',
           'settings.tab.sound': 'Sounds',
           'settings.tab.system': 'System',
           'settings.tab.performance': 'Performance',
@@ -381,6 +421,7 @@ const I18N = {
           'settings.sound.toggleOn': 'On',
           'settings.sound.toggleOff': 'Off',
           'settings.dock.desc': 'Adjust Dock size, magnification, and visibility.',
+          'settings.controlStrip.desc': 'Adjust Control Strip size and opacity.',
           'settings.dock.size': 'Size:',
           'settings.dock.small': 'Small',
           'settings.dock.large': 'Large',
@@ -808,6 +849,36 @@ const I18N = {
           'aria.menuBar': 'Barra de menus do BlissOS',
           'aria.calendar': 'Calendário',
           'aria.dock': 'Dock do BlissOS',
+          'controlStrip.label': 'Bliss Control Strip',
+          'controlStrip.expand': 'Expandir Control Strip',
+          'controlStrip.collapse': 'Recolher Control Strip',
+          'controlStrip.resize': 'Redimensionar Control Strip',
+          'controlStrip.previous': 'Módulos anteriores',
+          'controlStrip.next': 'Próximos módulos',
+          'controlStrip.sound': 'Som',
+          'controlStrip.volume': 'Volume',
+          'controlStrip.mute': 'Silenciar',
+          'controlStrip.unmute': 'Ativar som',
+          'controlStrip.music': 'Música',
+          'controlStrip.play': 'Reproduzir',
+          'controlStrip.pause': 'Pausar',
+          'controlStrip.previousTrack': 'Faixa anterior',
+          'controlStrip.nextTrack': 'Próxima faixa',
+          'controlStrip.noTrack': 'Nenhuma faixa selecionada',
+          'controlStrip.openPlayer': 'Abrir Media Player',
+          'controlStrip.appearance': 'Aparência',
+          'controlStrip.light': 'Modo claro',
+          'controlStrip.dark': 'Modo escuro',
+          'controlStrip.display': 'Exibição',
+          'controlStrip.crt': 'CRT',
+          'controlStrip.scanlines': 'Linhas de varredura',
+          'controlStrip.desktopPictures': 'Papéis de parede',
+          'controlStrip.monitorColors': 'Cores do monitor',
+          'controlStrip.controlPanels': 'Painéis de controle',
+          'controlStrip.colorDepth': 'Profundidade de cores',
+          'controlStrip.dithering': 'Dithering',
+          'controlStrip.openSettings': 'Abrir Configurações',
+          'controlStrip.noWallpapers': 'Nenhum papel de parede disponível',
           'aria.appMenu': 'Menu de apps do BlissOS',
           'aria.activeAppMenu': 'Menu do app ativo do BlissOS',
           'aria.platformMenu': 'Menu do BlissOS',
@@ -818,6 +889,15 @@ const I18N = {
           'aria.playerMore': 'Mais opções',
           'aria.wallpaperPrevious': 'Papéis de parede anteriores',
           'aria.wallpaperNext': 'Próximos papéis de parede',
+          'controlStrip.depth.bw': 'Preto e branco',
+          'controlStrip.depth.gray4': '4 tons de cinza',
+          'controlStrip.depth.color4': '4 cores',
+          'controlStrip.depth.gray16': '16 tons de cinza',
+          'controlStrip.depth.color16': '16 cores',
+          'controlStrip.depth.gray256': '256 tons de cinza',
+          'controlStrip.depth.color256': '256 cores',
+          'controlStrip.depth.thousands': 'Milhares de cores',
+          'controlStrip.depth.millions': 'Milhões de cores',
           'start.menu': 'Menu',
 
           'menubar.file': 'Arquivo',
@@ -1129,6 +1209,7 @@ const I18N = {
           'settings.tab.language': 'Idioma',
           'settings.tab.appearance': 'Aparência',
           'settings.tab.dock': 'Dock',
+          'settings.tab.controlStrip': 'Control Strip',
           'settings.tab.sound': 'Sons',
           'settings.tab.system': 'Sistema',
           'settings.tab.performance': 'Desempenho',
@@ -1154,6 +1235,7 @@ const I18N = {
           'settings.sound.toggleOn': 'Ligado',
           'settings.sound.toggleOff': 'Desligado',
           'settings.dock.desc': 'Ajuste tamanho, ampliacao e visibilidade do Dock.',
+          'settings.controlStrip.desc': 'Ajuste o tamanho e a opacidade do Control Strip.',
           'settings.dock.size': 'Tamanho:',
           'settings.dock.small': 'Pequeno',
           'settings.dock.large': 'Grande',
@@ -1708,6 +1790,7 @@ const I18N = {
         state.lang = (lang === 'pt') ? 'pt' : 'en';
         safeStorage.setItem('bliss98_lang', state.lang);
         applyI18n();
+        window.BlissPlatinumControlStrip?.refreshLanguage();
         for(const win of state.windows.values()) win.gameRuntimeInstance?.setLanguage?.();
         if(typeof refreshICalDynamicIconInstances === 'function') refreshICalDynamicIconInstances();
         if(state.games.view === 'list' && state.windows.has('games')) renderGamesWindow();
@@ -1792,6 +1875,7 @@ const I18N = {
           safeStorage.setItem(BLISSOS_ACCENT_KEY, accent);
         } catch {}
         applyBlissosAccent(accent); // This function will apply the CSS variables
+        if(state.settings.theme === 'blissos' && typeof syncOsProfile === 'function') syncOsProfile();
       }
       
       function applyBlissosAccent(accent){
@@ -1841,6 +1925,7 @@ const I18N = {
 
         // Update the pressed state for accent buttons in settings
         updateBlissosAccentButtons();
+        window.BlissPlatinumControlStrip?.refresh();
       }
       function toggleLang(){
         setLang(state.lang === 'en' ? 'pt' : 'en');

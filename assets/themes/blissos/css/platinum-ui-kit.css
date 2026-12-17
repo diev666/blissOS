@@ -1812,6 +1812,9 @@ body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.bliss
 body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-menu-left {
   overflow-x: auto;
   scrollbar-width: none;
+  /* Expand the horizontal scrollport over the bar's top border without shifting its contents. */
+  margin-block-start: -1px;
+  padding-block-start: 1px;
 }
 
 body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-item, .blissos-menu-brand, .blissos-appmenu) {
@@ -1835,7 +1838,7 @@ body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar .blissos-a
 body[data-theme="blissos"][data-blissos-style="classic"] .pui-menubar :is(.blissos-menu-item, .blissos-menu-brand, .blissos-appmenu):is(:hover, :active, :focus-visible, .active) {
   color: #fff;
   background: var(--platinum-menu-selection);
-  box-shadow: inset 0 1px rgb(255 255 255 / 13%), inset 0 -1px rgb(0 0 0 / 14%);
+  box-shadow: 0 -1px 0 var(--platinum-menu-selection), inset 0 1px rgb(255 255 255 / 13%), inset 0 -1px rgb(0 0 0 / 14%);
   outline: none;
 }
 
