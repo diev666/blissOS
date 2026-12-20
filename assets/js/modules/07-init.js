@@ -1,4 +1,5 @@
       function maybeAutoLaunchGameFromQuery(){
+        if(!window.BlissUserProfile?.get().installationComplete) return;
         let params = null;
         try{
           params = new URLSearchParams(window.location.search);
@@ -8,7 +9,8 @@
         if(!params) return;
         const autoGame = (params.get('autogame') || '').trim().toLowerCase();
         if(!getGameById(autoGame)) return;
-        const rawUser = (params.get('user') || safeStorage.getItem('bliss98_user') || 'PLAYER').trim();
+        const profileName = window.BlissUserProfile?.get().displayName || '';
+        const rawUser = (params.get('user') || profileName || safeStorage.getItem('bliss98_user') || 'PLAYER').trim();
         const user = rawUser || 'PLAYER';
         setUser(user);
         if($('#username')) $('#username').value = user;
@@ -18,12 +20,13 @@
       }
 
       (function init(){
+        const userProfile = initializeUserProfile();
         const savedLang = safeStorage.getItem('bliss98_lang') || 'en';
         state.lang = (savedLang === 'pt') ? 'pt' : 'en';
         state.settings.largeDesktopIcons = loadLargeDesktopIcons();
 
-        const saved = safeStorage.getItem('bliss98_user');
-        if(saved){ setUser(saved); $('#username').value = saved; }
+        const saved = userProfile.displayName;
+        if(saved) $('#username').value = saved;
 
         let osThemeChoice = getSavedOsTheme();
         if(!osThemeChoice){
@@ -86,8 +89,16 @@
         if(typeof syncLoginOsButtons === 'function') syncLoginOsButtons();
         updateTrashIconUI();
         initSfx();
-        showLogin(true);
-        maybeAutoLaunchGameFromQuery();
+        if(userProfile.installationComplete){
+          window.hideBlissInstaller?.();
+          showLogin(false);
+          maybeAutoLaunchGameFromQuery();
+        } else {
+          window.hideSystemLogin?.();
+          $('#login').classList.add('hidden');
+          $('#desktop').classList.add('hidden');
+          window.showBlissInstaller?.(userProfile);
+        }
         window.addEventListener('resize', handleViewportRelayout, { passive:true });
         window.addEventListener('orientationchange', handleViewportRelayout, { passive:true });
         if(window.visualViewport){

@@ -1,0 +1,8 @@
+/* U.5.1-C-R3 — selectively enlarge only the named Platinum desktop app artwork. */
+body[data-theme="blissos"][data-blissos-style="classic"] #iconGrid .icon[data-app-id="mediaplayer"] .desktop-icon-art img.pixel,
+body[data-theme="blissos"][data-blissos-style="classic"] #iconGrid .icon[data-app-id="contact"] .desktop-icon-art img.pixel,
+body[data-theme="blissos"][data-blissos-style="classic"] #iconGrid .icon[data-app-id="videos"] .desktop-icon-art img.pixel {
+  transform:scale(1.25);
+  transform-origin:center;
+  image-rendering:pixelated !important;
+}

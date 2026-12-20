@@ -1,11 +1,13 @@
 
       function setUser(name){
-        state.user = name;
-        safeStorage.setItem('bliss98_user', name);
-        $('#who').textContent = name ? name : '';
+        const profile = window.BlissUserProfile?.update({ displayName:String(name || '') });
+        state.user = profile ? (profile.displayName || null) : (name || null);
+        const identity = $('#who');
+        if(identity) identity.textContent = state.user || '';
       }
 
       function showDesktop(){
+        window.hideSystemLogin?.();
         $('#login').classList.add('hidden');
         $('#desktop').classList.remove('hidden');
         window.BlissPlatinumControlStrip?.render();
@@ -33,16 +35,21 @@
       let logoffInProgress = false;
 
       function showLogin(playBoot = false){
+        state.startupAppsLaunched = false;
         if(isPlatinumSystemMenu()){
           closeBlissOSMenu();
           closeBlissOSAppMenu();
         }
         $('#desktop').classList.add('hidden');
-        $('#login').classList.remove('hidden');
+        $('#login').classList.add('hidden');
+        const loginShown = window.showSystemLogin?.();
+        if(!loginShown){
+          $('#login').classList.remove('hidden');
+          syncLoginOsButtons();
+          $('#username').focus();
+        }
         closeTaskbarCalendar();
         updateMatrixEffect();
-        syncLoginOsButtons();
-        $('#username').focus();
         if(playBoot && areSystemSoundsEnabled() && SFX.boot && !SFX.boot.played){
           playSfxOnce('boot', { allowPending: true }).then((ok)=>{
             if(!ok && !SFX.boot.played) armBootUnlock();
@@ -125,6 +132,27 @@ function desktopPositionsOverlap(a, b, metrics){
     && a.y < b.y + metrics.tileHeight && a.y + metrics.tileHeight > b.y;
 }
 
+function getPlatinumTrashFallbackPosition(metrics, reserved){
+  const cols = Math.max(1, metrics.cols);
+  const rows = Math.max(1, Math.min(metrics.visibleRows || metrics.rows, metrics.rows));
+  const margin = metrics.margin;
+  for(let row = rows - 1; row >= 0; row--){
+    for(let col = 0; col < cols; col++){
+      const candidate = {
+        x: metrics.width - margin - metrics.tileWidth - col * metrics.stepX,
+        y: margin + row * metrics.stepY,
+      };
+      const fits = candidate.x >= 0 && candidate.y >= 0
+        && candidate.x + metrics.tileWidth <= metrics.width
+        && candidate.y + metrics.tileHeight <= metrics.height;
+      if(fits && !reserved.some(other => desktopPositionsOverlap(candidate, other, metrics))){
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 function renderIcons(){
   const grid = $('#iconGrid');
   if(!grid) return;
@@ -187,7 +215,11 @@ function renderIcons(){
     });
     pending.forEach(item => {
       let pos;
+      if(item.id === 'trash' && getCurrentOsThemeChoice() === 'blissos'){
+        pos = getPlatinumTrashFallbackPosition(metrics, reserved);
+      }
       for(let index = 0; index < metrics.cols * metrics.rows; index++){
+        if(pos) break;
         const candidate = getOrganizedDesktopPosition(index, metrics);
         if(!reserved.some(other => desktopPositionsOverlap(candidate, other, metrics))){
           pos = candidate;
@@ -4727,6 +4759,7 @@ function renderBlissOSAppleMenu(){
     : 'settings.tab.dock';
   const settingsTabs = [
     { id:'general', icon:'./assets/themes/bliss98/icons/computer.png', labelKey:'settings.tab.general' },
+    { id:'user', icon:'./assets/themes/bliss98/icons/user.png', labelKey:'settings.tab.user' },
     { id:'language', icon:'./assets/themes/bliss98/icons/language.png', labelKey:'settings.tab.language' },
     { id:'appearance', icon:'./assets/themes/bliss98/icons/appearance.png', labelKey:'settings.tab.appearance' },
     { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:dockSettingsLabelKey },
@@ -6307,6 +6340,11 @@ document.addEventListener('scroll', event => {
 
       function syncLoginOsButtons(){
         const current = getCurrentOsThemeChoice();
+        const startLogo = document.querySelector('#startBtn img[data-bliss-identity="bliss98-start"]');
+        const startAsset = window.resolveBlissIdentityAssetBase?.('bliss98Taskbar', { system:'bliss98' });
+        if(startLogo && startAsset && startLogo.getAttribute('src') !== startAsset){
+          startLogo.setAttribute('src', startAsset);
+        }
         $$('[data-login-os]').forEach(btn => {
           const btnOs = normalizeOsThemeChoice(btn.dataset.loginOs || 'bliss98');
           btn.classList.toggle('pressed', btnOs === current);
@@ -6356,16 +6394,24 @@ document.addEventListener('scroll', event => {
         syncLoginOsButtons();
       }
 
-      function enter(){
+      function enter(options={}){
         const name = $('#username').value.trim() || 'Anonymous';
         $('#username').value = name;
-        state.didAutoPlayThisSession = false;
         setUser(name);
         showDesktop();
-        if(!state.windows.has('mediaplayer')) openApp('mediaplayer');
-        if(!state.windows.has('music')) openApp('music');
-        schedulePlayerAutoplay();
+        if(options.openWelcomeApps !== false && !state.startupAppsLaunched){
+          state.startupAppsLaunched = true;
+          state.didAutoPlayThisSession = false;
+          // Reuse existing windows after Log out, restoring the approved stack;
+          // this guard runs once per login session, so closing either app during
+          // the active session will not cause it to reopen on a later entry call.
+          openApp('mediaplayer');
+          openApp('music');
+          schedulePlayerAutoplay();
+        }
       }
+
+      window.enterBlissDesktop = function(options={}){ enter(options); };
 
       $('#enter').addEventListener('click', enter);
       $('#username').addEventListener('keydown', (e)=>{ if(e.key==='Enter') enter(); });
@@ -6380,7 +6426,7 @@ document.addEventListener('scroll', event => {
       syncLoginOsButtons();
 
       $('#clearProfile').addEventListener('click', ()=>{
-        safeStorage.removeItem('bliss98_user');
+        window.BlissUserProfile?.clearDisplayName();
         $('#username').value = '';
         $('#username').focus();
       });

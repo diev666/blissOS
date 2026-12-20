@@ -27,6 +27,7 @@
         };
       })();
     </script>
+    <script src="./assets/js/identity-assets.js?v=20261218-u51-c-r3"></script>
     <script>
       (function(){
         var enabled = true;
@@ -3065,6 +3066,10 @@
         width:min(360px, 72vw);
         height:auto;
         filter:drop-shadow(0 18px 36px rgba(0,0,0,.55));
+      }
+      .boot-logo[data-startup-system="blissos"],
+      .boot-logo[data-startup-system="blissaqua"]{
+        width:min(180px, 36vw);
       }
       .boot-progress{
         width:min(360px, 72vw);
@@ -13288,8 +13293,8 @@
           line-height:1 !important;
         }
         body[data-theme="bliss98"] #startBtn img{
-          width:14px !important;
-          height:14px !important;
+          width:20px !important;
+          height:20px !important;
         }
         body[data-theme="bliss98"] #startBtn strong{
           font-size:9px !important;
@@ -16209,7 +16214,12 @@
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-window-shell.css?v=20261213-u3-p1-r5" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261213-u3-p1-r3" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261215-u2-r2-alignment" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-control-strip.css?v=20261217-u5-s4-r6-dark" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-control-strip.css?v=20261218-u51-c-r3-final" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-desktop-icons.css?v=20261218-u51-c-r3-final" />
+    <link rel="stylesheet" href="./assets/css/bliss-installer.css?v=20261217-u51-installer-v07-r1" />
+    <link rel="stylesheet" href="./assets/css/bliss-user-settings.css?v=20261218-u51-d-r1-refinement" />
+    <link rel="stylesheet" href="./assets/css/bliss-system-login.css?v=20261218-u51-c-r1" />
+    <link rel="stylesheet" href="./assets/css/bliss98-taskbar-branding.css?v=20261218-u51-c-r3-final" />
     <script>
       (function(){
         if(new URLSearchParams(window.location.search).get('mobilePreview') !== 'iphone17') return;
@@ -16269,12 +16279,120 @@
     <div id="app">
       <div id="bootScreen" class="boot-running" role="status" aria-live="polite" aria-label="Booting system" data-i18n-aria="aria.booting">
         <div class="boot-panel">
-          <img class="boot-logo" src="./assets/branding/logos/bliss98.png" alt="BLISS boot logo" />
+          <img id="bootLogo" class="boot-logo" alt="BLISS boot logo" style="visibility:hidden" />
+          <script>
+            (function(){
+              var logo=document.getElementById('bootLogo');
+              if(!logo) return;
+              var neutral='./assets/shared/icons/bliss.png';
+              var usedFallback=false;
+              logo.addEventListener('load',function(){ logo.style.visibility='visible'; });
+              logo.addEventListener('error',function(){
+                if(!usedFallback && logo.getAttribute('src') !== neutral){ usedFallback=true; logo.setAttribute('src',neutral); return; }
+                logo.style.visibility='visible';
+              });
+              window.refreshBootScreenIdentity=function(){
+                var startupAsset=typeof window.resolveBlissIdentityAsset === 'function'
+                  ? window.resolveBlissIdentityAsset('startupLogo') : neutral;
+                var startupSystem=null;
+                try{ startupSystem=window.safeStorage?.getItem('bliss98_os_theme') || window.localStorage?.getItem('bliss98_os_theme') || null; } catch {}
+                logo.dataset.startupSystem=['bliss98','blissos','blissaqua'].includes(startupSystem) ? startupSystem : 'neutral';
+                usedFallback=false;
+                if(logo.getAttribute('src') !== startupAsset){
+                  logo.style.visibility='hidden';
+                  logo.setAttribute('src',startupAsset);
+                }
+                if(logo.complete && logo.naturalWidth > 0) logo.style.visibility='visible';
+                return logo;
+              };
+              window.refreshBootScreenIdentity();
+            })();
+          </script>
           <div class="boot-progress" aria-hidden="true">
             <div class="boot-progress-fill"></div>
           </div>
           <img class="boot-spinner" src="./assets/shared/ui/spinnersmall.gif" alt="" aria-hidden="true" />
         </div>
+      </div>
+
+      <div id="bliss-installer" class="hidden" aria-labelledby="installerWindowTitle">
+        <section class="installer-window" role="dialog" aria-modal="true" aria-labelledby="installerWindowTitle">
+          <header class="installer-chrome">
+            <img class="installer-mark" src="./assets/shared/icons/bliss.png" width="20" height="20" alt="" aria-hidden="true" />
+            <span class="installer-brandline" id="installerWindowTitle" data-i18n="installer.title">BlissOS Installer</span>
+            <span class="installer-dots" aria-hidden="true">•••</span>
+          </header>
+          <div class="installer-body" id="installerBody">
+            <aside class="installer-sidebar" aria-label="Installation progress" data-i18n-aria="installer.stepsLabel">
+              <div class="installer-railmark" aria-hidden="true"><img src="./assets/shared/icons/bliss.png" width="31" height="31" alt="" /><span>BLISS<small>INSTALLATION</small></span></div>
+              <button class="installer-step" type="button" data-installer-step="0" aria-current="step"><b>1</b><span data-i18n="installer.step.welcome">Welcome</span></button>
+              <button class="installer-step" type="button" data-installer-step="1" disabled><b>2</b><span data-i18n="installer.step.profile">Profile Picture</span></button>
+              <button class="installer-step" type="button" data-installer-step="2" disabled><b>3</b><span data-i18n="installer.step.system">System</span></button>
+              <button class="installer-step" type="button" data-installer-step="3" disabled><b>4</b><span data-i18n="installer.step.install">Install</span></button>
+              <span class="installer-rail-bottom" data-i18n="installer.tagline">IGNORANCE IS BLISS.</span>
+            </aside>
+            <main class="installer-panel">
+              <section id="installerWelcome" data-installer-panel="0">
+                <div class="installer-welcome-hero">
+                  <img class="installer-emblem" src="./assets/shared/icons/bliss.png" width="69" height="69" alt="" aria-hidden="true" />
+                  <h1 data-i18n="installer.welcome.title">Welcome to the BlissOS Installer</h1>
+                </div>
+                <p class="installer-lead" data-i18n="installer.welcome.copy">Make BlissOS your own. Enter your name and choose the operating system you'd like to explore. You can change both later in Settings.</p>
+                <div class="installer-welcome-logo-row" aria-label="BlissOS systems" data-i18n-aria="installer.systemsLabel">
+                  <img class="installer-welcome-logo" data-installer-logo-system="bliss98" alt="" aria-hidden="true" />
+                  <img class="installer-welcome-logo" data-installer-logo-system="blissos" alt="" aria-hidden="true" />
+                  <img class="installer-welcome-logo" data-installer-logo-system="blissaqua" alt="" aria-hidden="true" />
+                </div>
+                <div class="installer-field">
+                  <label for="installerName" data-i18n="installer.name">Your name</label>
+                  <input id="installerName" type="text" autocomplete="name" maxlength="32" data-i18n-placeholder="installer.namePlaceholder" placeholder="Enter your name" aria-describedby="installerNameHint" />
+                  <small id="installerNameHint" data-i18n="installer.localNote">Your profile stays on this device.</small>
+                </div>
+              </section>
+              <section id="installerProfile" data-installer-panel="1" hidden>
+                <h2 data-i18n="installer.profile.title">Choose your profile picture</h2>
+                <p class="installer-lead" data-i18n="installer.profile.copy">Select a picture for your login screen. You can change it later in Settings.</p>
+                <div class="installer-gallery" id="installerGallery" tabindex="0">
+                  <div class="profile-grid" id="installerProfileGrid" role="radiogroup" aria-label="Select your profile picture. Use arrow keys to move between pictures." data-i18n-aria="installer.profile.galleryLabel"></div>
+                </div>
+                <p class="profile-selection" id="installerProfileSelection" aria-live="polite"></p>
+              </section>
+              <section id="installerSystems" data-installer-panel="2" hidden>
+                <h2 data-i18n="installer.system.title">Choose which OS you want to install:</h2>
+                <p class="installer-lead" data-i18n="installer.system.copy">Select the system you'd like to explore. You can change your choice later in Settings.</p>
+                <div class="installer-systems" id="installerSystemChoices" role="radiogroup" aria-label="Choose a system" data-i18n-aria="installer.systemsLabel">
+                  <button class="installer-system" type="button" data-installer-system-choice="bliss98" role="radio" aria-checked="false" tabindex="-1">
+                    <span class="system-disk"><img data-installer-system-logo="bliss98" alt="" aria-hidden="true" /></span>
+                    <b data-i18n="system.name.bliss98">Bliss98</b><small data-i18n="installer.system.bliss98Description">Bliss OS from 1998</small><span class="radio" aria-hidden="true"></span>
+                  </button>
+                  <button class="installer-system" type="button" data-installer-system-choice="blissos" role="radio" aria-checked="false" tabindex="-1">
+                    <span class="system-disk"><img data-installer-system-logo="blissos" alt="" aria-hidden="true" /></span>
+                    <b data-i18n="system.name.platinum">Bliss Platinum</b><small data-i18n="installer.system.platinumDescription">Bliss OS from 1999</small><span class="radio" aria-hidden="true"></span>
+                  </button>
+                  <button class="installer-system" type="button" data-installer-system-choice="blissaqua" role="radio" aria-checked="false" tabindex="-1">
+                    <span class="system-disk"><img data-installer-system-logo="blissaqua" alt="" aria-hidden="true" /></span>
+                    <b data-i18n="system.name.x">Bliss X</b><small data-i18n="installer.system.xDescription">Bliss OS from 2011</small><span class="radio" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </section>
+            </main>
+          </div>
+          <section id="installerStartup" class="installer-startup" aria-live="polite" hidden>
+            <img class="installer-startup-logo" id="installerStartupLogo" alt="" aria-hidden="true" />
+            <h2 class="installer-startup-name" id="installerStartupName"></h2>
+            <p class="installer-starting-label" data-i18n="installer.starting">Starting your system…</p>
+            <div class="installer-startup-light" aria-hidden="true"></div>
+          </section>
+          <footer class="installer-footer" id="installerFooter">
+            <button class="installer-button" id="installerDarkMode" type="button" aria-pressed="false" data-installer-control="dark" hidden>Dark Mode: Off</button>
+            <span aria-hidden="true"></span>
+            <div class="installer-footer-right">
+              <button class="installer-button" id="installerBack" type="button" data-i18n="installer.back" hidden>Go Back</button>
+              <button class="installer-button next" id="installerNext" type="button" data-i18n="installer.continue" disabled>Continue</button>
+            </div>
+          </footer>
+          <p class="installer-error" id="installerError" role="status" aria-live="polite" hidden></p>
+        </section>
       </div>
 
       <div id="login">
@@ -16330,12 +16448,131 @@
         </div>
       </div>
 
+      <div id="systemLogin" class="system-login hidden" aria-label="System Login" aria-hidden="true" data-system="" data-mode="">
+        <section class="system-login__view login98-view" data-login-view="bliss98" aria-labelledby="systemLogin98Heading" hidden>
+          <div class="login98-window">
+            <header class="login98-title">
+              <img id="systemLogin98TitleLogo" alt="" aria-hidden="true" />
+              <h1 id="systemLogin98Heading" data-i18n="systemLogin.98Title">Bliss98 Logon</h1>
+            </header>
+            <div class="login98-content">
+              <img id="systemLoginBliss98Logo" class="login98-logo" alt="" aria-hidden="true" />
+              <div class="login98-profile">
+                <h2 data-i18n="systemLogin.welcomeBack">Welcome back</h2>
+                <div class="login98-name">
+                  <span class="login98-account" data-i18n="systemLogin.account">User name</span>
+                  <strong data-profile-name></strong>
+                </div>
+              </div>
+            </div>
+            <div class="login98-actions">
+              <button id="systemLoginEnter98" class="login98-enter" type="button" data-i18n="systemLogin.enter">Enter</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="system-login__view login-platinum-view" data-login-view="blissos" aria-label="Bliss Platinum Login" hidden>
+          <img class="login-platinum-wallpaper" src="./assets/shared/wallpapers/blissos.png" alt="" aria-hidden="true" />
+          <div class="login-platinum-tint" aria-hidden="true"></div>
+          <header class="login-platinum-menubar">
+            <div class="login-platinum-menu-left">
+              <img id="systemLoginPlatinumMenuLogo" class="login-platinum-menu-logo" alt="" aria-hidden="true" />
+              <button id="systemLoginHelp" class="login-platinum-help" type="button" aria-haspopup="dialog" aria-controls="systemLoginHelpPanel" aria-expanded="false" data-i18n="systemLogin.help">Help</button>
+            </div>
+            <div class="login-platinum-menu-right">
+              <time id="systemLoginPlatinumClock"></time>
+              <div class="login-platinum-indicator" aria-label="Login" data-i18n-aria="systemLogin.loginIndicator">
+                <img id="systemLoginSeekerIcon" alt="" aria-hidden="true" />
+                <span data-i18n="systemLogin.loginIndicator">Login</span>
+              </div>
+            </div>
+            <div id="systemLoginHelpPanel" class="login-platinum-help-panel" role="dialog" aria-label="Help" data-i18n-aria="systemLogin.help" hidden>
+              <p data-i18n="systemLogin.helpText">Select your saved profile to enter BlissOS. Use the controls below to sleep, restart or shut down.</p>
+            </div>
+          </header>
+          <main class="login-platinum-main">
+            <div class="login-platinum-card">
+              <img id="systemLoginPlatinumLogo" class="login-platinum-logo" alt="" aria-hidden="true" />
+              <h1 data-i18n="systemLogin.welcomePlatinum">Welcome to Bliss OS</h1>
+              <button id="systemLoginProfile" class="login-platinum-profile" type="button">
+                <span class="login-profile-avatar" data-login-avatar data-initial="" data-picture-fit="cover">
+                  <img data-profile-picture alt="" />
+                </span>
+                <span class="login-platinum-profile-name">
+                  <strong data-profile-name></strong>
+                  <span class="login-profile-caption" data-i18n="systemLogin.account">User name</span>
+                </span>
+                <span class="login-profile-arrow" aria-hidden="true">›</span>
+              </button>
+              <div class="login-platinum-power" role="group" aria-label="Power controls" data-i18n-aria="systemLogin.powerControls">
+                <button id="systemLoginPlatinumSleep" class="login-platinum-power-button" type="button">
+                  <span class="login-platinum-power-tile"><span class="system-login__power-glyph sleep"></span></span>
+                  <span data-i18n="systemLogin.sleep">Sleep</span>
+                </button>
+                <button id="systemLoginPlatinumRestart" class="login-platinum-power-button" type="button">
+                  <span class="login-platinum-power-tile"><svg class="system-login__restart-icon system-login__power-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 5.072A8 8 0 1 1 8 5.072M6.15 7.87L8 5.072L4.65 5.27" /></svg></span>
+                  <span data-i18n="systemLogin.restart">Restart</span>
+                </button>
+                <button id="systemLoginPlatinumShutdown" class="login-platinum-power-button" type="button">
+                  <span class="login-platinum-power-tile"><span class="system-login__power-glyph shutdown"></span></span>
+                  <span data-i18n="systemLogin.shutdown">Shut Down</span>
+                </button>
+              </div>
+            </div>
+          </main>
+        </section>
+
+        <section class="system-login__view login-x-view" data-login-view="blissaqua" aria-label="Bliss X Login" hidden>
+          <div class="login-x-texture" aria-hidden="true"></div>
+          <div class="login-x-status">
+            <span id="systemLoginNetwork" class="login-x-network" role="status" aria-label="Network status" data-i18n-aria="systemLogin.network">
+              <span class="login-x-wifi" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="systemLoginNetworkLabel" class="system-login__visually-hidden" data-i18n="systemLogin.online">Online</span>
+            </span>
+            <time id="systemLoginXClock"></time>
+          </div>
+          <main class="login-x-main">
+            <img id="systemLoginXLogo" class="login-x-logo" alt="Bliss X logo" />
+            <button id="systemLoginXProfile" class="login-x-profile" type="button">
+              <span class="login-profile-avatar login-x-avatar" data-login-avatar data-initial="" data-picture-fit="cover">
+                <img data-profile-picture alt="" />
+              </span>
+              <strong data-profile-name></strong>
+              <span class="login-profile-caption system-login__visually-hidden" data-i18n="systemLogin.account">User name</span>
+            </button>
+            <button id="systemLoginEnterX" class="login-x-enter" type="button" aria-label="Enter" data-i18n-aria="login.enter">
+              <svg class="login-x-enter-arrow" viewBox="0 0 20 16" aria-hidden="true" focusable="false"><path d="M2 8h15M11 2l6 6-6 6" /></svg>
+            </button>
+          </main>
+          <div class="login-x-power" role="group" aria-label="Power controls" data-i18n-aria="systemLogin.powerControls">
+            <button id="systemLoginXSleep" class="login-x-power-button" type="button">
+              <span class="login-x-power-glyph sleep"></span><span data-i18n="systemLogin.sleep">Sleep</span>
+            </button>
+            <button id="systemLoginXRestart" class="login-x-power-button" type="button">
+              <svg class="system-login__restart-icon login-x-power-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 5.072A8 8 0 1 1 8 5.072M6.15 7.87L8 5.072L4.65 5.27" /></svg><span data-i18n="systemLogin.restart">Restart</span>
+            </button>
+            <button id="systemLoginXShutdown" class="login-x-power-button" type="button">
+              <span class="login-x-power-glyph shutdown"></span><span data-i18n="systemLogin.shutdown">Shut Down</span>
+            </button>
+          </div>
+        </section>
+
+        <div id="systemLoginSleepOverlay" class="system-login__sleep" role="button" tabindex="0" aria-label="Move, tap or press a key to wake" data-i18n-aria="systemLogin.wake" hidden></div>
+        <div id="systemLoginShutdownOverlay" class="system-login__shutdown" role="dialog" aria-modal="true" aria-labelledby="systemLoginShutdownTitle" hidden>
+          <div class="system-login__shutdown-content">
+            <h2 id="systemLoginShutdownTitle" data-i18n="systemLogin.shutdownTitle">The system is shut down.</h2>
+            <p data-i18n="systemLogin.shutdownBlocked">Your browser may prevent this tab from closing. You can close it manually.</p>
+            <button id="systemLoginReturn" type="button" data-i18n="systemLogin.return">Return to login</button>
+          </div>
+        </div>
+      </div>
+
       <div id="desktop" class="hidden">
         <canvas id="matrixCanvas" class="matrix-canvas hidden" aria-hidden="true"></canvas>
         <div id="blissosMenubar" class="blissos-menubar platinum-ui pui-menubar hidden" role="menubar" aria-label="BlissOS Menu Bar" data-i18n-aria="aria.menuBar">
           <div class="blissos-menu-left">
             <button class="blissos-menu-brand" type="button" data-blissos-menu="apple" aria-label="BlissOS">
-              <img src="./assets/shared/icons/bliss98 and Platinum Logo.png" data-bliss-identity="system-menu" alt="" aria-hidden="true" />
+              <img src="./assets/branding/logos/blissplatinum.png" data-bliss-identity="system-menu" alt="" aria-hidden="true" />
             </button>
             <button class="blissos-menu-item" type="button" data-blissos-menu="file" data-i18n="menubar.file">File</button>
             <button class="blissos-menu-item" type="button" data-blissos-menu="edit" data-i18n="menubar.edit">Edit</button>
@@ -16367,7 +16604,7 @@
         <div class="taskbar bevel" id="taskbar">
           <div class="task-left">
             <div id="startBtn" class="btn bevel" title="Menu" data-i18n-title="start.menu">
-              <img class="pixel" src="./assets/shared/icons/bliss98 and Platinum Logo.png" data-bliss-identity="bliss98-start" width="16" height="16" alt="" style="display:block;" />
+              <img class="pixel" src="./assets/branding/logos/bliss98.png" data-bliss-identity="bliss98-start" width="16" height="16" alt="" style="display:block;" />
               <strong>Bliss</strong>
             </div>
             <span class="task-separator" aria-hidden="true"></span>
@@ -16452,6 +16689,7 @@
           var bootScreen = document.getElementById('bootScreen');
           var duration = options && typeof options.duration === 'number' ? options.duration : 3000;
           if(!bootScreen) return Promise.resolve();
+          window.refreshBootScreenIdentity?.();
           document.documentElement.classList.add('booting');
           bootScreen.classList.remove('hidden');
           restartBootProgress(bootScreen);
@@ -16490,6 +16728,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261217-u5-control-strip-s5-r1-opacity"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261220-u51-e3-r2"></script>
   </body>
 </html>

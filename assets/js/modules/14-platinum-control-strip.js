@@ -85,6 +85,12 @@
     return !!(state && state.settings && state.settings.theme === 'blissos' && !state.settings.blissosAqua);
   }
 
+  function pcsVisualScale(){
+    if(!pcsRoot) return 1;
+    const scale = parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-visual-scale'));
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
+  }
+
   function pcsPreferences(){
     const settings = state.settings || {};
     return {
@@ -301,7 +307,7 @@
   function pcsSetRootWidth(width){
     if(!pcsRoot) return;
     const minimum = pcsMinimumExpandedWidth();
-    const viewportMaximum = Math.max(minimum, (global.innerWidth || 800) - 12);
+    const viewportMaximum = Math.max(minimum, ((global.innerWidth || 800) - 12) / pcsVisualScale());
     const maximum = Math.max(minimum, Math.min(viewportMaximum, Math.ceil(pcsNaturalWidth())));
     const clamped = Math.max(minimum, Math.min(maximum, Math.round(width)));
     pcsRoot.style.width = clamped + 'px';
@@ -555,7 +561,10 @@
         tabs = Array.from(template.content.querySelectorAll('.settings-tab[data-tab]'));
       }
     } catch {}
-    const items = tabs.filter(tab => tab.dataset.tab !== 'dock').map(tab => {
+    const tabOrder = ['general','user','language','appearance','dock','system','sound','performance'];
+    const tabsById = new Map(tabs.map(tab => [tab.dataset.tab, tab]));
+    const orderedTabs = tabOrder.map(id => tabsById.get(id)).filter(Boolean);
+    const items = orderedTabs.map(tab => {
       const key = tab.getAttribute('data-i18n');
       const label = key ? pcsText(key) : tab.textContent.trim();
       return '<button type="button" class="pui-menu-item pcs-settings-item" data-pcs-settings-tab="' +
@@ -612,14 +621,17 @@
     const rootRect = pcsRoot.getBoundingClientRect();
     const triggerRect = trigger.getBoundingClientRect();
     const barRect = document.getElementById('blissosMenubar')?.getBoundingClientRect();
-    const topMinimum = Math.max(6, (barRect ? barRect.bottom - desktopRect.top + 8 : 30));
+    const scale = pcsVisualScale();
+    const topMinimum = Math.min(desktopRect.height - 12, Math.max(6, (barRect ? barRect.bottom - desktopRect.top + 8 : 30)));
     pcsPanel.style.visibility = 'hidden';
-    pcsPanel.style.maxHeight = Math.max(72, desktopRect.height - topMinimum - 12) + 'px';
+    pcsPanel.style.removeProperty('width');
+    pcsPanel.style.maxHeight = Math.max(24, (desktopRect.height - topMinimum - 12) / scale) + 'px';
     pcsPanel.style.overflowY = 'auto';
+    pcsPanel.style.setProperty('max-width', Math.max(80, (desktopRect.width - 16) / scale) + 'px', 'important');
     const rect = pcsPanel.getBoundingClientRect();
-    const menuGap = Math.max(0, parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-menu-gap')) || 0);
-    const width = Math.min(rect.width || 260, Math.max(180, desktopRect.width - 16));
-    pcsPanel.style.width = width + 'px';
+    const menuGap = Math.max(0, parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-menu-gap')) || 0) * scale;
+    const width = Math.min(rect.width || (260 * scale), Math.max(1, desktopRect.width - 16));
+    pcsPanel.style.setProperty('width', (width / scale) + 'px', 'important');
     const leftViewport = Math.max(8, Math.min(
       desktopRect.width - width - 8,
       triggerRect.left + triggerRect.width / 2 - desktopRect.left - width / 2
@@ -630,8 +642,8 @@
       if(below + rect.height <= desktopRect.height - 8) topViewport = below;
     }
     topViewport = Math.max(topMinimum, Math.min(desktopRect.height - rect.height - 8, topViewport));
-    pcsPanel.style.left = (desktopRect.left + leftViewport - rootRect.left) + 'px';
-    pcsPanel.style.top = (desktopRect.top + topViewport - rootRect.top) + 'px';
+    pcsPanel.style.left = ((desktopRect.left + leftViewport - rootRect.left) / scale) + 'px';
+    pcsPanel.style.top = ((desktopRect.top + topViewport - rootRect.top) / scale) + 'px';
     pcsPanel.style.visibility = '';
   }
 
@@ -761,7 +773,7 @@
       pointerId:event.pointerId,
       x:event.clientX,
       y:event.clientY,
-      width:preferences.expanded ? pcsRoot.getBoundingClientRect().width : (parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-cap-width')) || 22.5),
+      width:preferences.expanded ? pcsRoot.getBoundingClientRect().width / pcsVisualScale() : (parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-cap-width')) || 22.5),
       changed:false,
       moved:false,
       expanded:preferences.expanded,
@@ -778,7 +790,7 @@
       pcsResizePointer.moved = true;
     }
     if(!pcsResizePointer.moved) return;
-    const width = pcsResizePointer.width + deltaX;
+    const width = pcsResizePointer.width + (deltaX / pcsVisualScale());
     const minimum = pcsMinimumExpandedWidth();
     const expanded = pcsPreferences().expanded;
     if(width < minimum || (!expanded && width < minimum + 8)){
@@ -801,7 +813,7 @@
     const gesture = pcsResizePointer;
     pcsRoot?.classList.remove('is-resizing');
     if(gesture.changed && pcsPreferences().expanded){
-      state.settings.platinumControlStripWidth = Math.round(pcsRoot.getBoundingClientRect().width);
+      state.settings.platinumControlStripWidth = Math.round(pcsRoot.getBoundingClientRect().width / pcsVisualScale());
       syncOsProfile();
     }
     pcsResizePointer = null;

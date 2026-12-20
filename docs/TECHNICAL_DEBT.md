@@ -4,12 +4,13 @@ This is the permanent cross-project backlog for technical debt intentionally def
 
 ## TD-001 — User Identity & Game History
 
-- **Problem:** Game play history is stored in browser storage under a key derived from the current display-name identity (`state.user`). It is not yet backed by a durable account identity or a cross-device data model. Renaming a user can select a different history namespace, while the existing history remains under the prior key.
-- **Priority:** P2 (data continuity; no current corruption or migration is being performed).
-- **Code references:** `assets/js/modules/02-games-and-ui.js` — `GAMES_PLAY_STATS_KEY`, `getGamesPlayStatsStorageKey()`, `getGamesPlayStats()`, and `recordGameLaunch()`; `assets/js/modules/01-core.js` — current user/login state and storage setup.
+- **Problem:** Game history now has a stable local profile namespace, but there is no account or cross-device data model. Other user data may still use global or legacy identity contracts; cross-profile conflict and sign-out semantics are not defined.
+- **Priority:** P2 (remaining data continuity and future multi-device behavior).
+- **Code references:** `assets/js/modules/15-user-profile.js` — local identity; `assets/js/modules/02-games-and-ui.js` — `GAMES_PLAY_STATS_KEY`, legacy/current `getGamesPlayStatsStorageKey()`, `getGamesPlayStats()`, and `recordGameLaunch()`; `assets/js/modules/01-core.js` — runtime user projection and storage setup.
 - **Future phase:** Phase 11 — User Data & Persistence.
-- **Status:** Deferred; no changes in the current consolidation.
-- **Completion criteria:** Define a stable user ID independent of display name; migrate existing per-name histories without dropping records; document conflict and sign-out behavior; verify history remains correctly scoped across rename, reload, and account changes; keep game IDs stable and preserve existing launch counts and dates.
+- **Status:** Partially implemented in U.5.1: local stable ID and copy-forward of the current legacy name history are in scope; cross-device identity, conflict/sign-out behavior, and other data namespaces remain deferred to Phase 11.
+- **U.5.1-E.2 audit:** no new persistence defect was confirmed. Focused checks covered profile identity, name/photo persistence, per-system preferences, game-history migration, reload and system switching. The distinct local namespaces and preserved legacy history remain the current contract; cross-device behavior and the remaining global data namespaces are still deferred to Phase 11.
+- **Completion criteria:** Define account/cross-device identity only if authorized; document conflict and sign-out behavior; audit remaining identity-derived/global data namespaces; verify scoping across profile changes without merging unrelated users; keep game IDs stable and preserve existing launch counts and dates. The local profile/history rename, legacy copy-forward and reload contract passed the U.5.1 focused browser validation 3/3; this does not cover other data namespaces or cross-device behavior.
 
 ## TD-002 — Legacy Code Cleanup
 
@@ -37,3 +38,26 @@ This is the permanent cross-project backlog for technical debt intentionally def
 - **Future phase:** Phase 13 — Architecture Cleanup.
 - **Status:** Deferred; not changed in M.3.5.
 - **Completion criteria:** Correctly derive the fallback while preserving query parameters and fragments; verify a missing base sprite requests the expected `_00.png` URL, succeeds when that asset exists, and still reports a real failure when both files are unavailable; preserve sprite variants and the current cache-busting behavior.
+
+## U.5.1-E.3-R1 — Findings pending triage (18/12/2026; no debt IDs assigned)
+
+These are unresolved review items from the E.3-R1 quality-gate reconciliation, not approved new backlog entries. Do not treat them as additional TD numbers until Jony/DIEV decides their scope.
+
+- **Installer logo balance:** Chromium measurements confirm the Bliss98 logo exceeds the approved 55–57 px visible-size assertion in Welcome and is about 42.5 px larger than Platinum in System selection. The two comparison captures and alpha-bound measurements are in `/private/tmp/bliss-u51-e3-r1-installer-captures/`. The Visual Lab v0.7 source was unavailable for direct comparison. No visual/runtime change was made; creative review is required before implementation.
+- **iCal validation-dialog lifecycle:** the current non-modal error dialog remains visible when Settings receives focus; the test expects it to close. DEVELOPMENT_STANDARDS.md defines non-modal behavior but not dismissal on app switching. Product must choose whether it remains visible, closes while preserving form input, or is hidden and restored with iCal. No behavior was changed.
+- **Compact Control Strip drag:** the test mixed zoomed pointer coordinates with layout CSS width. The fixture was corrected to convert coordinates and use subpixel tolerance, but the last available retest still failed without preserving the assertion that failed. Keep the scenario open as inconclusive; do not classify this as a product defect until a diagnostic retest identifies the failing step.
+
+### U.5.1-E.3-R2 — dispositions
+
+The Installer logo balance, iCal dialog lifecycle, and compact Control Strip drag were resolved or classified within the R2 scope; they do not require new debt IDs. The Installer's excess came from two Bliss98-only scales; removing them measured 87.267 × 87.225 visible CSS px in System, within 1 px of the explicit ~88 px R2 target. iCal's hardcoded `z-index:100000` was corrected to follow owner-window stacking, and the non-modal interaction passed 1/1. The compact drag itself passed after test preparation waited for boot to finish and its assertions distinguished the saved CSS width from zoomed visual bounds. Capture/test counts and remaining unrelated E.3-R1 uncertainties are recorded in `ROADMAP.md`; no global gate was run.
+
+### U.5.1-E.3-R3 — inconsistências automatizadas mantidas após fechamento excepcional
+
+DIEV encerrou U.5.1 por exceção após aceite manual final 4/4. O gate permanece registrado como 152/156, 4 falhas, 0 ignorados; não há regressão funcional confirmada nas quatro falhas. Os quatro testes passaram em reteste serial posterior, mas isso não esclarece por si só a execução reprovada do gate. Manter estas evidências para diagnóstico futuro, sem tratar a suíte como globalmente aprovada:
+
+- **Aqua Desktop, TXT sob janela (#1):** o cenário agora posiciona/redimensiona Seeker por gestos reais do Window Manager. No gate, a janela mudou de x=180, y=24, 1090×694 para x=158, y=56, 1090×630 após criar o TXT; o teste dirigido serial passou. Causa da mudança de geometria inconclusiva; sem regressão funcional reproduzida.
+- **Logout sequencial Light (#16):** `blissaqua → bliss98 → blissaqua` permaneceu em `boot-running` além da espera de 5 s no gate e passou serialmente em 27,6 s. A sequência histórica original não foi identificada; carga/concorrência do runner é hipótese, não causa confirmada.
+- **Abertura de Games após troca entre sistemas:** timeout de 30 s aguardando Desktop após ativação do Login no gate; reteste serial passou em 10,3 s. Preparação/runner ou transição sob carga são hipóteses, sem causa confirmada.
+- **User Settings Bliss98 Light:** timeout de 30 s em avaliação do painel, embora o locator estivesse visível; reteste serial passou em 4,9 s. Causa inconclusiva.
+
+Os casos #2/#3 e #17–#19 também passaram nos cenários dirigidos atuais, mas seus timeouts históricos não têm causa confirmada. Os cinco verificadores estáticos passaram separadamente porque o gate saiu na etapa funcional antes de executá-los; integridade do bundle foi confirmada. O encerramento excepcional por DIEV não remove estes registros nem autoriza tratar os quatro casos como defeitos do produto ou como falhas resolvidas definitivamente.

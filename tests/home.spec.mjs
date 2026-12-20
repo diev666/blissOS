@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { installS51Diagnostics, markS51DiagnosticStep } from './s51-diagnostics.mjs';
+import { startInstalledSession } from './helpers/system-session.mjs';
+
+installS51Diagnostics(test);
 
 test.beforeEach(async ({ context, baseURL }) => {
   await context.route('**/*', route => {
@@ -24,10 +28,7 @@ test('Aqua keeps unavailable app preferences without showing the app', async ({ 
   });
   const enterAqua = async () => {
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-    await login.getByLabel('Name:', { exact:true }).fill('Preference Test');
-    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Preference Test' });
     await expect(page.locator('#blissosDock')).toBeVisible();
   };
   const saved = () => page.evaluate(() => ({
@@ -101,18 +102,18 @@ test('BLISS loads its home page', async ({ page, baseURL }) => {
 
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle('BlissOS — BLISS®');
-  await expect(page.locator('#login')).toBeVisible();
+  await expect(page.locator('#bliss-installer')).toBeVisible();
+  await expect(page.locator('#systemLogin')).toBeHidden();
 });
 
-test('official system names render in login and Settings EN/PT without changing theme IDs', async ({ page, context, baseURL }) => {
+test('official system names render in Installer and Settings EN/PT without changing theme IDs', async ({ page, context, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page).toHaveTitle('BlissOS — BLISS®');
   await expect(page.locator('meta[name="application-name"]')).toHaveAttribute('content', 'BlissOS');
+  await expect(page.locator('#bliss-installer')).toBeVisible();
+  await expect(page.locator('#installerWindowTitle')).toHaveText('BlissOS Installer');
 
-  const login = page.locator('#login');
-  await expect(login.locator('h1')).toHaveText('BlissOS');
-  await expect(login.locator('.login-meta')).toContainText('© BLISS / DIEV — BlissOS');
   const expectedNames = [
     ['bliss98', 'Bliss98'],
     ['blissos', 'Bliss Platinum'],
@@ -132,24 +133,24 @@ test('official system names render in login and Settings EN/PT without changing 
     });
     expect(result).toEqual({ fits: true, noOverlap: true, inViewport: true });
   };
-  const loginButtons = login.locator('#loginOsButtons button');
-  await checkButtonsFit(loginButtons);
+
+  await page.locator('#installerName').fill('Naming Test');
+  await page.locator('#installerNext').click();
+  await page.locator('#installerNext').click();
+  const installerSystems = page.locator('#installerSystemChoices');
+  await expect(installerSystems).toBeVisible();
+  const installerButtons = installerSystems.locator('button[data-installer-system-choice]');
+  await checkButtonsFit(installerButtons);
   for (const [themeId, label] of expectedNames) {
-    const button = login.getByRole('button', { name: label, exact: true });
+    const button = installerSystems.getByRole('radio', { name:new RegExp(label) });
     await expect(button).toBeVisible();
     await button.click();
-    expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe(themeId);
+    await expect(button).toHaveAttribute('aria-checked', 'true');
+    await expect(button).toHaveAttribute('data-installer-system-choice', themeId);
   }
-  await login.locator('#langBtn').click();
-  for (const [, label] of expectedNames) await expect(login.getByRole('button', { name: label, exact: true })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('bliss98_os_theme'))).toBe('blissaqua');
-  await login.locator('#langBtn').click();
-  for (const [, label] of expectedNames) await expect(login.getByRole('button', { name: label, exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Naming Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', displayName:'Naming Test' });
   const profilesBeforeSettings = await page.evaluate(() => localStorage.getItem('bliss98_os_profiles'));
   const platformMenuButton = page.locator('#blissosMenubar [data-blissos-menu="apple"]');
   const aboutMenuLabel = page.locator('#blissosAppleMenu [data-blissos-action="about"] .menu-label');
@@ -201,10 +202,7 @@ test('Aqua Dock folder opens the same Seeker at its folder', async ({ page, cont
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-  await login.getByLabel('Name:', { exact:true }).fill('Dock Folder Test');
-  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Dock Folder Test' });
   const mediaPlayer = page.locator('#windows > #win_mediaplayer');
   await expect(mediaPlayer).toBeVisible();
   await mediaPlayer.locator('.mp-app-titlebar .title-controls [data-action="min"]').click();
@@ -247,14 +245,40 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await context.routeWebSocket('**/*', socket => socket.close());
     await page.setViewportSize({ width:1280, height:800 });
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-    await login.getByLabel('Name:', { exact:true }).fill('Layer Test');
-    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Layer Test' });
+    await minimizeLoginAutostartWindows(page);
     await page.locator('#blissosDock [data-ref-id="seeker"]').click();
     const seeker = page.locator('#windows > #win_seeker');
     await expect(seeker).toBeVisible();
-    await seeker.evaluate(el => { el.style.left='180px'; el.style.top='0px'; el.style.width='1090px'; el.style.height='700px'; });
+    const initial = await seeker.boundingBox();
+    const titlebar = await seeker.locator('.frame > .titlebar').boundingBox();
+    const desktopArea = await page.locator('#desktopArea').boundingBox();
+    expect(initial).not.toBeNull();
+    expect(titlebar).not.toBeNull();
+    expect(desktopArea).not.toBeNull();
+    const dragX = titlebar.x + Math.min(150, titlebar.width - 24);
+    const dragY = titlebar.y + titlebar.height / 2;
+    await page.mouse.move(dragX, dragY);
+    await page.mouse.down();
+    await page.mouse.move(dragX + 180 - initial.x, dragY + desktopArea.y - initial.y, { steps:8 });
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const box = await seeker.boundingBox();
+      return box && Math.abs(box.x - 180) <= 8 && Math.abs(box.y - desktopArea.y) <= 8;
+    }, { message:'Seeker moved through its titlebar drag interaction' }).toBe(true);
+
+    const moved = await seeker.boundingBox();
+    const resizeDelta = { x:1090 - moved.width, y:700 - moved.height };
+    const resizeX = Math.floor(moved.x + moved.width - 4);
+    const resizeY = Math.floor(moved.y + moved.height - 4);
+    await page.mouse.move(resizeX, resizeY);
+    await page.mouse.down();
+    await page.mouse.move(resizeX + resizeDelta.x, resizeY + resizeDelta.y, { steps:12 });
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const box = await seeker.boundingBox();
+      return box && Math.abs(box.width - 1090) <= 8 && Math.abs(box.height - 700) <= 8;
+    }, { message:'Seeker resized through its southeast window edge' }).toBe(true);
     const before = await seeker.boundingBox();
     await openDesktopContextMenu(page, { point:{ x:100, y:100 }, action });
     await page.locator(`#ctxMenu [data-ctx-action="${action}"]`).click();
@@ -282,10 +306,7 @@ for(const { kind, action } of [{ kind:'folder', action:'newFolder' }, { kind:'tx
     await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
     await context.routeWebSocket('**/*', socket => socket.close());
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-    await login.getByLabel('Name:', { exact:true }).fill('Visible Rename Test');
-    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Visible Rename Test' });
     await minimizeLoginAutostartWindows(page);
     await openDesktopContextMenu(page, { action });
     await page.locator(`#ctxMenu [data-ctx-action="${action}"]`).click();
@@ -333,9 +354,7 @@ test('Bliss98 Start separates main actions and submenu arrows', async ({ page, c
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  await page.locator('#login').getByRole('button', { name:'Bliss98', exact:true }).click();
-  await page.locator('#login').getByLabel('Name:', { exact:true }).fill('Start Test');
-  await page.locator('#login').getByRole('button', { name:'Enter', exact:true }).click();
+  await startInstalledSession(page, { system:'bliss98', displayName:'Start Test' });
   const start = page.locator('#startMenu');
   const open = async () => { await page.locator('#startBtn').click(); await expect(start).toBeVisible(); };
   await open();
@@ -375,9 +394,7 @@ test('Bliss98 Start submenus fit short and narrow viewports', async ({ page, con
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.setViewportSize({ width:700, height:360 });
   await page.goto('/');
-  await page.locator('#login').getByRole('button', { name:'Bliss98', exact:true }).click();
-  await page.locator('#login').getByLabel('Name:', { exact:true }).fill('Submenu Test');
-  await page.locator('#login').getByRole('button', { name:'Enter', exact:true }).click();
+  await startInstalledSession(page, { system:'bliss98', displayName:'Submenu Test' });
   await page.locator('#startBtn').click();
   await expect(page.locator('#startMenu')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
   const games = page.locator('#startList [data-start-main="games"]');
@@ -424,10 +441,7 @@ test('iCal keeps its calendar and navigation through Settings language changes',
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Lifecycle Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Lifecycle Test' });
 
   const dock = page.locator('#blissosDock');
   await dock.locator('[data-dock-win-id="ical"]').click();
@@ -468,10 +482,7 @@ test('Media Player keeps its audio session through Settings language changes', a
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Lifecycle Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Lifecycle Test' });
 
   const dock = page.locator('#blissosDock');
   await dock.locator('[data-dock-win-id="mediaplayer"]').click();
@@ -548,10 +559,7 @@ test('Media Player keeps its audio session through Settings language changes', a
 test('Portuguese labels update in open apps and accessibility controls', async ({ page, context, baseURL }) => {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Disposable i18n Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Disposable i18n Test' });
 
   const dock = page.locator('#blissosDock');
   const player = page.locator('#win_mediaplayer');
@@ -571,7 +579,7 @@ test('Portuguese labels update in open apps and accessibility controls', async (
   };
   await expectVisiblePlayerLabels('en');
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="minesweeper"]').click();
   const minesweeper = page.locator('#win_minesweeper');
@@ -621,10 +629,7 @@ test('Videos preserves playback through Settings language changes', async ({ pag
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Disposable Video Lifecycle Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Disposable Video Lifecycle Test' });
 
   const dock = page.locator('#blissosDock');
   await dock.locator('[data-dock-win-id="videos"]').click();
@@ -672,15 +677,13 @@ test('a local login opens Game Center Home from the desktop', async ({ page, con
   await context.routeWebSocket('**/*', socket => socket.close());
 
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByLabel('Name:', { exact: true }).fill(playerName);
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'bliss98', dark:false, language:'en', displayName:playerName });
 
   const desktop = page.locator('#desktop');
   await expect(desktop).toBeVisible();
   await expect(login).toBeHidden();
-  await desktop.getByRole('toolbar', { name: 'BlissOS Dock' })
-    .getByRole('button', { name: 'Games', exact: true }).click();
+  await page.locator('#startBtn').click();
+  await page.locator('#startMenu [data-start-main="games"] > span:nth-child(2)').click();
 
   const gameCenter = desktop.locator('#win_games');
   const home = gameCenter.getByRole('region', { name: 'Home', exact: true });
@@ -690,11 +693,6 @@ test('a local login opens Game Center Home from the desktop', async ({ page, con
 });
 
 test('All Games shows the baseline catalog and opens Minesweeper in its own window', async ({ page, context, baseURL }) => {
-  const expectedGameIds = [
-    'alien-hominid', 'antbuster', 'bowman-2', 'doom', 'dope-skate', 'happy-wheels-demo',
-    'line-rider-beta-2', 'minesweeper', 'nz-portable', 'sewer-skater', 'skifree', 'snake', 'vice-city',
-  ];
-
   await context.route('**/*', route => {
     const origin = new URL(route.request().url()).origin;
     return origin === baseURL ? route.continue() : route.abort();
@@ -702,16 +700,13 @@ test('All Games shows the baseline catalog and opens Minesweeper in its own wind
   await context.routeWebSocket('**/*', socket => socket.close());
 
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Smoke Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
-  await page.getByRole('toolbar', { name: 'BlissOS Dock' })
-    .getByRole('button', { name: 'Games', exact: true }).click();
-
-  const gameCenter = page.locator('#win_games');
+  const login = await startInstalledSession(page, { system:'bliss98', dark:false, language:'en', displayName:'BLISS Smoke Test' });
+  const gameCenter = await openGameCenterFromSystemUI(page);
+  const expectedGameIds = await registeredGameIds(page);
+  expect(expectedGameIds).toContain('minesweeper');
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
-  await expect(catalog.getByRole('button')).toHaveCount(expectedGameIds.length);
+  await expectCatalogMatchesRegistry(page, catalog);
   for (const id of expectedGameIds) {
     await expect(catalog.locator(`button[data-game-id="${id}"]`)).toBeVisible();
   }
@@ -728,22 +723,17 @@ test('Games opens after switching the desktop between Bliss Platinum, Bliss98 an
   await context.routeWebSocket('**/*', socket => socket.close());
 
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Smoke Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:'BLISS Smoke Test' });
 
   const desktop = page.locator('#desktop');
   const body = page.locator('body');
   const gameCenter = desktop.locator('#win_games');
-  const dockGames = desktop.getByRole('toolbar', { name: 'BlissOS Dock' })
-    .getByRole('button', { name: 'Games', exact: true });
   const closeGameCenter = gameCenter.locator('[data-action="close"]');
 
   await expect(desktop).toBeVisible();
   await expect(body).toHaveAttribute('data-theme', 'blissos');
   await expect(body).toHaveAttribute('data-blissos-style', 'classic');
-  await dockGames.click();
+  await openGameCenterFromSystemUI(page);
   await expect(gameCenter).toBeVisible();
   await closeGameCenter.click();
   await expect(gameCenter).toHaveCount(0);
@@ -767,7 +757,7 @@ test('Games opens after switching the desktop between Bliss Platinum, Bliss98 an
   await expect(body).toHaveAttribute('data-theme', 'blissos');
   await expect(body).toHaveAttribute('data-blissos-style', 'aqua');
   await expect(desktop).toBeVisible();
-  await dockGames.click();
+  await openGameCenterFromSystemUI(page);
   await expect(gameCenter).toBeVisible();
 });
 
@@ -779,10 +769,7 @@ test('Aqua restores the same Minesweeper window from the Dock', async ({ page, c
   await context.routeWebSocket('**/*', socket => socket.close());
 
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Functional Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Functional Test' });
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
 
   const desktop = page.locator('#desktop');
@@ -819,13 +806,8 @@ test('Game Center filters All Games by name and restores the catalog when cleare
   await context.routeWebSocket('**/*', socket => socket.close());
 
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Functional Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
-  await page.getByRole('toolbar', { name: 'BlissOS Dock' })
-    .getByRole('button', { name: 'Games', exact: true }).click();
-
-  const gameCenter = page.locator('#win_games');
+  const login = await startInstalledSession(page, { system:'bliss98', dark:false, language:'en', displayName:'BLISS Functional Test' });
+  const gameCenter = await openGameCenterFromSystemUI(page);
   const home = gameCenter.getByRole('region', { name: 'Home', exact: true });
   const allGames = gameCenter.getByRole('tab', { name: 'All Games', exact: true });
   const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
@@ -833,7 +815,7 @@ test('Game Center filters All Games by name and restores the catalog when cleare
   await expect(home).toBeVisible();
   await allGames.click();
   await expect(allGames).toHaveAttribute('aria-selected', 'true');
-  await expect(entries).toHaveCount(13);
+  await expectCatalogMatchesRegistry(page, catalog);
   const originalTitles = await entries.locator('strong').allTextContents();
 
   const search = gameCenter.getByRole('searchbox', { name: 'Search Games', exact: true });
@@ -866,10 +848,7 @@ async function enterDesktopForLayout(page, context, baseURL, theme){
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: theme, exact:true }).click();
-  await login.getByLabel('Name:', { exact:true }).fill('Desktop Layout Test');
-  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const login = await startInstalledSession(page, { system:theme === 'Bliss X' ? 'blissaqua' : theme === 'Bliss Platinum' ? 'blissos' : 'bliss98', dark:false, language:'en', displayName:'Desktop Layout Test' });
   await expect(page.locator('#desktop')).toBeVisible();
 }
 
@@ -1261,24 +1240,66 @@ for(const { theme, stepX, stepY } of [
   });
 }
 
-async function openGameCenterFromDock(page) {
-  await page.getByRole('toolbar', { name: 'BlissOS Dock' })
-    .getByRole('button', { name: 'Games', exact: true }).click();
+async function openAppFromBlissOSMenu(page, appId) {
+  await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+  const item = page.locator('#blissosAppleMenu [data-blissos-open-app="' + appId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function openSettingsTabFromBlissOSMenu(page, tabId) {
+  await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+  await page.locator('#blissosAppleMenu .has-submenu').first().hover();
+  const item = page.locator('#blissosAppleMenu [data-blissos-settings-tab="' + tabId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function focusAppFromBlissOSApplicationMenu(page, appId) {
+  await page.locator('#blissosAppMenu').click();
+  const item = page.locator('#blissosAppMenuDrop [data-blissos-appmenu-app="' + appId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function openGameCenterFromSystemUI(page) {
+  const body = page.locator('body');
+  const theme = await body.getAttribute('data-theme');
+  const style = await body.getAttribute('data-blissos-style');
+  if(theme === 'blissos' && style === 'classic'){
+    await openAppFromBlissOSMenu(page, 'games');
+  } else if(theme === 'bliss98'){
+    await page.locator('#startBtn').click();
+    await page.locator('#startMenu [data-start-main="games"] > span:nth-child(2)').click();
+  } else {
+    await page.locator('#blissosDock [data-dock-win-id="games"]').click();
+  }
   const gameCenter = page.locator('#win_games');
   await expect(gameCenter).toBeVisible();
   return gameCenter;
 }
 
+async function registeredGameIds(page) {
+  const ids = await page.evaluate(() => getRegisteredGames().map(game => game.id));
+  expect(new Set(ids).size).toBe(ids.length);
+  return ids.sort();
+}
+
+async function expectCatalogMatchesRegistry(page, catalog) {
+  const registered = await registeredGameIds(page);
+  const rendered = await catalog.locator('[data-game-id]').evaluateAll(items =>
+    items.map(item => item.getAttribute('data-game-id')).sort()
+  );
+  expect(rendered).toEqual(registered);
+}
+
 test('Aqua closes Minesweeper and reopens one active window', async ({ page, context, baseURL }) => {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Window Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Window Test' });
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   const launchMinesweeper = gameCenter.locator('[data-games-library-kind="all-games"]')
     .getByRole('button', { name: 'Minesweeper', exact: true });
@@ -1302,14 +1323,10 @@ test('Recently Played keeps a new game after reload for the same user', async ({
   const playerName = 'BLISS History Test';
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  const username = login.getByLabel('Name:', { exact: true });
-  const enter = login.getByRole('button', { name: 'Enter', exact: true });
-  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-  await username.fill(playerName);
-  await enter.click();
+  const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:playerName });
+  const profileId = await page.evaluate(() => window.BlissUserProfile.get().id);
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   const recentTab = gameCenter.getByRole('tab', { name: 'Recently Played', exact: true });
   const recent = gameCenter.locator('[data-games-library-kind="recently-played"]');
   const recentMinesweeper = recent.getByRole('button', { name: 'Minesweeper', exact: true });
@@ -1328,9 +1345,11 @@ test('Recently Played keeps a new game after reload for the same user', async ({
   await expect(recentMinesweeper).toBeVisible();
 
   await page.reload();
-  await expect(username).toHaveValue(playerName);
-  await enter.click();
-  await openGameCenterFromDock(page);
+  await expect(page.locator('#systemLogin')).toBeVisible();
+  await expect(page.locator('#systemLogin [data-profile-name]').first()).toHaveText(playerName);
+  await expect.poll(() => page.evaluate(() => window.BlissUserProfile.get().id)).toBe(profileId);
+  await page.locator('#systemLoginProfile').click();
+  await openGameCenterFromSystemUI(page);
   await expect(gameCenter.getByRole('heading', { name: playerName, exact: true })).toBeVisible();
   await recentTab.click();
   await expect(recent.getByRole('button')).toHaveCount(1);
@@ -1341,12 +1360,9 @@ test('Aqua Minesweeper geometry stays invariant across color and focus states', 
   const tolerance = 0.1; // CSS px. Allow subpixel rounding while detecting layout changes.
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Geometry Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Geometry Test' });
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"]')
     .getByRole('button', { name: 'Minesweeper', exact: true }).click();
@@ -1422,13 +1438,10 @@ test('Aqua Minesweeper geometry stays invariant across color and focus states', 
 async function openAquaMinesweeper(page, context, baseURL) {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Geometry Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Geometry Test' });
   await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'aqua');
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"]')
     .getByRole('button', { name: 'Minesweeper', exact: true }).click();
@@ -1534,17 +1547,11 @@ for (const { theme, loginName } of [{ theme: 'Aqua', loginName: 'Bliss X' }, { t
     await page.setViewportSize({ width: 800, height: 650 });
     for (const dark of [false, true]) {
       await page.goto('/');
-      const login = page.locator('#login');
-      await login.getByRole('button', { name: loginName, exact: true }).click();
-      const toggle = login.locator('#loginDarkMode');
-      if ((await toggle.getAttribute('aria-pressed')) !== String(dark)) await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-pressed', String(dark));
-      await login.getByLabel('Name:', { exact: true }).fill('BLISS Cleanup Test');
-      await login.getByRole('button', { name: 'Enter', exact: true }).click();
+      const login = await startInstalledSession(page, { system:loginName === 'Bliss X' ? 'blissaqua' : 'bliss98', dark, displayName:'BLISS Cleanup Test' });
       const body = page.locator('body');
       await expect(body).toHaveAttribute('data-theme', theme === 'Aqua' ? 'blissos' : 'bliss98');
       if (theme === 'Aqua') {
-        await openGameCenterFromDock(page);
+        await openGameCenterFromSystemUI(page);
       } else {
         await page.locator('#startBtn').click();
         await page.locator('#startMenu').getByText('Games', { exact: true }).click();
@@ -1662,16 +1669,13 @@ for (const { theme, loginName } of [{ theme: 'Aqua', loginName: 'Bliss X' }, { t
   });
 }
 
-test('Aqua Settings Gear reflects the controls of all 12 registered games', async ({ page, context, baseURL }) => {
+test('Aqua Settings Gear reflects registered action contracts', async ({ page, context, baseURL }) => {
   test.setTimeout(120_000);
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Settings Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Settings Test' });
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
   const audio = ['volume', 'mute'];
@@ -1686,12 +1690,15 @@ test('Aqua Settings Gear reflects the controls of all 12 registered games', asyn
     'sewer-skater': audio,
     'vice-city': ['credits'],
     'nz-portable': ['credits'],
+    skifree: ['togglePause', 'restart', 'separator', 'credits'],
     snake: [],
     minesweeper: ['difficulty', 'separator', 'new'],
   };
-  await expect(catalog.getByRole('button')).toHaveCount(Object.keys(menus).length);
+  await expectCatalogMatchesRegistry(page, catalog);
+  const registeredIds = await registeredGameIds(page);
 
-  for (const [id, expected] of Object.entries(menus)) {
+  for (const id of registeredIds) {
+    const expected = menus[id] || [];
     await test.step(id, async () => {
       await catalog.locator(`button[data-game-id="${id}"]`).click();
       const shell = page.locator(`#desktop #win_${id}.aqua-game-window-v2`);
@@ -1745,12 +1752,7 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
     const dark = mode === 'dark';
     await page.setViewportSize({ width:dark ? 1800 : 1400, height:900 });
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-    const darkToggle = login.locator('#loginDarkMode');
-    if ((await darkToggle.getAttribute('aria-pressed')) !== String(dark)) await darkToggle.click();
-    await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Test');
-    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const login = await startInstalledSession(page, { system:'blissos', dark, displayName:'BLISS Platinum Test' });
     const body = page.locator('body');
     await expect(body).toHaveAttribute('data-blissos-style', 'classic');
     await expect(body).toHaveAttribute('data-blissos-mode', mode);
@@ -1769,7 +1771,7 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
       await expect(settings).toHaveCount(0);
     }
 
-    const gameCenter = await openGameCenterFromDock(page);
+    const gameCenter = await openGameCenterFromSystemUI(page);
     await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
     const catalog = gameCenter.locator('[data-games-library-kind="all-games"]');
     await catalog.locator('button[data-game-id="minesweeper"]').click();
@@ -1801,7 +1803,9 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
 
     for (const active of [true, false]) {
       if (!active) {
-        await page.locator('#blissosDock [data-dock-win-id="about"]').click();
+        const aboutIcon = page.locator('#desktopArea .icon[data-app-id="about"]');
+        await expect(aboutIcon).toBeVisible();
+        await aboutIcon.dblclick();
         const about = page.locator('#win_about');
         await expect(about).toBeVisible();
         const aboutBounds = await about.boundingBox();
@@ -1911,7 +1915,7 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
       layouts.push(geometry);
     }
 
-    await page.locator('#blissosDock button[data-dock-win-id="minesweeper"]').click();
+    await focusAppFromBlissOSApplicationMenu(page, 'minesweeper');
     for (const [action, asset, size] of [
       ['close', 'close', [282, 284]], ['min', 'minimize', [281, 281]], ['max', 'maximize', [279, 276]],
     ]) {
@@ -2049,10 +2053,7 @@ test('Platinum title icons, shared Media Player and custom app surfaces keep the
     await context.routeWebSocket('**/*', socket => socket.close());
     const page = await context.newPage();
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-    await login.getByLabel('Name:', { exact: true }).fill('U3 Shell R1 Disposable');
-    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:'U3 Shell R1 Disposable' });
     for (const id of ['mediaplayer', 'music']) {
       const auto = page.locator(`#win_${id}`);
       if (await auto.isVisible().catch(() => false)) {
@@ -2131,12 +2132,7 @@ test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay
   await blockExternalTraffic(context, baseURL);
   for (const dark of [false, true]) {
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
-    const toggle = login.locator('#loginDarkMode');
-    if ((await toggle.getAttribute('aria-pressed')) !== String(dark)) await toggle.click();
-    await login.getByLabel('Name:', { exact: true }).fill('BLISS D.2 Test');
-    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const login = await startInstalledSession(page, { system:'bliss98', dark, displayName:'BLISS D.2 Test' });
     await page.locator('#startBtn').click();
     await page.locator('#startMenu').getByText('Games', { exact: true }).click();
     const center = page.locator('#win_games'), tasks = page.locator('#taskButtons');
@@ -2199,12 +2195,9 @@ test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay
 test('Platinum chrome stays scoped during live switches to Bliss X and Bliss98', async ({ page, context, baseURL }) => {
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Platinum Scope Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:'BLISS Platinum Scope Test' });
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="minesweeper"]').click();
   const mine = page.locator('#win_minesweeper');
@@ -2244,12 +2237,9 @@ test('Aqua compact viewport keeps the Dope Skate Dock item reachable', async ({ 
   await page.setViewportSize({ width: 900, height: 650 });
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss X', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Compact Dock Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Compact Dock Test' });
 
-  const gameCenter = await openGameCenterFromDock(page);
+  const gameCenter = await openGameCenterFromSystemUI(page);
   await gameCenter.getByRole('tab', { name: 'All Games', exact: true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="dope-skate"]').click();
   const gameWindow = page.locator('#windows #win_dope-skate.game-window-independent');
@@ -2314,10 +2304,7 @@ test('Bliss X Dock fits its glass and icons across viewport and transient app ch
   await page.setViewportSize({ width:1280, height:800 });
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-  await login.getByLabel('Name:', { exact:true }).fill('BLISS Dock Fit Test');
-  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'BLISS Dock Fit Test' });
 
   const dock = page.locator('#blissosDock');
   await dock.locator('[data-dock-win-id="settings"]').click();
@@ -2401,7 +2388,7 @@ test('Bliss X Dock fits its glass and icons across viewport and transient app ch
   expect(compact.allInsideViewport, JSON.stringify(compact)).toBe(true);
   expect(compact.trayCoversIcons, JSON.stringify(compact)).toBe(true);
 
-  await openGameCenterFromDock(page);
+  await openGameCenterFromSystemUI(page);
   const gameCenter = page.locator('#win_games');
   await gameCenter.getByRole('tab', { name:'All Games', exact:true }).click();
   await gameCenter.locator('[data-games-library-kind="all-games"] button[data-game-id="dope-skate"]').click();
@@ -2444,10 +2431,7 @@ test('Bliss98 mobile Minesweeper keeps Beginner and Expert content accessible', 
   await blockExternalTraffic(mobileContext, baseURL);
   const mobilePage = await mobileContext.newPage();
   await mobilePage.goto('/');
-  const login = mobilePage.locator('#login');
-  await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('BLISS Mobile Minesweeper Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(mobilePage, { system:'bliss98', dark:false, language:'en', displayName:'BLISS Mobile Minesweeper Test' });
   await mobilePage.locator('#startBtn').click();
   await mobilePage.locator('#startMenu').getByText('Games', { exact: true }).click();
   const gameCenter = mobilePage.locator('#win_games');
@@ -2501,14 +2485,18 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
     await context.routeWebSocket('**/*', socket => socket.close());
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name: theme, exact: true }).click();
-    await login.getByLabel('Name:', { exact: true }).fill('Window Restore Test');
-    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const login = await startInstalledSession(page, { system:theme === 'Bliss X' ? 'blissaqua' : theme === 'Bliss Platinum' ? 'blissos' : 'bliss98', dark:false, language:'en', displayName:'Window Restore Test' });
 
     const dockItem = page.locator('#blissosDock button[data-ref-id="seeker"]');
-    if (theme === 'Bliss98') await page.locator('#iconGrid .icon[data-app-id="seeker"]').dblclick();
-    else await dockItem.click();
+    const openSeeker = async () => {
+      if(theme === 'Bliss98') {
+        await page.locator('#startBtn').click();
+        await page.locator('#startMenu [data-start-main="documents"]').click({ position:{ x:42, y:12 } });
+      }
+      else if(theme === 'Bliss Platinum') await openAppFromBlissOSMenu(page, 'seeker');
+      else await dockItem.click();
+    };
+    await openSeeker();
     const win = page.locator('#windows > #win_seeker');
     await expect(win).toBeVisible();
     const original = await win.elementHandle();
@@ -2517,8 +2505,7 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
     await expect(win).toBeHidden();
 
     await page.setViewportSize({ width: 800, height: 600 });
-    if (theme === 'Bliss98') await page.locator('#task_seeker').click();
-    else await dockItem.click();
+    await openSeeker();
     await expect(win).toBeVisible();
     await expect.poll(async () => {
       const rect = await win.boundingBox();
@@ -2537,10 +2524,7 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
   test(`${theme} keeps a minimized Seeker inside the viewport when reopened from its system menu`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name: theme, exact: true }).click();
-    await login.getByLabel('Name:', { exact: true }).fill('Window Restore Route Test');
-    await login.getByRole('button', { name: 'Enter', exact: true }).click();
+    const login = await startInstalledSession(page, { system:theme === 'Bliss X' ? 'blissaqua' : theme === 'Bliss Platinum' ? 'blissos' : 'bliss98', dark:false, language:'en', displayName:'Window Restore Route Test' });
     const openSeekerFromSystemMenu = async () => {
       if (theme === 'Bliss98') {
         await page.locator('#startBtn').click();
@@ -2581,10 +2565,7 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
 async function enterVfsRecoverySession(page, { reload = false } = {}) {
   if (reload) await page.reload();
   else await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss98', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Phase 07 VFS Recovery Test');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
+  const login = await startInstalledSession(page, { system:'bliss98', dark:false, language:'en', displayName:'Phase 07 VFS Recovery Test' });
   await expect(page.locator('#desktop')).toBeVisible();
   // Login schedules the local Media Player autoplay flow, which can reopen
   // its window after an immediate close. Let that one-shot flow settle first.
@@ -2691,6 +2672,26 @@ async function moveDesktopVfsItemToTrash(page, itemId) {
   await move.click();
 }
 
+async function moveDesktopVfsItemToTrashByDrag(page, itemId) {
+  const source = page.locator('#iconGrid .icon[data-app-id="' + itemId + '"]');
+  const trash = page.locator('#iconGrid .icon[data-app-id="trash"]');
+  await expect(source).toBeVisible();
+  await expect(trash).toBeVisible();
+  const from = await source.boundingBox();
+  const to = await trash.boundingBox();
+  expect(from).not.toBeNull();
+  expect(to).not.toBeNull();
+  const x = from.x + from.width / 2;
+  const y = from.y + from.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y + 4, { steps:3 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps:10 });
+  await page.mouse.up();
+  await expect.poll(async () => (await readVfsRecoveryState(page)).trash.includes(itemId)).toBe(true);
+}
+
+
 async function restoreVfsSeekerTrashItem(page, seeker, itemId) {
   await seeker.locator('[data-seeker-open="trash"]').click();
   const row = seeker.locator('[data-seeker-item="fs:' + itemId + '"]');
@@ -2702,6 +2703,105 @@ async function restoreVfsSeekerTrashItem(page, seeker, itemId) {
   await restore.click();
   await expect(row).toHaveCount(0);
 }
+
+
+test('Bliss Platinum Desktop Trash reuses VFS, updates its icon and stays in bounds', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width:1280, height:800 });
+  await page.goto('/');
+  const login = await startInstalledSession(page, { system:'blissos', dark:true, language:'en', displayName:'Platinum Trash Validation' });
+  await expect(page.locator('#desktop')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-style', 'classic');
+  await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'dark');
+  await page.waitForTimeout(3500);
+  const startup = await page.locator('#windows > [id^="win_"]').evaluateAll(nodes => nodes.map(node => node.id));
+  for (const id of startup) {
+    const win = page.locator('#windows > #' + id);
+    if (await win.isVisible()) {
+      const close = id === 'win_mediaplayer'
+        ? win.locator('.mp-app-titlebar .title-controls [data-action="close"]')
+        : win.locator('[data-action="close"]').first();
+      if (await close.isVisible()) { await close.click(); await expect(win).toHaveCount(0); }
+    }
+  }
+  const trash = page.locator('#iconGrid .icon[data-app-id="trash"]');
+  await expect(trash).toBeVisible();
+  await expect(trash).toHaveCount(1);
+  await expect(page.locator('#blissosDock')).toBeHidden();
+  const image = trash.locator('img');
+  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0 && /trash1\.png$/.test(new URL(img.src).pathname))).toBe(true);
+  const bounds = async () => trash.evaluate(icon => {
+    const b=icon.getBoundingClientRect(), a=document.querySelector('#desktopArea').getBoundingClientRect();
+    const grid=document.querySelector('#iconGrid');
+    const overlap=[...document.querySelectorAll('#iconGrid .icon:not([data-app-id="trash"])')].some(el=>{
+      const r=el.getBoundingClientRect(); return r.width&&r.height&&b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top;
+    });
+    return {inside:b.left>=a.left&&b.top>=a.top&&b.right<=a.right+.5&&b.bottom<=a.bottom+.5,
+      lowerRight:b.left>a.left+a.width*.65&&b.top>a.top+a.height*.55, overlap,
+      icon:{left:b.left,top:b.top,right:b.right,bottom:b.bottom},
+      area:{left:a.left,top:a.top,right:a.right,bottom:a.bottom,width:a.width,height:a.height},
+      grid:{width:grid.clientWidth,height:grid.clientHeight,
+        layoutWidth:grid.dataset.layoutViewportWidth,layoutHeight:grid.dataset.layoutViewportHeight,
+        left:icon.style.left,top:icon.style.top}};
+  });
+  const initialBounds=await bounds();
+  expect(initialBounds.inside&&initialBounds.lowerRight&&!initialBounds.overlap, JSON.stringify(initialBounds)).toBe(true);
+  const savedTrashPositions=await page.evaluate(() => localStorage.getItem('bliss98_icon_positions_blissos'));
+  const waitForDesktopProjection=()=>expect.poll(async () => page.locator('#iconGrid').evaluate(grid => {
+    const area=document.querySelector('#desktopArea').getBoundingClientRect();
+    return grid.dataset.layoutViewportWidth === String(Math.round(area.width))
+      && grid.dataset.layoutViewportHeight === String(Math.round(area.height));
+  })).toBe(true);
+  await page.setViewportSize({ width:900, height:650 });
+  await waitForDesktopProjection();
+  const resizedBounds=await bounds();
+  expect(resizedBounds.inside&&!resizedBounds.overlap, JSON.stringify(resizedBounds)).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_icon_positions_blissos'))).toBe(savedTrashPositions);
+  await page.setViewportSize({ width:1280, height:800 });
+  await waitForDesktopProjection();
+  const restoredBounds=await bounds();
+  expect(restoredBounds.inside&&restoredBounds.lowerRight&&!restoredBounds.overlap, JSON.stringify(restoredBounds)).toBe(true);
+  expect(restoredBounds.icon.left).toBe(initialBounds.icon.left);
+  expect(restoredBounds.icon.top).toBe(initialBounds.icon.top);
+  expect(await page.evaluate(() => localStorage.getItem('bliss98_icon_positions_blissos'))).toBe(savedTrashPositions);
+  await page.setViewportSize({ width:900, height:650 });
+  await waitForDesktopProjection();
+  await page.setViewportSize({ width:1280, height:800 });
+  await waitForDesktopProjection();
+
+  const folder = await createVfsRecoveryFolder(page);
+  const file = await createVfsRecoveryText(page, 'Platinum Trash fixture content.');
+  await moveDesktopVfsItemToTrashByDrag(page, file);
+  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0 && /trash2\.png$/.test(new URL(img.src).pathname))).toBe(true);
+  await moveDesktopVfsItemToTrashByDrag(page, folder);
+  let saved = await readVfsRecoveryState(page);
+  expect(saved.trash).toEqual(expect.arrayContaining([file,folder]));
+  expect(saved.fs.items[file]).toMatchObject({id:file,parentId:null,content:'Platinum Trash fixture content.'});
+  expect(saved.fs.items[folder]).toMatchObject({id:folder,parentId:null});
+  await trash.dblclick();
+  const seeker=page.locator('#windows > #win_seeker');
+  await expect(seeker).toBeVisible();
+  await restoreVfsSeekerTrashItem(page,seeker,file);
+  await restoreVfsSeekerTrashItem(page,seeker,folder);
+  saved=await readVfsRecoveryState(page);
+  expect(saved.trash).not.toContain(file);
+  expect(saved.trash).not.toContain(folder);
+  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0 && /trash1\.png$/.test(new URL(img.src).pathname))).toBe(true);
+
+  await seeker.locator('[data-action="close"]').click();
+  await expect(seeker).toHaveCount(0);
+  const discarded = await createVfsRecoveryText(page, 'Platinum Trash empty action fixture.');
+  await moveDesktopVfsItemToTrashByDrag(page, discarded);
+  await trash.dblclick();
+  const empty = seeker.locator('[data-seeker-trash-empty="1"]');
+  await expect(empty).toBeEnabled();
+  await empty.click();
+  await expect.poll(async () => {
+    const current = await readVfsRecoveryState(page);
+    return !current.trash.includes(discarded) && !current.fs.items[discarded];
+  }).toBe(true);
+  await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0 && /trash1\.png$/.test(new URL(img.src).pathname))).toBe(true);
+});
 
 test('Bliss98 restores a saved TXT from Trash after reload with its ID, location, and content', async ({ page }) => {
   test.setTimeout(120_000);
@@ -2840,11 +2940,7 @@ test('Media Player visible labels initialize and update in both languages across
         await context.routeWebSocket('**/*', socket => socket.close());
         const page = await context.newPage();
         await page.goto('/');
-        const login = page.locator('#login');
-        if(startupLanguage === 'pt') await login.locator('#langBtn').click();
-        await login.getByRole('button', { name:system.label, exact:true }).click();
-        await login.getByLabel(startupLanguage === 'pt' ? 'Nome:' : 'Name:', { exact:true }).fill('Disposable MP Language Test');
-        await login.getByRole('button', { name:startupLanguage === 'pt' ? 'Entrar' : 'Enter', exact:true }).click();
+        const login = await startInstalledSession(page, { system:system.id, language:startupLanguage, displayName:'Disposable MP Language Test' });
         const player = page.locator('#windows > #win_mediaplayer');
         if(!await player.isVisible()) await page.locator('#iconGrid .icon[data-app-id="mediaplayer"]').click();
         await expect(player).toBeVisible();
@@ -2871,10 +2967,7 @@ test('Settings preserve per-system choices across switching and reload', async (
   await page.setViewportSize({ width:1280, height:800 });
   await blockExternalTraffic(context, baseURL);
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name:'Bliss X', exact:true }).click();
-  await login.getByLabel('Name:', { exact:true }).fill('Disposable Settings Profile Test');
-  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const login = await startInstalledSession(page, { system:'blissaqua', dark:false, language:'en', displayName:'Disposable Settings Profile Test' });
   const settings = page.locator('#windows > #win_settings');
   await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
   await expect(settings).toBeVisible();
@@ -2976,12 +3069,12 @@ test('Settings preserve per-system choices across switching and reload', async (
   expect(profiles.blissaqua).toMatchObject({ blissosDarkMode:true, wallpaper:'galaxy-blue', dockSize:100 });
 
   await page.reload();
-  const relaunchedLogin = page.locator('#login');
+  const relaunchedLogin = page.locator('#systemLogin');
   await expect(relaunchedLogin).toBeVisible();
-  await relaunchedLogin.getByRole('button', { name:'Bliss X', exact:true }).click();
+  await expect(relaunchedLogin).toHaveAttribute('data-system', 'blissaqua');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bliss98_lang'))).toBe('pt');
-  await relaunchedLogin.getByLabel('Nome:', { exact:true }).fill('Disposable Settings Profile Test');
-  await relaunchedLogin.getByRole('button', { name:'Entrar', exact:true }).click();
+  await page.locator('#systemLoginEnterX').click();
+  await expect(relaunchedLogin).toHaveClass(/hidden/);
   await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
   await expect(settings).toBeVisible();
   await openSection('appearance');
@@ -2994,12 +3087,7 @@ test('Settings preserve per-system choices across switching and reload', async (
 test('Platinum R4 applies shared frame shadow and stripe refinements while preserving tokens', async ({ page }) => {
   for (const dark of [false, true]) {
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name:'Bliss Platinum', exact:true }).click();
-    const mode = login.locator('#loginDarkMode');
-    if ((await mode.getAttribute('aria-pressed')) === String(!dark)) await mode.click();
-    await login.getByLabel('Name:', { exact:true }).fill('Disposable Platinum R3');
-    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const login = await startInstalledSession(page, { system:'blissos', dark, displayName:'Disposable Platinum R3' });
     const open = async id => {
       if (id === 'seeker') {
         await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
@@ -3068,16 +3156,28 @@ test('Platinum R4 applies shared frame shadow and stripe refinements while prese
 });
 
 test('Bliss X Game Center states remain intact and iCal Leather controls follow the same depth pattern', async ({ page, context, baseURL }) => {
+  markS51DiagnosticStep(page, 'block external traffic and start Bliss X light login');
   await blockExternalTraffic(context, baseURL);
   const enter = async (theme, dark = false) => {
+    markS51DiagnosticStep(page, `login ${theme} ${dark ? 'dark' : 'light'}`);
     await page.goto('/');
-    const login = page.locator('#login');
-    await login.getByRole('button', { name:theme, exact:true }).click();
-    const mode = login.locator('#loginDarkMode');
-    if ((await mode.getAttribute('aria-pressed')) !== String(dark)) await mode.click();
-    await login.getByLabel('Name:', { exact:true }).fill('Disposable Material Controls');
-    await login.getByRole('button', { name:'Enter', exact:true }).click();
+    const login = await startInstalledSession(page, { system:theme === 'Bliss X' ? 'blissaqua' : theme === 'Bliss Platinum' ? 'blissos' : 'bliss98', dark, displayName:'Disposable Material Controls' });
+    for (const id of ['mediaplayer', 'music']) {
+      markS51DiagnosticStep(page, `close automatically opened ${id} before iCal`);
+      const auto = page.locator(`#win_${id}`);
+      if (await auto.count()) {
+        if (await page.locator('body').getAttribute('data-theme') === 'bliss98') {
+          await page.locator(`#taskButtons [data-task-id="${id}"]`).click();
+        } else {
+          await openAppFromBlissOSMenu(page, id);
+        }
+        await expect(auto).toBeVisible();
+        await auto.locator('[data-action="close"]:visible').last().click();
+        await expect(auto).toBeHidden();
+      }
+    }
     const icon = page.locator('#desktopArea .icon[data-app-id="ical"]');
+    markS51DiagnosticStep(page, 'open iCal from desktop icon');
     await expect(icon).toBeVisible();
     await icon.dblclick();
     const window = page.locator('#win_ical');
@@ -3107,7 +3207,8 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
   };
 
   const window = await enter('Bliss X');
-  const gameCenter = await openGameCenterFromDock(page);
+  markS51DiagnosticStep(page, 'open Game Center through system UI');
+  const gameCenter = await openGameCenterFromSystemUI(page);
   const homeTab = gameCenter.locator('.games-nav-tab[data-games-page="home"]');
   const allGamesTab = gameCenter.locator('.games-nav-tab[data-games-page="all-games"]');
   await expect(homeTab).toHaveAttribute('aria-selected', 'true');
@@ -3120,6 +3221,7 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
   expect(gameCenterSelected.background).toBe('rgba(34, 17, 7, 0.36)');
   expect(gameCenterSelected.shadow).toContain('0px 2px 4px 0px inset');
   expect(gameCenterSelected.shadow).toContain('0px 1px 0px 0px inset');
+  markS51DiagnosticStep(page, 'Game Center tab hover and pressed states');
   await allGamesTab.hover();
   await expect.poll(() => allGamesTab.evaluate(node => getComputedStyle(node).backgroundColor))
     .toBe('rgba(255, 245, 222, 0.13)');
@@ -3143,6 +3245,7 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
     return { border:style.border, shadow:style.boxShadow };
   });
   expect(gameCenterGroup.shadow).toContain('inset');
+  markS51DiagnosticStep(page, 'close Game Center and inspect iCal');
   await gameCenter.locator('.title-controls [data-action="close"]').click();
   await expect(gameCenter).toHaveCount(0);
   await expect(window).toBeVisible();
@@ -3150,7 +3253,24 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
   const header = window.locator('.ical-header');
   const controls = window.locator('.ical-toolbar');
   await expect.poll(() => header.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('ical.png');
-  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some(entry => entry.name.includes('/assets/apps/ical/textures/ical.png')))).toBe(true);
+  const textureUrl = await header.evaluate(node => {
+    const match = getComputedStyle(node).backgroundImage.match(/url\(["']?(.*?)["']?\)/);
+    return match ? new URL(match[1], document.baseURI).href : null;
+  });
+  expect(textureUrl).toContain('/assets/apps/ical/textures/ical.png');
+  markS51DiagnosticStep(page, 'decode local iCal texture');
+  const texture = await page.evaluate(async url => {
+    const image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+      return { width:image.naturalWidth, height:image.naturalHeight };
+    } catch {
+      return null;
+    }
+  }, textureUrl);
+  expect(texture).not.toBeNull();
+  expect(texture.width).toBeGreaterThan(0);
   const search = controls.locator('.ical-search');
   await expect(search).toBeVisible();
   const searchImage = await search.evaluate(node => getComputedStyle(node).backgroundImage);
@@ -3169,6 +3289,7 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
   expect(groupShadow).toContain('inset');
   await capture(controls, 'ical-bliss-x-light-controls-normal-selected.png');
 
+  markS51DiagnosticStep(page, 'iCal month hover, pressed, and selection states');
   await month.hover();
   await expect.poll(() => month.evaluate(node => getComputedStyle(node).backgroundImage))
     .toContain('rgba(255, 244, 219, 0.13)');
@@ -3205,6 +3326,7 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
   await expect(window.locator('[data-ical-date-caption]')).not.toBeEmpty();
   await capture(controls, 'ical-bliss-x-light-controls-selected.png');
 
+  markS51DiagnosticStep(page, 'reopen iCal in Bliss X dark mode');
   const darkWindow = await enter('Bliss X', true);
   await expect(page.locator('body')).toHaveAttribute('data-blissos-mode', 'dark');
   const darkHeader = darkWindow.locator('.ical-header');
@@ -3267,14 +3389,13 @@ test('Bliss X Game Center states remain intact and iCal Leather controls follow 
 });
 
 test('Poetry icons and Media Player session survive live system theme changes', async ({ page, context, baseURL }) => {
+  markS51DiagnosticStep(page, 'login to Platinum');
   await blockExternalTraffic(context, baseURL);
   await page.setViewportSize({ width:2500, height:1400 });
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name:'Bliss Platinum', exact:true }).click();
-  await login.getByLabel('Name:', { exact:true }).fill('Disposable Theme Cycle');
-  await login.getByRole('button', { name:'Enter', exact:true }).click();
+  const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:'Disposable Theme Cycle' });
 
+  markS51DiagnosticStep(page, 'close auto-opened media windows');
   for (const id of ['mediaplayer', 'music']) {
     const auto = page.locator(`#win_${id}`);
     if (await auto.isVisible().catch(() => false)) {
@@ -3284,6 +3405,7 @@ test('Poetry icons and Media Player session survive live system theme changes', 
   }
   const playerIcon = page.locator('#desktopArea .icon[data-app-id="mediaplayer"]');
   await expect(playerIcon).toBeVisible();
+  markS51DiagnosticStep(page, 'open Media Player from desktop');
   await playerIcon.dblclick();
   const player = page.locator('#win_mediaplayer');
   await expect(player).toBeVisible();
@@ -3301,6 +3423,7 @@ test('Poetry icons and Media Player session survive live system theme changes', 
   wav.writeUInt16LE(16, 34);
   wav.write('data', 36);
   wav.writeUInt32LE(samples * 2, 40);
+  markS51DiagnosticStep(page, 'load disposable audio fixture');
   await player.locator('#mpFileInput').setInputFiles({ name:'theme-cycle.wav', mimeType:'audio/wav', buffer:wav });
   await player.locator('[data-mp-pick]').last().click();
   const audio = player.locator('#mpAudio');
@@ -3314,10 +3437,12 @@ test('Poetry icons and Media Player session survive live system theme changes', 
   const before = await audio.evaluate(element => ({
     src:element.currentSrc, time:element.currentTime, volume:element.volume, paused:element.paused,
   }));
+  const beforePlayerVolume = Number(await player.locator('#mpVol').inputValue());
   expect(before.paused).toBe(false);
 
   const poetryIcon = page.locator('#desktopArea .icon[data-app-id="poetry"]');
   await expect(poetryIcon).toBeVisible();
+  markS51DiagnosticStep(page, 'open Poetry icon');
   await poetryIcon.dblclick();
   const poetry = page.locator('#win_poetry');
   await expect(poetry).toBeVisible();
@@ -3345,7 +3470,7 @@ test('Poetry icons and Media Player session survive live system theme changes', 
   await positionWindow(player, 1260, 110);
   const incidentalMusic = page.locator('#win_music');
   if (await incidentalMusic.isVisible().catch(() => false)) {
-    await page.locator('#blissosDock [data-dock-win-id="music"]').click();
+    await openAppFromBlissOSMenu(page, 'music');
     await incidentalMusic.locator('.frame > .titlebar [data-action="close"]').click();
     await expect(incidentalMusic).toHaveCount(0);
   }
@@ -3355,11 +3480,13 @@ test('Poetry icons and Media Player session survive live system theme changes', 
     fs.mkdirSync(process.env.BLISS_CAPTURE_DIR, { recursive:true });
     await page.screenshot({ path:path.join(process.env.BLISS_CAPTURE_DIR, 'platinum-media-player-and-poetry-r3.png') });
   }
+  markS51DiagnosticStep(page, 'select poem and record session state');
   await poetry.locator('[data-poem-id]').first().click();
   const readingTitle = await poetry.locator('h2').innerText();
   const readingBody = await poetry.locator('.poem-body').innerText();
 
   const switchSystem = async (id, bodyTheme, blissosStyle) => {
+    markS51DiagnosticStep(page, `switch live theme to ${id}`);
     const settingsIcon = page.locator('#desktopArea .icon[data-app-id="settings"]');
     await expect(settingsIcon).toBeVisible();
     await settingsIcon.dblclick();
@@ -3385,10 +3512,14 @@ test('Poetry icons and Media Player session survive live system theme changes', 
       same:element === original, src:element.currentSrc, time:element.currentTime,
       volume:element.volume, paused:element.paused,
     }), audioNode);
+    const playerVolume = Number(await player.locator('#mpVol').inputValue());
+    const masterMultiplier = await page.evaluate(() =>
+      window.BlissPlatinumControlStrip?.getMasterMultiplier() ?? 1);
     expect(media.same).toBe(true);
     expect(media.src).toBe(before.src);
     expect(media.time).toBeGreaterThanOrEqual(before.time);
-    expect(media.volume).toBe(before.volume);
+    expect(playerVolume).toBe(beforePlayerVolume);
+    expect(media.volume).toBeCloseTo(playerVolume * masterMultiplier, 2);
     expect(media.paused).toBe(false);
     expect(await player.locator('[data-mp-pick]').allTextContents()).toEqual(playlist);
     await poetry.locator('[data-poetry-action="back"]').click();
@@ -3437,20 +3568,15 @@ test('Platinum iCal invalid dates use Universal Dialogs and preserve the event f
   await context.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort());
   await context.routeWebSocket('**/*', socket => socket.close());
   await page.goto('/');
-  const login = page.locator('#login');
-  await login.getByRole('button', { name: 'Bliss Platinum', exact: true }).click();
-  await login.getByLabel('Name:', { exact: true }).fill('Dialog Fixture');
-  await login.getByRole('button', { name: 'Enter', exact: true }).click();
-  const dock = page.locator('#blissosDock');
-  await dock.locator('[data-dock-win-id="ical"]').click();
+  const login = await startInstalledSession(page, { system:'blissos', dark:false, language:'en', displayName:'Dialog Fixture' });
+  await openAppFromBlissOSMenu(page, 'ical');
   const ical = page.locator('#windows #win_ical');
   const dialog = page.locator('[data-ical-validation-error]');
   for (const [lang, name] of [['en', 'Error'], ['pt', 'Erro']]) {
     if (lang === 'pt') {
-      await dock.locator('[data-dock-win-id="settings"]').click();
-      await page.locator('#win_settings [data-settings-open="language"]').click();
+      await openSettingsTabFromBlissOSMenu(page, 'language');
       await page.locator('#win_settings [data-set-lang="pt"]').click();
-      await dock.locator('[data-dock-win-id="ical"]').click();
+      await openAppFromBlissOSMenu(page, 'ical');
     }
     await ical.locator('[data-ical-action="new"]').click();
     const form = ical.locator('[data-ical-event-form]');
@@ -3468,12 +3594,41 @@ test('Platinum iCal invalid dates use Universal Dialogs and preserve the event f
     if (lang === 'pt') {
       await submit.click();
       await expect(dialog).toBeVisible();
-      const dockIcon = dock.locator('[data-dock-win-id="ical"]');
-      await dockIcon.click();
-      await expect(ical).toBeHidden();
-      await expect(dialog).toHaveCount(0);
-      await dockIcon.click();
+      await page.locator('#blissosAppMenu').click();
+      const appMenu = page.locator('#blissosAppMenuDrop');
+      await appMenu.locator('[data-blissos-appmenu-app="settings"]').click();
+      const settings = page.locator('#windows #win_settings');
+      await expect(settings).toBeVisible();
+      await expect(settings).toHaveClass(/active/);
+      await expect(dialog).toBeVisible();
+      const dialogHandle = await dialog.elementHandle();
+      const inactiveOwnerStack = await page.evaluate(() => ({
+        dialog:Number.parseFloat(getComputedStyle(document.querySelector('[data-ical-validation-error]')).zIndex),
+        dialogInline:document.querySelector('[data-ical-validation-error]').style.zIndex,
+        settings:Number.parseFloat(getComputedStyle(document.querySelector('#win_settings')).zIndex),
+        ownerZ:Number.parseFloat(getComputedStyle(document.querySelector('#win_ical')).zIndex),
+      }));
+      expect(inactiveOwnerStack.dialog, JSON.stringify(inactiveOwnerStack)).toBeLessThan(inactiveOwnerStack.settings);
+      await expect(form.locator('[name="title"]')).toHaveValue('Fixture');
+      await expect(form.locator('[name="startDate"]')).toHaveValue('2026-12-14');
+      await expect(form.locator('[name="endDate"]')).toHaveValue('2026-12-13');
+      await settings.getByRole('button', { name:'Idioma' }).click();
+      await settings.locator('[data-set-lang="pt"]').click();
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate((node, original) => node === original, dialogHandle)).toBe(true);
+      await page.locator('#blissosAppMenu').click();
+      await appMenu.locator('[data-blissos-appmenu-app="ical"]').click();
+      await expect(ical).toBeVisible();
+      await expect(dialog).toBeVisible();
+      const icalStack = await page.evaluate(() => ({
+        dialog:Number.parseFloat(getComputedStyle(document.querySelector('[data-ical-validation-error]')).zIndex),
+        ical:Number.parseFloat(getComputedStyle(document.querySelector('#win_ical')).zIndex),
+      }));
+      expect(icalStack.dialog, JSON.stringify(icalStack)).toBeGreaterThan(icalStack.ical);
+      await expect(form.locator('[name="title"]')).toHaveValue('Fixture');
       await expect(submit).toBeVisible();
+      await dialog.getByRole('button', { name:'OK' }).click();
+      await expect(dialog).toHaveCount(0);
     } else {
       await form.locator('[data-ical-close-modal]').last().click();
     }

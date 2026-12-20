@@ -1,12 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { enterSavedSystemLogin, seedInstalledProfile, startInstalledSession } from './helpers/system-session.mjs';
 
 const captureDir = process.env.BLISS_U2_CAPTURE_DIR;
 const assets = {
-  platinum:'./assets/shared/icons/bliss98 and Platinum Logo.png',
-  xLight:'./assets/themes/aqua/icons/Bliss X top menu bar icon.png',
-  xDark:'./assets/themes/aqua/icons/Bliss X rainbow logo.png',
+  bliss98:'./assets/branding/logos/bliss98.png',
+  bliss98Taskbar:'./assets/branding/logos/blisstaskbar.png',
+  platinum:'./assets/branding/logos/blissplatinum.png',
+  xLogo:'./assets/branding/logos/Bliss X Logo.png',
+  xMetallicLogo:'./assets/branding/logos/bliss X metallic logo.png',
+  xLight:'./assets/branding/logos/Bliss X top menu bar icon.png',
+  xDark:'./assets/branding/logos/Bliss X rainbow logo.png',
   seeker:'./assets/themes/blissos/icons/seeker e blissOS application menu icon.png',
 };
 
@@ -20,13 +25,30 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 async function login(page, system, dark = false) {
   await page.setViewportSize({ width:1280, height:800 });
-  await page.goto('/');
-  const loginPanel = page.locator('#login');
-  await loginPanel.locator(`[data-login-os="${system}"]`).click();
-  if(dark) await loginPanel.locator('#loginDarkMode').click();
-  await loginPanel.locator('#username').fill('U2 Review');
-  await loginPanel.locator('#enter').click();
+  await startInstalledSession(page, { system, dark, displayName:'U2 Review' });
   await expect(page.locator('#blissosMenubar')).toBeVisible();
+}
+
+async function openAppFromSystemMenu(page, appId) {
+  await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+  const item = page.locator('#blissosAppleMenu [data-blissos-open-app="' + appId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function openSettingsTabFromSystemMenu(page, tabId) {
+  await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+  await page.locator('#blissosAppleMenu .has-submenu').first().hover();
+  const item = page.locator('#blissosAppleMenu [data-blissos-settings-tab="' + tabId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function focusAppFromApplicationMenu(page, appId) {
+  await page.locator('#blissosAppMenu').click();
+  const item = page.locator('#blissosAppMenuDrop [data-blissos-appmenu-app="' + appId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
 }
 
 async function takeCapture(page, name) {
@@ -252,11 +274,10 @@ test('Media Player menu actions follow focus and localize in English and Portugu
   await topMenu.locator('[data-blissos-menu="help"]').click();
   await expect(drop.locator('[data-menu-action="player:tips"]')).toContainText('Playback tips');
 
-  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
+  await openSettingsTabFromSystemMenu(page, 'language');
   const settings = page.locator('#windows #win_settings');
-  await settings.locator('[data-settings-open="language"]').click();
   await settings.locator('[data-set-lang="pt"]').click();
-  await page.locator('#blissosDock [data-dock-win-id="mediaplayer"]').click();
+  await focusAppFromApplicationMenu(page, 'mediaplayer');
   await topMenu.locator('[data-blissos-menu="view"]').click();
   await expect(topMenu.locator('[data-blissos-menu="file"]')).toHaveText('Arquivo');
   await expect(drop.locator('[data-menu-action="player:toggleShuffle"]')).toContainText('Aleatório');
@@ -289,18 +310,22 @@ test('Application Menu tracks the focused app and restores only windows hidden b
   const player = page.locator('#windows #win_mediaplayer');
   const playerInstance = await player.elementHandle();
   await player.locator('[data-action="min"]:visible').first().click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).toHaveClass(/minimized/);
-  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
-  await page.locator('#blissosDock [data-dock-win-id="music"]').click();
+  await expect(player).toBeHidden();
+  await openSettingsTabFromSystemMenu(page, 'general');
+  const settings = page.locator('#windows #win_settings');
+  const music = page.locator('#windows #win_music');
+  await expect(settings).toBeVisible();
+  await openAppFromSystemMenu(page, 'music');
+  await expect(music).toBeVisible();
   await trigger.click();
   await menu.locator('[data-blissos-appmenu-action="hide-others"]').click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="settings"]')).toHaveClass(/minimized/);
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).toHaveClass(/minimized/);
+  await expect(settings).toBeHidden();
+  await expect(player).toBeHidden();
   await trigger.click();
   await expect(menu.locator('[data-blissos-appmenu-action="show-all"]')).toBeEnabled();
   await menu.locator('[data-blissos-appmenu-action="show-all"]').click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="settings"]')).not.toHaveClass(/minimized/);
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).toHaveClass(/minimized/);
+  await expect(settings).toBeVisible();
+  await expect(player).toBeHidden();
   await expect(page.locator('#windows #win_mediaplayer')).toHaveCount(1);
 
   await page.setViewportSize({ width:390, height:560 });
@@ -311,15 +336,15 @@ test('Application Menu tracks the focused app and restores only windows hidden b
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(391);
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(561);
   await menu.locator('[data-blissos-appmenu-app="mediaplayer"]').click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).not.toHaveClass(/minimized/);
+  await expect(player).toBeVisible();
   await expect(trigger.locator('#blissosAppMenuLabel')).toHaveText('BLISS Media Player');
   expect(await player.evaluate((window, original) => window === original, playerInstance)).toBe(true);
   await trigger.click();
   await menu.locator('[data-blissos-appmenu-action="hide-app"]').click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).toHaveClass(/minimized/);
+  await expect(player).toBeHidden();
   await trigger.click();
   await menu.locator('[data-blissos-appmenu-action="show-all"]').click();
-  await expect(page.locator('#blissosDock [data-dock-win-id="mediaplayer"]')).not.toHaveClass(/minimized/);
+  await expect(player).toBeVisible();
   await page.setViewportSize({ width:1280, height:800 });
 });
 
@@ -458,7 +483,7 @@ test('U.2 R2 keeps menu contents centered and selection flush with the bar top',
   await takeMenuBarCapture(page, 'U2-R2-Dark-Application-Selected-Bar.png');
   await page.keyboard.press('Escape');
 
-  await page.locator('#blissosDock [data-dock-win-id="settings"]').click();
+  await openSettingsTabFromSystemMenu(page, 'appearance');
   await page.locator('#windows #win_settings [data-set-blissos-accent="yellow"]').click();
   await expect(page.locator('body')).toHaveAttribute('data-blissos-accent', 'yellow');
   await activateDesktopMenu();
@@ -468,4 +493,29 @@ test('U.2 R2 keeps menu contents centered and selection flush with the bar top',
   await expectSelectionCoversTopBorder(edit, accentSelection);
   await takeCapture(page, 'U2-R2-Dark-Accent-Selected.png');
   await takeMenuBarCapture(page, 'U2-R2-Dark-Accent-Selected-Bar.png');
+});
+
+test('Bliss98 boot, menu and Start load the canonical identity asset', async ({ page }) => {
+  await seedInstalledProfile(page.context(), { system:'bliss98', displayName:'Branding Validation' });
+  await page.goto('/');
+  const boot = page.locator('.boot-logo');
+  await expect(boot).toHaveAttribute('src', assets.bliss98);
+  await expect.poll(() => boot.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await enterSavedSystemLogin(page, 'bliss98');
+  const menu = page.locator('#blissosMenubar .blissos-menu-brand img');
+  const start = page.locator('#startBtn img[data-bliss-identity="bliss98-start"]');
+  await expect(menu).toHaveAttribute('src', assets.bliss98);
+  await expect.poll(() => menu.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(start).toHaveAttribute('src', assets.bliss98Taskbar);
+  await expect.poll(() => start.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  const otherXLogos=await page.evaluate(async paths => Promise.all(paths.map(async src => {
+    const image=new Image();
+    image.src=src;
+    await image.decode();
+    return {src:image.getAttribute('src'),loaded:image.complete&&image.naturalWidth>0};
+  })), [assets.xLogo,assets.xMetallicLogo]);
+  expect(otherXLogos).toEqual([
+    {src:assets.xLogo,loaded:true},
+    {src:assets.xMetallicLogo,loaded:true},
+  ]);
 });

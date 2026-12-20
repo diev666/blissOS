@@ -591,6 +591,18 @@ Eu sou o buffalo branco extinto`
         `;
       }
 
+      function renderSettingsUserPicture(picture, className=''){
+        if(!picture) return '';
+        const presentation = picture.presentation || {};
+        const fit = presentation.fit === 'cover' ? 'cover' : 'contain';
+        const position = typeof presentation.position === 'string' ? presentation.position : '50% 50%';
+        const scale = Number.isFinite(presentation.scale) ? presentation.scale : 1;
+        const offsetX = Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0;
+        const offsetY = Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0;
+        const style = `--settings-user-fit:${fit};--settings-user-position:${escapeHTML(position)};--settings-user-scale:${scale};--settings-user-offset-x:${offsetX}px;--settings-user-offset-y:${offsetY}px`;
+        return `<img class="${className}" src="${escapeHTML(picture.asset)}" alt="" style="${style}" />`;
+      }
+
       const CONTENT = {
         seeker: () => `
           <div class="seeker-shell" data-seeker-shell="1">
@@ -1225,10 +1237,27 @@ Eu sou o buffalo branco extinto`
           <div class="clothes-grid" id="dievInstagramGrid"></div>
           <div class="tiny clothes-status" id="dievInstagramStatus" data-i18n="diev.instagramLoading">${t('diev.instagramLoading')}</div>
         `,
-        settings: () => `
+        settings: () => {
+          const profile = window.BlissUserProfile?.get?.() || {};
+          const pictures = window.BlissUserProfile?.listPictures?.() || [];
+          const resolvedPicture = window.BlissUserProfile?.resolvePicture?.(profile.profilePictureId) || pictures[0] || null;
+          const initialPictureId = resolvedPicture?.id || '';
+          const pictureChoices = pictures.map(picture => `
+            <button class="settings-user-picture-choice" type="button" role="radio" data-user-picture-id="${escapeHTML(picture.id)}" aria-checked="${String(picture.id === initialPictureId)}" aria-label="${escapeHTML(picture.name)}" title="${escapeHTML(picture.name)}" tabindex="${picture.id === initialPictureId ? '0' : '-1'}">
+              <span class="settings-user-picture-choice-frame" data-picture-fit="${picture.presentation?.fit === 'cover' ? 'cover' : 'contain'}">${renderSettingsUserPicture(picture, 'settings-user-picture-choice-image')}</span>
+              <span class="settings-user-picture-choice-name">${escapeHTML(picture.name)}</span>
+            </button>
+          `).join('');
+          const buttonClass = state.settings.theme === 'blissos' && state.settings.blissosAqua
+            ? 'aqua-ui-bevel'
+            : state.settings.theme === 'blissos'
+              ? 'pui-button pui-bevel-button'
+              : 'btn bevel';
+          return `
           <div class="settings-shell">
             <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
               <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
+              <button class="settings-tab" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
               <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
               <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
               ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
@@ -1247,7 +1276,7 @@ Eu sou o buffalo branco extinto`
                     <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BlissOS.</div>
                     <div class="settings-block tiny">
                       <span data-i18n="settings.general.user">User:</span>
-                      <strong>${state.user ? state.user : t('settings.general.guest')}</strong>
+                      <strong data-user-profile-name="1">${state.user ? escapeHTML(state.user) : t('settings.general.guest')}</strong>
                     </div>
                     <div class="tiny">
                       <span data-i18n="settings.general.version">Version:</span>
@@ -1260,6 +1289,39 @@ Eu sou o buffalo branco extinto`
                     </div>
                   </div>
                 </div>
+              </div>
+              <div class="settings-panel" role="tabpanel" data-tab="user" id="settingsPanel_user" aria-labelledby="settingsTab_user">
+                <div class="settings-panel-header">
+                  <div class="settings-panel-icon">
+                    <img class="pixel" src="./assets/themes/bliss98/icons/user.png" data-settings-icon="user.png" width="48" height="48" alt="" />
+                  </div>
+                  <div>
+                    <strong data-i18n="settings.user.title">User</strong>
+                    <div class="tiny" data-i18n="settings.user.desc">Update your local profile.</div>
+                  </div>
+                </div>
+                <form class="settings-user-form ${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'platinum-ui' : ''}" data-user-settings-form novalidate>
+                  <div class="settings-user-layout">
+                    <div class="settings-user-sidebar">
+                      <div class="settings-user-avatar-frame" role="img" aria-label="${escapeHTML(resolvedPicture?.name || '')}" data-picture-fit="${resolvedPicture?.presentation?.fit === 'cover' ? 'cover' : 'contain'}" data-user-current-frame="1">
+                        ${renderSettingsUserPicture(resolvedPicture, 'settings-user-avatar')}
+                      </div>
+                      <button class="settings-user-change-picture ${buttonClass}" type="button" data-user-change-picture aria-expanded="false" aria-controls="settingsUserPictureGallery" data-i18n="settings.user.changePicture">Change Picture…</button>
+                    </div>
+                    <div class="settings-user-fields">
+                      <label for="settingsUserFullName" data-i18n="settings.user.fullName">Full name</label>
+                      <input class="settings-user-name" id="settingsUserFullName" name="displayName" type="text" maxlength="32" autocomplete="name" value="${escapeHTML(profile.displayName || '')}" aria-describedby="settingsUserError" data-user-name />
+                      <div class="settings-user-error" id="settingsUserError" role="alert" aria-live="polite" data-user-error hidden></div>
+                    </div>
+                  </div>
+                  <div class="settings-user-gallery" id="settingsUserPictureGallery" data-user-gallery role="radiogroup" aria-label="${escapeHTML(t('settings.user.galleryLabel'))}" data-i18n-aria="settings.user.galleryLabel" hidden>
+                    ${pictureChoices}
+                  </div>
+                  <div class="settings-user-footer">
+                    <button class="settings-user-apply ${buttonClass}" type="submit" data-i18n="settings.user.apply">Apply</button>
+                  </div>
+                  <div class="settings-user-status" role="status" aria-live="polite" data-user-status></div>
+                </form>
               </div>
               <div class="settings-panel" role="tabpanel" data-tab="language" id="settingsPanel_language">
                 <div class="settings-panel-header">
@@ -1823,7 +1885,8 @@ Eu sou o buffalo branco extinto`
               </div>
             </div>
           </div>
-        `,
+        `;
+        },
       };
 
 

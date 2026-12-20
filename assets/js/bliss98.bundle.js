@@ -46,6 +46,7 @@
 
       const state = {
         user: null,
+        userProfile: null,
         windows: new Map(),
         zTop: 10,
         activeWindowId: null,
@@ -178,6 +179,7 @@
         gridSnap: true,
         autoPlayTimer: null,
         didAutoPlayThisSession: false,
+        startupAppsLaunched: false,
       };
       
 
@@ -1050,6 +1052,7 @@ const AQUA_ICON_MAP = {
   'poetry.png': 'poetry.png',
   'poetry2.png': 'poetry2.png',
   'settings.png': 'settings.png',
+  'user.png': 'user.png',
   'contact.png': 'contact.png',
   'computer.png': 'computer.png',
   'desktop.png': 'desktop.png',
@@ -3966,15 +3969,22 @@ function getGameRegistryDiagnostics(){
 
 const GAMES_PLAY_STATS_KEY = 'bliss98_games_play_stats_v1';
 
-function getGamesPlayStatsStorageKey(){
-  const user = String(state.user || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
+function getLegacyGamesPlayStatsStorageKey(userName=state.user){
+  const user = String(userName || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
   return `${GAMES_PLAY_STATS_KEY}:${encodeURIComponent(user || 'default')}`;
 }
 
-function getGamesPlayStats(){
+function getGamesPlayStatsStorageKey(){
+  const profileId = state.userProfile && String(state.userProfile.id || '').trim();
+  return profileId
+    ? `${GAMES_PLAY_STATS_KEY}:profile:${encodeURIComponent(profileId)}`
+    : getLegacyGamesPlayStatsStorageKey();
+}
+
+function parseGamesPlayStats(raw){
   try{
-    const parsed = JSON.parse(safeStorage.getItem(getGamesPlayStatsStorageKey()) || '{}');
-    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const parsed = JSON.parse(raw || '{}');
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const stats = {};
     Object.entries(parsed).forEach(([id, entry])=>{
       if(!entry || typeof entry !== 'object') return;
@@ -3985,6 +3995,29 @@ function getGamesPlayStats(){
       if(count > 0) stats[id] = { count, lastPlayedAt };
     });
     return stats;
+  } catch {
+    return null;
+  }
+}
+
+function getGamesPlayStats(){
+  try{
+    const storageKey = getGamesPlayStatsStorageKey();
+    const currentRaw = safeStorage.getItem(storageKey);
+    if(currentRaw !== null) return parseGamesPlayStats(currentRaw) || {};
+
+    const profileName = state.userProfile?.displayName ?? state.user;
+    const legacyKey = getLegacyGamesPlayStatsStorageKey(profileName);
+    const legacyRaw = safeStorage.getItem(legacyKey);
+    if(legacyRaw === null) return {};
+    const legacyStats = parseGamesPlayStats(legacyRaw);
+    if(!legacyStats) return {};
+
+    // Copy into the stable profile namespace; keep the old key as a recovery source.
+    if(state.userProfile?.id){
+      safeStorage.setItem(storageKey, JSON.stringify(legacyStats));
+    }
+    return legacyStats;
   } catch {
     return {};
   }
@@ -10006,7 +10039,7 @@ function initClothesWindow(winEl){
 
   const aquaGroups = [
     { id:'personal', title:t('settings.aqua.category.personal'), tabs:['appearance', 'language', 'dock'] },
-    { id:'system', title:t('settings.aqua.category.system'), tabs:['general', 'sound', 'system', 'performance'] },
+    { id:'system', title:t('settings.aqua.category.system'), tabs:['general', 'user', 'sound', 'system', 'performance'] },
   ];
 
   const ensureAquaLayout = ()=>{
@@ -10265,6 +10298,126 @@ function initClothesWindow(winEl){
     });
   };
   bindWallpaperSlider();
+
+  const bindUserSettings = ()=>{
+    const form = win.querySelector('[data-user-settings-form]');
+    if(!form || form.dataset.userSettingsBound === '1') return;
+    form.dataset.userSettingsBound = '1';
+    const input = form.querySelector('[data-user-name]');
+    const gallery = form.querySelector('[data-user-gallery]');
+    const changeButton = form.querySelector('[data-user-change-picture]');
+    const frame = form.querySelector('[data-user-current-frame]');
+    const preview = frame?.querySelector('.settings-user-avatar');
+    const error = form.querySelector('[data-user-error]');
+    const status = form.querySelector('[data-user-status]');
+    if(!input || !gallery || !frame || !preview) return;
+    const pictures = window.BlissUserProfile?.listPictures?.() || [];
+
+    const setPicturePresentation = (image, picture)=>{
+      if(!image || !picture) return;
+      const presentation = picture.presentation || {};
+      image.src = picture.asset;
+      image.style.setProperty('--settings-user-fit', presentation.fit === 'cover' ? 'cover' : 'contain');
+      image.style.setProperty('--settings-user-position', typeof presentation.position === 'string' ? presentation.position : '50% 50%');
+      image.style.setProperty('--settings-user-scale', String(Number.isFinite(presentation.scale) ? presentation.scale : 1));
+      image.style.setProperty('--settings-user-offset-x', `${Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0}px`);
+      image.style.setProperty('--settings-user-offset-y', `${Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0}px`);
+    };
+    const setError = key=>{
+      if(!error) return;
+      error.textContent = key ? t(key) : '';
+      error.hidden = !key;
+      input.setAttribute('aria-invalid', key ? 'true' : 'false');
+    };
+    const selectPicture = (button, focus=false)=>{
+      const picture = pictures.find(item => item.id === button?.dataset.userPictureId);
+      if(!picture) return;
+      gallery.querySelectorAll('[data-user-picture-id]').forEach(choice=>{
+        const selected = choice === button;
+        choice.setAttribute('aria-checked', String(selected));
+        choice.tabIndex = selected ? 0 : -1;
+      });
+      gallery.dataset.pictureDirty = '1';
+      frame.dataset.pictureFit = picture.presentation?.fit === 'cover' ? 'cover' : 'contain';
+      frame.setAttribute('aria-label', picture.name);
+      setPicturePresentation(preview, picture);
+      if(focus) button.focus();
+      if(status) status.textContent = '';
+    };
+
+    changeButton?.addEventListener('click', ()=>{
+      const opening = gallery.hidden;
+      gallery.hidden = !opening;
+      changeButton.setAttribute('aria-expanded', String(opening));
+      if(opening){
+        const selected = gallery.querySelector('[aria-checked="true"]') || gallery.querySelector('[data-user-picture-id]');
+        selected?.focus();
+      } else {
+        changeButton.focus();
+      }
+    });
+    gallery.addEventListener('click', event=>{
+      const button = event.target.closest?.('[data-user-picture-id]');
+      if(button) selectPicture(button);
+    });
+    gallery.addEventListener('keydown', event=>{
+      const choices = Array.from(gallery.querySelectorAll('[data-user-picture-id]'));
+      if(!choices.length) return;
+      const index = choices.indexOf(event.target.closest?.('[data-user-picture-id]'));
+      if(index < 0) return;
+      let next = index;
+      if(event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % choices.length;
+      else if(event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + choices.length) % choices.length;
+      else if(event.key === 'Home') next = 0;
+      else if(event.key === 'End') next = choices.length - 1;
+      else return;
+      event.preventDefault();
+      selectPicture(choices[next], true);
+      choices[next].scrollIntoView({ block:'nearest', inline:'nearest' });
+    });
+    input.addEventListener('input', ()=>{
+      if(error && !error.hidden) setError(null);
+      if(status) status.textContent = '';
+    });
+    form.addEventListener('submit', event=>{
+      event.preventDefault();
+      const name = input.value.trim();
+      if(!name){
+        setError('settings.user.nameRequired');
+        status && (status.textContent = '');
+        input.focus();
+        return;
+      }
+      if(name.length > 32 || /[\u0000-\u001f\u007f]/.test(name)){
+        setError('settings.user.nameInvalid');
+        status && (status.textContent = '');
+        input.focus();
+        return;
+      }
+      const current = window.BlissUserProfile?.get?.();
+      if(!current || typeof window.BlissUserProfile?.update !== 'function'){
+        setError('settings.user.saveError');
+        return;
+      }
+      const selected = gallery.querySelector('[aria-checked="true"]')?.dataset.userPictureId;
+      const profilePictureId = gallery.dataset.pictureDirty === '1'
+        ? (selected || current.profilePictureId)
+        : current.profilePictureId;
+      const updated = window.BlissUserProfile.update({ displayName:name, profilePictureId });
+      const persisted = window.BlissUserProfile.get();
+      if(updated.id !== current.id || persisted.id !== current.id
+        || persisted.displayName !== name || persisted.profilePictureId !== profilePictureId){
+        setError('settings.user.saveError');
+        status && (status.textContent = '');
+        return;
+      }
+      setError(null);
+      gallery.dataset.pictureDirty = '0';
+      if(status) status.textContent = t('settings.user.saved');
+      win.querySelectorAll('[data-user-profile-name]').forEach(label=>{ label.textContent = name; });
+    });
+  };
+  bindUserSettings();
 
   tabs.forEach((tab, idx) => {
     tab.addEventListener('click', ()=>{
@@ -12441,7 +12594,7 @@ function isInFolder(id){
 
 function isDesktopVisibleItem(item){
   if(!item || item.parentId != null) return false;
-  if(item.id === 'trash' && state.settings.theme === 'blissos') return false;
+  if(item.id === 'trash' && getCurrentOsThemeChoice() === 'blissaqua') return false;
   if(item.id !== 'trash' && state.trash.has(item.id)) return false;
   if(item.type === 'game-shortcut') return item.hiddenByDefault !== true;
   if(item.type === 'app'){
@@ -14972,7 +15125,57 @@ const I18N = {
           'login.hint': 'Hint: Ignorance is BLISS',
           'login.clear': 'Clear',
           'login.enter': 'Enter',
+          'systemLogin.enter': 'Enter',
+          'systemLogin.98Title': 'Bliss98 Logon',
+          'systemLogin.welcomeBack': 'Welcome back',
+          'systemLogin.account': 'User name',
+          'systemLogin.enterProfile': 'Enter as',
+          'systemLogin.welcomePlatinum': 'Welcome to Bliss OS',
+          'systemLogin.help': 'Help',
+          'systemLogin.helpText': 'Select your saved profile to enter BlissOS. Use the controls below to sleep, restart or shut down.',
+          'systemLogin.loginIndicator': 'Login',
+          'systemLogin.sleep': 'Sleep',
+          'systemLogin.restart': 'Restart',
+          'systemLogin.shutdown': 'Shut Down',
+          'systemLogin.shutdownTitle': 'The system is shut down.',
+          'systemLogin.shutdownBlocked': 'Your browser may prevent this tab from closing. You can close it manually.',
+          'systemLogin.return': 'Return to login',
+          'systemLogin.network': 'Network status',
+          'systemLogin.online': 'Online',
+          'systemLogin.offline': 'Offline',
+          'systemLogin.wake': 'Move, tap or press a key to wake',
+          'systemLogin.powerControls': 'Power controls',
           'login.copyright': '© BLISS / DIEV — {platform}',
+          'installer.title': 'BlissOS Installer',
+          'installer.stepsLabel': 'Installation progress',
+          'installer.systemsLabel': 'BlissOS systems',
+          'installer.step.welcome': 'Welcome',
+          'installer.step.profile': 'Profile Picture',
+          'installer.step.system': 'System',
+          'installer.step.install': 'Install',
+          'installer.tagline': 'IGNORANCE IS BLISS.',
+          'installer.welcome.title': 'Welcome to the BlissOS Installer',
+          'installer.welcome.copy': "Make BlissOS your own. Enter your name and choose the operating system you'd like to explore. You can change both later in Settings.",
+          'installer.name': 'Your name',
+          'installer.namePlaceholder': 'Enter your name',
+          'installer.localNote': 'Your profile stays on this device.',
+          'installer.continue': 'Continue',
+          'installer.back': 'Go Back',
+          'installer.install': 'Install',
+          'installer.dark.on': 'Dark Mode: On',
+          'installer.dark.off': 'Dark Mode: Off',
+          'installer.profile.title': 'Choose your profile picture',
+          'installer.profile.copy': 'Select a picture for your login screen. You can change it later in Settings.',
+          'installer.profile.galleryLabel': 'Select your profile picture. Use arrow keys to move between pictures.',
+          'installer.profile.selected': 'Selected: {name}',
+          'installer.system.title': 'Choose which OS you want to install:',
+          'installer.system.copy': "Select the system you'd like to explore. You can change your choice later in Settings.",
+          'installer.system.bliss98Description': 'Bliss OS from 1998',
+          'installer.system.platinumDescription': 'Bliss OS from 1999',
+          'installer.system.xDescription': 'Bliss OS from 2011',
+          'installer.starting': 'Starting your system…',
+          'installer.storageError': 'The profile could not be saved on this device. Check local storage and try again.',
+          'installer.installError': 'Installation could not be completed. Your profile remains incomplete; try again.',
 
           'common.soon': 'Soon.',
           'common.ok': 'OK',
@@ -15356,6 +15559,7 @@ const I18N = {
 
           'settings.title': 'Settings',
           'settings.tab.general': 'General',
+          'settings.tab.user': 'User',
           'settings.tab.language': 'Language',
           'settings.tab.appearance': 'Appearance',
           'settings.tab.dock': 'Dock',
@@ -15367,6 +15571,16 @@ const I18N = {
           'settings.general.desc': 'System properties and preferences for {platform}.',
           'settings.general.user': 'User:',
           'settings.general.guest': 'Guest',
+          'settings.user.title': 'User',
+          'settings.user.desc': 'Update your local profile.',
+          'settings.user.fullName': 'Full name',
+          'settings.user.changePicture': 'Change Picture…',
+          'settings.user.apply': 'Apply',
+          'settings.user.galleryLabel': 'Profile pictures',
+          'settings.user.nameRequired': 'Enter a name to continue.',
+          'settings.user.nameInvalid': 'Use up to 32 characters without control characters.',
+          'settings.user.saveError': 'The profile could not be saved on this device. Try again.',
+          'settings.user.saved': 'Changes applied.',
           'settings.general.version': 'Version:',
           'settings.general.registeredTo': 'Registered to:',
           'settings.general.registeredName': 'A Bad Motherfucker',
@@ -15790,7 +16004,57 @@ const I18N = {
           'login.hint': 'Dica: Ignorância é BLISS',
           'login.clear': 'Limpar',
           'login.enter': 'Entrar',
+          'systemLogin.enter': 'Entrar',
+          'systemLogin.98Title': 'Entrada do Bliss98',
+          'systemLogin.welcomeBack': 'Boas-vindas de volta',
+          'systemLogin.account': 'Nome de usuário',
+          'systemLogin.enterProfile': 'Entrar como',
+          'systemLogin.welcomePlatinum': 'Boas-vindas ao Bliss OS',
+          'systemLogin.help': 'Ajuda',
+          'systemLogin.helpText': 'Selecione seu perfil salvo para entrar no BlissOS. Use os controles abaixo para suspender, reiniciar ou desligar.',
+          'systemLogin.loginIndicator': 'Entrada',
+          'systemLogin.sleep': 'Suspender',
+          'systemLogin.restart': 'Reiniciar',
+          'systemLogin.shutdown': 'Desligar',
+          'systemLogin.shutdownTitle': 'O sistema está desligado.',
+          'systemLogin.shutdownBlocked': 'Seu navegador pode impedir o fechamento desta aba. Você pode fechá-la manualmente.',
+          'systemLogin.return': 'Voltar ao início de sessão',
+          'systemLogin.network': 'Estado da rede',
+          'systemLogin.online': 'Conectado',
+          'systemLogin.offline': 'Desconectado',
+          'systemLogin.wake': 'Mova o ponteiro, toque ou pressione uma tecla para despertar',
+          'systemLogin.powerControls': 'Controles de energia',
           'login.copyright': '© BLISS / DIEV — {platform}',
+          'installer.title': 'Instalador BlissOS',
+          'installer.stepsLabel': 'Progresso da instalação',
+          'installer.systemsLabel': 'Sistemas BlissOS',
+          'installer.step.welcome': 'Boas-vindas',
+          'installer.step.profile': 'Foto do perfil',
+          'installer.step.system': 'Sistema',
+          'installer.step.install': 'Instalar',
+          'installer.tagline': 'IGNORANCE IS BLISS.',
+          'installer.welcome.title': 'Bem-vindo ao Instalador BlissOS',
+          'installer.welcome.copy': 'Personalize o BlissOS. Digite seu nome e escolha o sistema operacional que deseja conhecer. Você poderá alterar ambos depois em Ajustes.',
+          'installer.name': 'Seu nome',
+          'installer.namePlaceholder': 'Digite seu nome',
+          'installer.localNote': 'Seu perfil permanece neste dispositivo.',
+          'installer.continue': 'Continuar',
+          'installer.back': 'Voltar',
+          'installer.install': 'Instalar',
+          'installer.dark.on': 'Modo Escuro: Ativado',
+          'installer.dark.off': 'Modo Escuro: Desativado',
+          'installer.profile.title': 'Escolha sua foto de perfil',
+          'installer.profile.copy': 'Escolha uma foto para sua tela de entrada. Você poderá alterá-la depois em Ajustes.',
+          'installer.profile.galleryLabel': 'Escolha sua foto de perfil. Use as setas do teclado para navegar entre as fotos.',
+          'installer.profile.selected': 'Selecionada: {name}',
+          'installer.system.title': 'Escolha qual sistema instalar:',
+          'installer.system.copy': 'Selecione o sistema que deseja conhecer. Você poderá alterar sua escolha depois em Ajustes.',
+          'installer.system.bliss98Description': 'Bliss OS de 1998',
+          'installer.system.platinumDescription': 'Bliss OS de 1999',
+          'installer.system.xDescription': 'Bliss OS de 2011',
+          'installer.starting': 'Iniciando seu sistema…',
+          'installer.storageError': 'Não foi possível salvar o perfil neste dispositivo. Verifique o armazenamento local e tente novamente.',
+          'installer.installError': 'Não foi possível concluir a instalação. Seu perfil continua incompleto; tente novamente.',
 
           'common.soon': 'Em breve.',
           'common.ok': 'OK',
@@ -16170,6 +16434,7 @@ const I18N = {
 
           'settings.title': 'Configurações',
           'settings.tab.general': 'Geral',
+          'settings.tab.user': 'Usuário',
           'settings.tab.language': 'Idioma',
           'settings.tab.appearance': 'Aparência',
           'settings.tab.dock': 'Dock',
@@ -16181,6 +16446,16 @@ const I18N = {
           'settings.general.desc': 'Propriedades e ajustes do {platform}.',
           'settings.general.user': 'Usuário:',
           'settings.general.guest': 'Convidado',
+          'settings.user.title': 'Usuário',
+          'settings.user.desc': 'Atualize seu perfil local.',
+          'settings.user.fullName': 'Nome completo',
+          'settings.user.changePicture': 'Alterar foto…',
+          'settings.user.apply': 'Aplicar',
+          'settings.user.galleryLabel': 'Fotos de perfil',
+          'settings.user.nameRequired': 'Digite um nome para continuar.',
+          'settings.user.nameInvalid': 'Use até 32 caracteres e não inclua caracteres de controle.',
+          'settings.user.saveError': 'Não foi possível salvar o perfil neste dispositivo. Tente novamente.',
+          'settings.user.saved': 'Alterações aplicadas.',
           'settings.general.version': 'Versão:',
           'settings.general.registeredTo': 'Registrado para:',
           'settings.general.registeredName': 'A Bad Motherfucker',
@@ -16605,39 +16880,12 @@ const I18N = {
           x: 'Bliss X'
         })
       });
-      const BLISS_IDENTITY_ASSETS = Object.freeze({
-        favicon: './assets/branding/favicons/bliss favicon.png',
-        systems: Object.freeze({
-          bliss98: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
-          blissos: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
-          blissaqua: Object.freeze({
-            logo: './assets/themes/aqua/icons/Bliss X Logo.png',
-            metallicLogo: './assets/themes/aqua/icons/bliss X metallic logo.png',
-            menuBarLight: './assets/themes/aqua/icons/Bliss X top menu bar icon.png',
-            menuBarDark: './assets/themes/aqua/icons/Bliss X rainbow logo.png'
-          })
-        }),
-        applicationMenu: Object.freeze({
-          seeker: './assets/themes/blissos/icons/seeker e blissOS application menu icon.png'
-        })
-      });
+      const BLISS_IDENTITY_ASSETS = window.BLISS_IDENTITY_ASSETS;
 
       function resolveBlissIdentityAsset(surface, options={}){
         const system = options.system || getCurrentOsThemeChoice();
         const mode = options.mode || (system === 'blissaqua' && state.settings.blissosDarkMode ? 'dark' : 'light');
-        if(surface === 'favicon') return BLISS_IDENTITY_ASSETS.favicon;
-        if(surface === 'systemMenuBar'){
-          if(system === 'blissaqua'){
-            return mode === 'dark'
-              ? BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarDark
-              : BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarLight;
-          }
-          return BLISS_IDENTITY_ASSETS.systems[system]?.menuBar || BLISS_IDENTITY_ASSETS.systems.bliss98.menuBar;
-        }
-        if(surface === 'applicationMenuSeeker') return BLISS_IDENTITY_ASSETS.applicationMenu.seeker;
-        if(surface === 'blissXLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.logo;
-        if(surface === 'blissXMetallicLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.metallicLogo;
-        return null;
+        return window.resolveBlissIdentityAssetBase(surface, Object.assign({}, options, { system, mode }));
       }
 
       function applyBlissSystemBranding(){
@@ -17972,7 +18220,7 @@ const I18N = {
       const SHARED_THEME_ICON_FILES = new Set([
         'amazonmusic.png', 'applemusic.png', 'spotify.png', 'deezer.png',
         'youtubemusic.png', 'soundcloud.png', 'snake.png', 'dope-skate.png',
-        'bliss.png', 'games.png', 'music.png', 'performance.png',
+        'bliss.png', 'music.png', 'performance.png',
         'minesweeper.png', 'mine.png', 'red-flag.svg',
       ]);
 
@@ -18802,6 +19050,18 @@ Eu sou o buffalo branco extinto`
         `;
       }
 
+      function renderSettingsUserPicture(picture, className=''){
+        if(!picture) return '';
+        const presentation = picture.presentation || {};
+        const fit = presentation.fit === 'cover' ? 'cover' : 'contain';
+        const position = typeof presentation.position === 'string' ? presentation.position : '50% 50%';
+        const scale = Number.isFinite(presentation.scale) ? presentation.scale : 1;
+        const offsetX = Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0;
+        const offsetY = Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0;
+        const style = `--settings-user-fit:${fit};--settings-user-position:${escapeHTML(position)};--settings-user-scale:${scale};--settings-user-offset-x:${offsetX}px;--settings-user-offset-y:${offsetY}px`;
+        return `<img class="${className}" src="${escapeHTML(picture.asset)}" alt="" style="${style}" />`;
+      }
+
       const CONTENT = {
         seeker: () => `
           <div class="seeker-shell" data-seeker-shell="1">
@@ -19436,10 +19696,27 @@ Eu sou o buffalo branco extinto`
           <div class="clothes-grid" id="dievInstagramGrid"></div>
           <div class="tiny clothes-status" id="dievInstagramStatus" data-i18n="diev.instagramLoading">${t('diev.instagramLoading')}</div>
         `,
-        settings: () => `
+        settings: () => {
+          const profile = window.BlissUserProfile?.get?.() || {};
+          const pictures = window.BlissUserProfile?.listPictures?.() || [];
+          const resolvedPicture = window.BlissUserProfile?.resolvePicture?.(profile.profilePictureId) || pictures[0] || null;
+          const initialPictureId = resolvedPicture?.id || '';
+          const pictureChoices = pictures.map(picture => `
+            <button class="settings-user-picture-choice" type="button" role="radio" data-user-picture-id="${escapeHTML(picture.id)}" aria-checked="${String(picture.id === initialPictureId)}" aria-label="${escapeHTML(picture.name)}" title="${escapeHTML(picture.name)}" tabindex="${picture.id === initialPictureId ? '0' : '-1'}">
+              <span class="settings-user-picture-choice-frame" data-picture-fit="${picture.presentation?.fit === 'cover' ? 'cover' : 'contain'}">${renderSettingsUserPicture(picture, 'settings-user-picture-choice-image')}</span>
+              <span class="settings-user-picture-choice-name">${escapeHTML(picture.name)}</span>
+            </button>
+          `).join('');
+          const buttonClass = state.settings.theme === 'blissos' && state.settings.blissosAqua
+            ? 'aqua-ui-bevel'
+            : state.settings.theme === 'blissos'
+              ? 'pui-button pui-bevel-button'
+              : 'btn bevel';
+          return `
           <div class="settings-shell">
             <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
               <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
+              <button class="settings-tab" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
               <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
               <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
               ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
@@ -19458,7 +19735,7 @@ Eu sou o buffalo branco extinto`
                     <div class="tiny" data-i18n="settings.general.desc">System properties and preferences for BlissOS.</div>
                     <div class="settings-block tiny">
                       <span data-i18n="settings.general.user">User:</span>
-                      <strong>${state.user ? state.user : t('settings.general.guest')}</strong>
+                      <strong data-user-profile-name="1">${state.user ? escapeHTML(state.user) : t('settings.general.guest')}</strong>
                     </div>
                     <div class="tiny">
                       <span data-i18n="settings.general.version">Version:</span>
@@ -19471,6 +19748,39 @@ Eu sou o buffalo branco extinto`
                     </div>
                   </div>
                 </div>
+              </div>
+              <div class="settings-panel" role="tabpanel" data-tab="user" id="settingsPanel_user" aria-labelledby="settingsTab_user">
+                <div class="settings-panel-header">
+                  <div class="settings-panel-icon">
+                    <img class="pixel" src="./assets/themes/bliss98/icons/user.png" data-settings-icon="user.png" width="48" height="48" alt="" />
+                  </div>
+                  <div>
+                    <strong data-i18n="settings.user.title">User</strong>
+                    <div class="tiny" data-i18n="settings.user.desc">Update your local profile.</div>
+                  </div>
+                </div>
+                <form class="settings-user-form ${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'platinum-ui' : ''}" data-user-settings-form novalidate>
+                  <div class="settings-user-layout">
+                    <div class="settings-user-sidebar">
+                      <div class="settings-user-avatar-frame" role="img" aria-label="${escapeHTML(resolvedPicture?.name || '')}" data-picture-fit="${resolvedPicture?.presentation?.fit === 'cover' ? 'cover' : 'contain'}" data-user-current-frame="1">
+                        ${renderSettingsUserPicture(resolvedPicture, 'settings-user-avatar')}
+                      </div>
+                      <button class="settings-user-change-picture ${buttonClass}" type="button" data-user-change-picture aria-expanded="false" aria-controls="settingsUserPictureGallery" data-i18n="settings.user.changePicture">Change Picture…</button>
+                    </div>
+                    <div class="settings-user-fields">
+                      <label for="settingsUserFullName" data-i18n="settings.user.fullName">Full name</label>
+                      <input class="settings-user-name" id="settingsUserFullName" name="displayName" type="text" maxlength="32" autocomplete="name" value="${escapeHTML(profile.displayName || '')}" aria-describedby="settingsUserError" data-user-name />
+                      <div class="settings-user-error" id="settingsUserError" role="alert" aria-live="polite" data-user-error hidden></div>
+                    </div>
+                  </div>
+                  <div class="settings-user-gallery" id="settingsUserPictureGallery" data-user-gallery role="radiogroup" aria-label="${escapeHTML(t('settings.user.galleryLabel'))}" data-i18n-aria="settings.user.galleryLabel" hidden>
+                    ${pictureChoices}
+                  </div>
+                  <div class="settings-user-footer">
+                    <button class="settings-user-apply ${buttonClass}" type="submit" data-i18n="settings.user.apply">Apply</button>
+                  </div>
+                  <div class="settings-user-status" role="status" aria-live="polite" data-user-status></div>
+                </form>
               </div>
               <div class="settings-panel" role="tabpanel" data-tab="language" id="settingsPanel_language">
                 <div class="settings-panel-header">
@@ -20034,7 +20344,8 @@ Eu sou o buffalo branco extinto`
               </div>
             </div>
           </div>
-        `,
+        `;
+        },
       };
 
 
@@ -21077,11 +21388,16 @@ function refreshICalLanguage(win){
         document.addEventListener('pointerdown', mpUnlockAudioContext, true);
       }
       const MP_FALLBACK_TRACKS = [
-        { file: '6-years.flac', title: '6 Years' },
+        { file: '6 Years Like This.flac', title: '6 Years Like This' },
         { file: 'hard-enough.flac', title: 'Hard Enough' },
         { file: 'sorry-for-my-rage.flac', title: 'Sorry For My Rage' },
         { file: 'talking-about.flac', title: 'Talking About' },
-        { file: 'wow.flac', title: 'WOW' }
+        { file: 'wow.flac', title: 'WOW' },
+        { file: 'on my void.flac', title: 'On My Void' },
+        { file: 'Living is everything (mastered).flac', title: 'Living is Everything', artist:'DIEV, Sujeirapermanente' },
+        { file: 'Still All Good (mastered).flac', title: 'Still All Good' },
+        { file: 'Tell me (mastered).wav', title: 'Tell Me' },
+        { file: 'floating.flac', title: 'Floating' }
       ];
 
       function mpSafeTitleFromFilename(name){
@@ -22172,12 +22488,14 @@ registerBlissOSMenuActionProvider('mediaplayer', function(menuKey){
 /* ===== Module: 06-shell-and-windowing.js ===== */
 
       function setUser(name){
-        state.user = name;
-        safeStorage.setItem('bliss98_user', name);
-        $('#who').textContent = name ? name : '';
+        const profile = window.BlissUserProfile?.update({ displayName:String(name || '') });
+        state.user = profile ? (profile.displayName || null) : (name || null);
+        const identity = $('#who');
+        if(identity) identity.textContent = state.user || '';
       }
 
       function showDesktop(){
+        window.hideSystemLogin?.();
         $('#login').classList.add('hidden');
         $('#desktop').classList.remove('hidden');
         window.BlissPlatinumControlStrip?.render();
@@ -22205,16 +22523,21 @@ registerBlissOSMenuActionProvider('mediaplayer', function(menuKey){
       let logoffInProgress = false;
 
       function showLogin(playBoot = false){
+        state.startupAppsLaunched = false;
         if(isPlatinumSystemMenu()){
           closeBlissOSMenu();
           closeBlissOSAppMenu();
         }
         $('#desktop').classList.add('hidden');
-        $('#login').classList.remove('hidden');
+        $('#login').classList.add('hidden');
+        const loginShown = window.showSystemLogin?.();
+        if(!loginShown){
+          $('#login').classList.remove('hidden');
+          syncLoginOsButtons();
+          $('#username').focus();
+        }
         closeTaskbarCalendar();
         updateMatrixEffect();
-        syncLoginOsButtons();
-        $('#username').focus();
         if(playBoot && areSystemSoundsEnabled() && SFX.boot && !SFX.boot.played){
           playSfxOnce('boot', { allowPending: true }).then((ok)=>{
             if(!ok && !SFX.boot.played) armBootUnlock();
@@ -22297,6 +22620,27 @@ function desktopPositionsOverlap(a, b, metrics){
     && a.y < b.y + metrics.tileHeight && a.y + metrics.tileHeight > b.y;
 }
 
+function getPlatinumTrashFallbackPosition(metrics, reserved){
+  const cols = Math.max(1, metrics.cols);
+  const rows = Math.max(1, Math.min(metrics.visibleRows || metrics.rows, metrics.rows));
+  const margin = metrics.margin;
+  for(let row = rows - 1; row >= 0; row--){
+    for(let col = 0; col < cols; col++){
+      const candidate = {
+        x: metrics.width - margin - metrics.tileWidth - col * metrics.stepX,
+        y: margin + row * metrics.stepY,
+      };
+      const fits = candidate.x >= 0 && candidate.y >= 0
+        && candidate.x + metrics.tileWidth <= metrics.width
+        && candidate.y + metrics.tileHeight <= metrics.height;
+      if(fits && !reserved.some(other => desktopPositionsOverlap(candidate, other, metrics))){
+        return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 function renderIcons(){
   const grid = $('#iconGrid');
   if(!grid) return;
@@ -22359,7 +22703,11 @@ function renderIcons(){
     });
     pending.forEach(item => {
       let pos;
+      if(item.id === 'trash' && getCurrentOsThemeChoice() === 'blissos'){
+        pos = getPlatinumTrashFallbackPosition(metrics, reserved);
+      }
       for(let index = 0; index < metrics.cols * metrics.rows; index++){
+        if(pos) break;
         const candidate = getOrganizedDesktopPosition(index, metrics);
         if(!reserved.some(other => desktopPositionsOverlap(candidate, other, metrics))){
           pos = candidate;
@@ -26899,6 +27247,7 @@ function renderBlissOSAppleMenu(){
     : 'settings.tab.dock';
   const settingsTabs = [
     { id:'general', icon:'./assets/themes/bliss98/icons/computer.png', labelKey:'settings.tab.general' },
+    { id:'user', icon:'./assets/themes/bliss98/icons/user.png', labelKey:'settings.tab.user' },
     { id:'language', icon:'./assets/themes/bliss98/icons/language.png', labelKey:'settings.tab.language' },
     { id:'appearance', icon:'./assets/themes/bliss98/icons/appearance.png', labelKey:'settings.tab.appearance' },
     { id:'dock', icon:'./assets/themes/blissos/icons/dock.png', labelKey:dockSettingsLabelKey },
@@ -28479,6 +28828,11 @@ document.addEventListener('scroll', event => {
 
       function syncLoginOsButtons(){
         const current = getCurrentOsThemeChoice();
+        const startLogo = document.querySelector('#startBtn img[data-bliss-identity="bliss98-start"]');
+        const startAsset = window.resolveBlissIdentityAssetBase?.('bliss98Taskbar', { system:'bliss98' });
+        if(startLogo && startAsset && startLogo.getAttribute('src') !== startAsset){
+          startLogo.setAttribute('src', startAsset);
+        }
         $$('[data-login-os]').forEach(btn => {
           const btnOs = normalizeOsThemeChoice(btn.dataset.loginOs || 'bliss98');
           btn.classList.toggle('pressed', btnOs === current);
@@ -28528,16 +28882,24 @@ document.addEventListener('scroll', event => {
         syncLoginOsButtons();
       }
 
-      function enter(){
+      function enter(options={}){
         const name = $('#username').value.trim() || 'Anonymous';
         $('#username').value = name;
-        state.didAutoPlayThisSession = false;
         setUser(name);
         showDesktop();
-        if(!state.windows.has('mediaplayer')) openApp('mediaplayer');
-        if(!state.windows.has('music')) openApp('music');
-        schedulePlayerAutoplay();
+        if(options.openWelcomeApps !== false && !state.startupAppsLaunched){
+          state.startupAppsLaunched = true;
+          state.didAutoPlayThisSession = false;
+          // Reuse existing windows after Log out, restoring the approved stack;
+          // this guard runs once per login session, so closing either app during
+          // the active session will not cause it to reopen on a later entry call.
+          openApp('mediaplayer');
+          openApp('music');
+          schedulePlayerAutoplay();
+        }
       }
+
+      window.enterBlissDesktop = function(options={}){ enter(options); };
 
       $('#enter').addEventListener('click', enter);
       $('#username').addEventListener('keydown', (e)=>{ if(e.key==='Enter') enter(); });
@@ -28552,7 +28914,7 @@ document.addEventListener('scroll', event => {
       syncLoginOsButtons();
 
       $('#clearProfile').addEventListener('click', ()=>{
-        safeStorage.removeItem('bliss98_user');
+        window.BlissUserProfile?.clearDisplayName();
         $('#username').value = '';
         $('#username').focus();
       });
@@ -32170,15 +32532,24 @@ window.addEventListener('resize', ()=>{
     const buttons = new Map();
     let complete;
     let finished = false;
+    let stackObserver;
+    const ownerWindow = owner?.closest('.window') || owner;
     const result = new Promise(resolve => { complete = resolve; });
     const observer = new MutationObserver(() => {
       if (!dialog.isConnected) finish('dismissed');
       else if (!available() || (owner && (!owner.isConnected || owner.closest('[hidden], .hidden, [inert]')))) finish('owner-unavailable');
     });
+    function syncOwnerStack() {
+      if (!ownerWindow || !dialog.isConnected) return;
+      const ownerZ = Number.parseFloat(getComputedStyle(ownerWindow).zIndex) || 0;
+      const active = ownerWindow.classList.contains('active') || ownerWindow.dataset.active === '1';
+      dialog.style.zIndex = String(ownerZ + (active ? 1 : -1));
+    }
     function finish(action) {
       if (finished) return;
       finished = true;
       observer.disconnect();
+      stackObserver?.disconnect();
       listeners.abort();
       const restore = dialog.contains(document.activeElement);
       if (dialog.open) dialog.close();
@@ -32223,8 +32594,15 @@ window.addEventListener('resize', ()=>{
       if (modal) dialog.showModal();
       else dialog.show();
       (input || buttons.get(primary) || footer.firstElementChild).focus();
-      if (owner) observer.observe(owner, { attributes: true, attributeFilter: ['class', 'hidden', 'inert'] });
+      if (owner) observer.observe(owner, { attributes: true, attributeFilter: ['class', 'hidden', 'inert', 'style'] });
       observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-blissos-style'], childList: true, subtree: true });
+      if (ownerWindow) {
+        stackObserver = new MutationObserver(syncOwnerStack);
+        stackObserver.observe(document.getElementById('windows') || document.body, {
+          attributes: true, attributeFilter: ['class', 'style', 'data-active'], subtree: true
+        });
+        syncOwnerStack();
+      }
     }
     return {
       element: dialog,
@@ -32325,6 +32703,12 @@ window.addEventListener('resize', ()=>{
 
   function pcsIsPlatinum(){
     return !!(state && state.settings && state.settings.theme === 'blissos' && !state.settings.blissosAqua);
+  }
+
+  function pcsVisualScale(){
+    if(!pcsRoot) return 1;
+    const scale = parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-visual-scale'));
+    return Number.isFinite(scale) && scale > 0 ? scale : 1;
   }
 
   function pcsPreferences(){
@@ -32543,7 +32927,7 @@ window.addEventListener('resize', ()=>{
   function pcsSetRootWidth(width){
     if(!pcsRoot) return;
     const minimum = pcsMinimumExpandedWidth();
-    const viewportMaximum = Math.max(minimum, (global.innerWidth || 800) - 12);
+    const viewportMaximum = Math.max(minimum, ((global.innerWidth || 800) - 12) / pcsVisualScale());
     const maximum = Math.max(minimum, Math.min(viewportMaximum, Math.ceil(pcsNaturalWidth())));
     const clamped = Math.max(minimum, Math.min(maximum, Math.round(width)));
     pcsRoot.style.width = clamped + 'px';
@@ -32797,7 +33181,10 @@ window.addEventListener('resize', ()=>{
         tabs = Array.from(template.content.querySelectorAll('.settings-tab[data-tab]'));
       }
     } catch {}
-    const items = tabs.filter(tab => tab.dataset.tab !== 'dock').map(tab => {
+    const tabOrder = ['general','user','language','appearance','dock','system','sound','performance'];
+    const tabsById = new Map(tabs.map(tab => [tab.dataset.tab, tab]));
+    const orderedTabs = tabOrder.map(id => tabsById.get(id)).filter(Boolean);
+    const items = orderedTabs.map(tab => {
       const key = tab.getAttribute('data-i18n');
       const label = key ? pcsText(key) : tab.textContent.trim();
       return '<button type="button" class="pui-menu-item pcs-settings-item" data-pcs-settings-tab="' +
@@ -32854,14 +33241,17 @@ window.addEventListener('resize', ()=>{
     const rootRect = pcsRoot.getBoundingClientRect();
     const triggerRect = trigger.getBoundingClientRect();
     const barRect = document.getElementById('blissosMenubar')?.getBoundingClientRect();
-    const topMinimum = Math.max(6, (barRect ? barRect.bottom - desktopRect.top + 8 : 30));
+    const scale = pcsVisualScale();
+    const topMinimum = Math.min(desktopRect.height - 12, Math.max(6, (barRect ? barRect.bottom - desktopRect.top + 8 : 30)));
     pcsPanel.style.visibility = 'hidden';
-    pcsPanel.style.maxHeight = Math.max(72, desktopRect.height - topMinimum - 12) + 'px';
+    pcsPanel.style.removeProperty('width');
+    pcsPanel.style.maxHeight = Math.max(24, (desktopRect.height - topMinimum - 12) / scale) + 'px';
     pcsPanel.style.overflowY = 'auto';
+    pcsPanel.style.setProperty('max-width', Math.max(80, (desktopRect.width - 16) / scale) + 'px', 'important');
     const rect = pcsPanel.getBoundingClientRect();
-    const menuGap = Math.max(0, parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-menu-gap')) || 0);
-    const width = Math.min(rect.width || 260, Math.max(180, desktopRect.width - 16));
-    pcsPanel.style.width = width + 'px';
+    const menuGap = Math.max(0, parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-menu-gap')) || 0) * scale;
+    const width = Math.min(rect.width || (260 * scale), Math.max(1, desktopRect.width - 16));
+    pcsPanel.style.setProperty('width', (width / scale) + 'px', 'important');
     const leftViewport = Math.max(8, Math.min(
       desktopRect.width - width - 8,
       triggerRect.left + triggerRect.width / 2 - desktopRect.left - width / 2
@@ -32872,8 +33262,8 @@ window.addEventListener('resize', ()=>{
       if(below + rect.height <= desktopRect.height - 8) topViewport = below;
     }
     topViewport = Math.max(topMinimum, Math.min(desktopRect.height - rect.height - 8, topViewport));
-    pcsPanel.style.left = (desktopRect.left + leftViewport - rootRect.left) + 'px';
-    pcsPanel.style.top = (desktopRect.top + topViewport - rootRect.top) + 'px';
+    pcsPanel.style.left = ((desktopRect.left + leftViewport - rootRect.left) / scale) + 'px';
+    pcsPanel.style.top = ((desktopRect.top + topViewport - rootRect.top) / scale) + 'px';
     pcsPanel.style.visibility = '';
   }
 
@@ -33003,7 +33393,7 @@ window.addEventListener('resize', ()=>{
       pointerId:event.pointerId,
       x:event.clientX,
       y:event.clientY,
-      width:preferences.expanded ? pcsRoot.getBoundingClientRect().width : (parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-cap-width')) || 22.5),
+      width:preferences.expanded ? pcsRoot.getBoundingClientRect().width / pcsVisualScale() : (parseFloat(getComputedStyle(pcsRoot).getPropertyValue('--pcs-cap-width')) || 22.5),
       changed:false,
       moved:false,
       expanded:preferences.expanded,
@@ -33020,7 +33410,7 @@ window.addEventListener('resize', ()=>{
       pcsResizePointer.moved = true;
     }
     if(!pcsResizePointer.moved) return;
-    const width = pcsResizePointer.width + deltaX;
+    const width = pcsResizePointer.width + (deltaX / pcsVisualScale());
     const minimum = pcsMinimumExpandedWidth();
     const expanded = pcsPreferences().expanded;
     if(width < minimum || (!expanded && width < minimum + 8)){
@@ -33043,7 +33433,7 @@ window.addEventListener('resize', ()=>{
     const gesture = pcsResizePointer;
     pcsRoot?.classList.remove('is-resizing');
     if(gesture.changed && pcsPreferences().expanded){
-      state.settings.platinumControlStripWidth = Math.round(pcsRoot.getBoundingClientRect().width);
+      state.settings.platinumControlStripWidth = Math.round(pcsRoot.getBoundingClientRect().width / pcsVisualScale());
       syncOsProfile();
     }
     pcsResizePointer = null;
@@ -33461,8 +33851,975 @@ window.addEventListener('resize', ()=>{
   }
 })(window);
 
+/* ===== Module: 15-user-profile.js ===== */
+const DEFAULT_PROFILE_PICTURE_PRESENTATION = Object.freeze({
+  fit:'cover', scale:1, position:'50% 50%', offsetX:0, offsetY:0,
+});
+
+function profilePicture(id, name, asset, presentation={}){
+  return Object.freeze({
+    id,
+    name,
+    asset,
+    presentation:Object.freeze({ ...DEFAULT_PROFILE_PICTURE_PRESENTATION, ...presentation }),
+  });
+}
+
+const PROFILE_PICTURE_REGISTRY = Object.freeze([
+  profilePicture('eight-ball', '8 Ball', './assets/shared/Profile Pictures/8ball.png', { fit:'contain', scale:1.364, offsetX:-.68, offsetY:.92 }),
+  profilePicture('angry', 'Angry', './assets/shared/Profile Pictures/angry.jpg'),
+  profilePicture('buddha', 'Buddha', './assets/shared/Profile Pictures/buddha.jpg'),
+  profilePicture('cd', 'CD', './assets/shared/Profile Pictures/cd.png', { fit:'contain', scale:.935, offsetX:.03, offsetY:.06 }),
+  profilePicture('doggo', 'Doggo', './assets/shared/Profile Pictures/doggo.jpg'),
+  profilePicture('eye', 'Eye', './assets/shared/Profile Pictures/eye.png', { fit:'contain', scale:.994, offsetX:-.27, offsetY:.36 }),
+  profilePicture('green-guy', 'Green Guy', './assets/shared/Profile Pictures/green guy.jpg'),
+  profilePicture('grim-reaper', 'Grim Reaper', './assets/shared/Profile Pictures/grimreapper.png', { fit:'contain', scale:.82 }),
+  profilePicture('kmenu-happy', 'K Menu Happy', './assets/shared/Profile Pictures/kmenu-happy.png', { fit:'contain', scale:.827, offsetX:.32, offsetY:.6 }),
+  profilePicture('kpf', 'KPF', './assets/shared/Profile Pictures/kpf.png', { fit:'contain', scale:.905, offsetX:.3, offsetY:1.37 }),
+  profilePicture('ksmiletris', 'K Smiletris', './assets/shared/Profile Pictures/ksmiletris.png', { fit:'contain', scale:.833, offsetX:.33 }),
+  profilePicture('lego', 'Lego', './assets/shared/Profile Pictures/lego.jpg'),
+  profilePicture('linux', 'Linux', './assets/shared/Profile Pictures/linux.jpg'),
+  profilePicture('little-eyes', 'Little Eyes', './assets/shared/Profile Pictures/little eyes.jpg'),
+  profilePicture('marble', 'Marble', './assets/shared/Profile Pictures/marble.jpg'),
+  profilePicture('mcloving', 'McLoving', './assets/shared/Profile Pictures/mcloving.jpg'),
+  profilePicture('sky', 'Sky', './assets/shared/Profile Pictures/sky.jpg'),
+  profilePicture('spoon', 'Spoon', './assets/shared/Profile Pictures/spoon.jpg'),
+  profilePicture('turtle', 'Turtle', './assets/shared/Profile Pictures/turtle.jpg'),
+  profilePicture('vinyl', 'Vinyl', './assets/shared/Profile Pictures/vinyl.png', { fit:'contain', scale:1.071, offsetX:.53, offsetY:-.5 }),
+]);
+
+const USER_PROFILE_STORAGE_KEY = 'bliss98_user_profile_v1';
+const INVALID_USER_PROFILE_BACKUP_KEY = 'bliss98_user_profile_invalid_backup_v1';
+const USER_PROFILE_SCHEMA_VERSION = 1;
+let userProfilePersistenceBlocked = false;
+
+function cloneUserProfile(profile){
+  return {
+    version: USER_PROFILE_SCHEMA_VERSION,
+    id: profile.id,
+    displayName: profile.displayName,
+    profilePictureId: profile.profilePictureId,
+    installationComplete: profile.installationComplete,
+  };
+}
+
+function isSafeProfileText(value, maxLength){
+  return typeof value === 'string'
+    && value.length <= maxLength
+    && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+function normalizeProfileName(value, fallback=''){
+  if(typeof value !== 'string') return fallback;
+  const name = value.trim();
+  return isSafeProfileText(name, 256) ? name : fallback;
+}
+
+function normalizeProfilePictureId(value){
+  return typeof value === 'string' && value.trim().length > 0 && isSafeProfileText(value, 160)
+    ? value
+    : null;
+}
+
+function createLocalProfileId(){
+  try{
+    if(typeof crypto?.randomUUID === 'function') return `local-${crypto.randomUUID()}`;
+    if(typeof crypto?.getRandomValues === 'function'){
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      return `local-${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+    }
+  } catch {}
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function isValidLocalProfileId(value){
+  return isSafeProfileText(value, 160) && value.trim().length > 0;
+}
+
+function normalizeStoredUserProfile(value, legacyName=''){
+  if(!value || typeof value !== 'object' || Array.isArray(value) || value.version !== USER_PROFILE_SCHEMA_VERSION) return null;
+  const id = isValidLocalProfileId(value.id) ? value.id : createLocalProfileId();
+  const displayName = normalizeProfileName(value.displayName, normalizeProfileName(legacyName));
+  const profilePictureId = normalizeProfilePictureId(value.profilePictureId);
+  const installationComplete = typeof value.installationComplete === 'boolean' ? value.installationComplete : false;
+  return { version: USER_PROFILE_SCHEMA_VERSION, id, displayName, profilePictureId, installationComplete };
+}
+
+function readLegacyProfileName(){
+  try{ return normalizeProfileName(safeStorage.getItem('bliss98_user')); } catch { return ''; }
+}
+
+function persistUserProfile(profile){
+  if(userProfilePersistenceBlocked) return false;
+  try{
+    safeStorage.setItem(USER_PROFILE_STORAGE_KEY, JSON.stringify(cloneUserProfile(profile)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function persistCompletedUserProfile(profile){
+  if(userProfilePersistenceBlocked) return false;
+  let previousRaw = null;
+  let previousRead = false;
+  try{
+    previousRaw = window.localStorage.getItem(USER_PROFILE_STORAGE_KEY);
+    previousRead = true;
+    const serialized = JSON.stringify(cloneUserProfile(profile));
+    window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, serialized);
+    if(window.localStorage.getItem(USER_PROFILE_STORAGE_KEY) !== serialized) throw new Error('Profile persistence could not be verified.');
+    return true;
+  } catch {
+    if(previousRead){
+      try{
+        if(previousRaw === null) window.localStorage.removeItem(USER_PROFILE_STORAGE_KEY);
+        else window.localStorage.setItem(USER_PROFILE_STORAGE_KEY, previousRaw);
+      } catch {}
+    }
+    return false;
+  }
+}
+
+function applyUserProfileToRuntime(profile){
+  const next = cloneUserProfile(profile);
+  state.userProfile = next;
+  state.user = next.displayName || null;
+  const identity = document.getElementById('who');
+  if(identity) identity.textContent = next.displayName;
+  document.querySelectorAll('[data-user-profile-name]').forEach(label=>{
+    label.textContent = next.displayName || (typeof t === 'function' ? t('settings.general.guest') : 'Guest');
+  });
+  return cloneUserProfile(next);
+}
+
+function initializeUserProfile(){
+  let raw = null;
+  let stored = null;
+  try{
+    raw = safeStorage.getItem(USER_PROFILE_STORAGE_KEY);
+    if(raw !== null) stored = JSON.parse(raw);
+  } catch {}
+
+  if(stored && typeof stored === 'object' && !Array.isArray(stored)
+    && Number.isInteger(stored.version) && stored.version > USER_PROFILE_SCHEMA_VERSION){
+    // A newer schema may contain fields this runtime cannot safely rewrite.
+    userProfilePersistenceBlocked = true;
+    const legacyName = readLegacyProfileName();
+    const profile = {
+      version: USER_PROFILE_SCHEMA_VERSION,
+      id: isValidLocalProfileId(stored.id) ? stored.id : createLocalProfileId(),
+      displayName: normalizeProfileName(stored.displayName, legacyName),
+      profilePictureId: normalizeProfilePictureId(stored.profilePictureId),
+      installationComplete: typeof stored.installationComplete === 'boolean' ? stored.installationComplete : false,
+    };
+    return applyUserProfileToRuntime(profile);
+  }
+
+  userProfilePersistenceBlocked = false;
+  const legacyName = readLegacyProfileName();
+  const normalized = normalizeStoredUserProfile(stored, legacyName);
+  const profile = normalized || {
+    version: USER_PROFILE_SCHEMA_VERSION,
+    id: createLocalProfileId(),
+    displayName: legacyName,
+    profilePictureId: null,
+    installationComplete: false,
+  };
+  if(raw !== null && !normalized && stored === null){
+    try{
+      if(safeStorage.getItem(INVALID_USER_PROFILE_BACKUP_KEY) === null){
+        safeStorage.setItem(INVALID_USER_PROFILE_BACKUP_KEY, raw);
+      }
+      if(safeStorage.getItem(INVALID_USER_PROFILE_BACKUP_KEY) !== raw) userProfilePersistenceBlocked = true;
+    } catch {
+      userProfilePersistenceBlocked = true;
+    }
+  }
+  if(raw === null || !normalized || JSON.stringify(stored) !== JSON.stringify(profile)) persistUserProfile(profile);
+  const applied = applyUserProfileToRuntime(profile);
+  if(!userProfilePersistenceBlocked && typeof getGamesPlayStats === 'function') getGamesPlayStats();
+  return applied;
+}
+
+function getUserProfile(){
+  if(!state.userProfile) return initializeUserProfile();
+  return cloneUserProfile(state.userProfile);
+}
+
+function updateUserProfile(patch={}){
+  const current = getUserProfile();
+  const next = cloneUserProfile(current);
+  if(Object.prototype.hasOwnProperty.call(patch, 'displayName') && typeof patch.displayName === 'string'){
+    next.displayName = normalizeProfileName(patch.displayName, current.displayName);
+  }
+  if(Object.prototype.hasOwnProperty.call(patch, 'profilePictureId')){
+    next.profilePictureId = normalizeProfilePictureId(patch.profilePictureId);
+  }
+  if(!persistUserProfile(next)) return cloneUserProfile(current);
+  return applyUserProfileToRuntime(next);
+}
+
+function completeUserInstallation(patch={}){
+  const current = getUserProfile();
+  const next = cloneUserProfile(current);
+  if(Object.prototype.hasOwnProperty.call(patch, 'displayName') && typeof patch.displayName === 'string'){
+    next.displayName = normalizeProfileName(patch.displayName, current.displayName);
+  }
+  if(Object.prototype.hasOwnProperty.call(patch, 'profilePictureId')){
+    next.profilePictureId = normalizeProfilePictureId(patch.profilePictureId);
+  }
+  next.installationComplete = true;
+  if(!persistCompletedUserProfile(next)) return cloneUserProfile(current);
+  return applyUserProfileToRuntime(next);
+}
+
+function clearUserProfileDisplayName(){
+  const current = getUserProfile();
+  const next = cloneUserProfile(current);
+  next.displayName = '';
+  if(!persistUserProfile(next)) return cloneUserProfile(current);
+  try{ safeStorage.removeItem('bliss98_user'); } catch {}
+  return applyUserProfileToRuntime(next);
+}
+
+function listProfilePictures(){
+  return PROFILE_PICTURE_REGISTRY.map(picture => ({ ...picture, presentation:{ ...picture.presentation } }));
+}
+
+function resolveProfilePicture(id){
+  const requested = typeof id === 'string' ? PROFILE_PICTURE_REGISTRY.find(picture => picture.id === id) : null;
+  const picture = requested || PROFILE_PICTURE_REGISTRY[0] || null;
+  return picture ? { ...picture, presentation:{ ...picture.presentation }, usedFallback: !requested } : null;
+}
+
+window.BlissUserProfile = Object.freeze({
+  get: getUserProfile,
+  update: updateUserProfile,
+  completeInstallation: completeUserInstallation,
+  clearDisplayName: clearUserProfileDisplayName,
+  listPictures: listProfilePictures,
+  resolvePicture: resolveProfilePicture,
+});
+
+/* ===== Module: 16-installer.js ===== */
+(function(){
+  const root = document.getElementById('bliss-installer');
+  if(!root) return;
+
+  const SYSTEMS = Object.freeze([
+    { id:'bliss98', nameKey:'system.name.bliss98', modeKey:'darkMode' },
+    { id:'blissos', nameKey:'system.name.platinum', modeKey:'blissosDarkMode' },
+    { id:'blissaqua', nameKey:'system.name.x', modeKey:'blissosDarkMode' },
+  ]);
+  const PROFILE_KEY = 'bliss98_user_profile_v1';
+  const OS_THEME_KEY = 'bliss98_os_theme';
+  const OS_PROFILES_KEY = 'bliss98_os_profiles';
+  const NAME_LIMIT = 32;
+  const $ = (selector, scope=root) => scope.querySelector(selector);
+  const $$ = (selector, scope=root) => Array.from(scope.querySelectorAll(selector));
+  const draft = { name:'', profilePictureId:null, system:'bliss98', darkMode:false };
+  let currentStep = 0;
+  let busy = false;
+  let profilePictures = [];
+
+  function message(key){ return typeof t === 'function' ? t(key) : key; }
+
+  function systemById(id){ return SYSTEMS.find(system => system.id === id) || SYSTEMS[0]; }
+
+  function getThemeLogo(systemId, darkMode=draft.darkMode, useRainbowForBlissX=false){
+    const mode = useRainbowForBlissX && systemId === 'blissaqua' ? 'dark' : darkMode ? 'dark' : 'light';
+    return typeof resolveBlissIdentityAsset === 'function'
+      ? resolveBlissIdentityAsset('systemMenuBar', { system:systemId, mode })
+      : null;
+  }
+
+  function refreshLogos(){
+    $$('[data-installer-logo-system]').forEach(image => {
+      const src = getThemeLogo(image.dataset.installerLogoSystem, draft.darkMode, true);
+      if(src && image.getAttribute('src') !== src) image.setAttribute('src', src);
+    });
+    $$('[data-installer-system-logo]').forEach(image => {
+      const src = getThemeLogo(image.dataset.installerSystemLogo, draft.darkMode, true);
+      if(src && image.getAttribute('src') !== src) image.setAttribute('src', src);
+    });
+  }
+
+  function validName(value){
+    const name = String(value || '').trim();
+    return name.length > 0 && name.length <= NAME_LIMIT && !/[\u0000-\u001f\u007f]/.test(name);
+  }
+
+  function ensureSelectedPicture(){
+    profilePictures = window.BlissUserProfile?.listPictures?.() || [];
+    if(!profilePictures.length){
+      draft.profilePictureId = null;
+      return;
+    }
+    if(profilePictures.some(picture => picture.id === draft.profilePictureId)) return;
+    const resolved = window.BlissUserProfile?.resolvePicture?.(draft.profilePictureId);
+    draft.profilePictureId = resolved?.id || profilePictures[0].id;
+  }
+
+  function createPictureChoice(picture, index){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'profile-choice';
+    button.dataset.profilePicture = picture.id;
+    button.setAttribute('role', 'radio');
+    button.setAttribute('aria-checked', String(picture.id === draft.profilePictureId));
+    button.tabIndex = picture.id === draft.profilePictureId || (index === 0 && !draft.profilePictureId) ? 0 : -1;
+    button.title = picture.name;
+
+    const disk = document.createElement('span');
+    disk.className = 'profile-disk';
+    const presentation = picture.presentation || {};
+    const fit = presentation.fit === 'cover' ? 'cover' : 'contain';
+    disk.dataset.pictureFit = fit;
+    const image = document.createElement('img');
+    image.src = picture.asset;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.style.setProperty('--avatar-fit', fit);
+    image.style.setProperty('--avatar-position', presentation.position || '50% 50%');
+    image.style.setProperty('--avatar-scale', String(Number.isFinite(presentation.scale) ? presentation.scale : 1));
+    image.style.setProperty('--avatar-offset-x', `${Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0}px`);
+    image.style.setProperty('--avatar-offset-y', `${Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0}px`);
+    disk.appendChild(image);
+
+    const label = document.createElement('b');
+    label.textContent = picture.name;
+    const radio = document.createElement('span');
+    radio.className = 'radio';
+    radio.setAttribute('aria-hidden', 'true');
+    button.append(disk, label, radio);
+    button.addEventListener('click', ()=>selectPicture(picture.id, true));
+    return button;
+  }
+
+  function renderPictures(){
+    ensureSelectedPicture();
+    const grid = $('#installerProfileGrid');
+    if(!grid) return;
+    const fragment = document.createDocumentFragment();
+    profilePictures.forEach((picture, index)=>fragment.appendChild(createPictureChoice(picture, index)));
+    grid.replaceChildren(fragment);
+    updatePictureSelection();
+  }
+
+  function updatePictureSelection(){
+    $$('#installerProfileGrid [data-profile-picture]').forEach((button, index, choices)=>{
+      const selected = button.dataset.profilePicture === draft.profilePictureId;
+      button.setAttribute('aria-checked', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    const picture = profilePictures.find(entry => entry.id === draft.profilePictureId);
+    const status = $('#installerProfileSelection');
+    if(status) status.textContent = picture ? message('installer.profile.selected').replace('{name}', picture.name) : '';
+  }
+
+  function selectPicture(id, focus=false){
+    if(!profilePictures.some(picture => picture.id === id)) return;
+    draft.profilePictureId = id;
+    updatePictureSelection();
+    if(focus) $(`[data-profile-picture="${CSS.escape(id)}"]`)?.focus();
+    updateControls();
+  }
+
+  function selectSystem(id, focus=false){
+    if(!SYSTEMS.some(system => system.id === id)) return;
+    draft.system = id;
+    $$('#installerSystemChoices [data-installer-system-choice]').forEach(button => {
+      const selected = button.dataset.installerSystemChoice === id;
+      button.setAttribute('aria-checked', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    refreshLogos();
+    updateControls();
+    if(focus) $(`[data-installer-system-choice="${CSS.escape(id)}"]`)?.focus();
+  }
+
+  function setError(key){
+    const error = $('#installerError');
+    if(!error) return;
+    error.textContent = key ? message(key) : '';
+    error.hidden = !key;
+  }
+
+  function maxAvailableStep(){
+    if(!validName($('#installerName')?.value ?? draft.name)) return 0;
+    if(!profilePictures.some(picture => picture.id === draft.profilePictureId)) return 1;
+    return 2;
+  }
+
+  function updateControls(){
+    const nameInput = $('#installerName');
+    if(nameInput && nameInput.value !== draft.name) draft.name = nameInput.value;
+    const validUser = validName(draft.name);
+    const validPhoto = profilePictures.some(picture => picture.id === draft.profilePictureId);
+    const validSystem = SYSTEMS.some(system => system.id === draft.system);
+    const canAdvance = currentStep === 0 ? validUser : currentStep === 1 ? validUser && validPhoto : validUser && validPhoto && validSystem;
+    const next = $('#installerNext');
+    const back = $('#installerBack');
+    const dark = $('#installerDarkMode');
+    if(next){
+      next.disabled = busy || !canAdvance;
+      const key = currentStep === 2 ? 'installer.install' : 'installer.continue';
+      next.dataset.i18n = key;
+      next.textContent = message(key);
+    }
+    if(back){
+      back.hidden = currentStep === 0 || busy;
+      back.disabled = busy;
+    }
+    if(dark){
+      dark.hidden = currentStep !== 2 || busy;
+      dark.setAttribute('aria-pressed', String(draft.darkMode));
+      dark.classList.toggle('dark-active', draft.darkMode);
+      dark.textContent = message(draft.darkMode ? 'installer.dark.on' : 'installer.dark.off');
+    }
+    $$('.installer-step').forEach(button => {
+      const target = Number(button.dataset.installerStep);
+      const isInstall = target === 3;
+      const reachable = target <= maxAvailableStep();
+      button.disabled = busy || (isInstall ? currentStep !== 2 || !canAdvance : !reachable);
+      button.classList.toggle('is-done', target < currentStep);
+      if(target === currentStep && !isInstall) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  function setStep(step, focus=true){
+    currentStep = Math.max(0, Math.min(2, Number(step) || 0));
+    $$('#installerBody [data-installer-panel]').forEach(panel => {
+      panel.hidden = Number(panel.dataset.installerPanel) !== currentStep;
+    });
+    setError(null);
+    updateControls();
+    if(focus){
+      const target = currentStep === 0 ? $('#installerName')
+        : currentStep === 1 ? $(`[data-profile-picture="${CSS.escape(draft.profilePictureId || '')}"]`)
+          : $(`[data-installer-system-choice="${CSS.escape(draft.system)}"]`);
+      target?.focus();
+    }
+  }
+
+  function readInitialDraft(profile){
+    const current = profile || window.BlissUserProfile?.get?.() || {};
+    const legacyName = safeStorage.getItem('bliss98_user') || '';
+    const name = current.displayName || legacyName;
+    draft.name = String(name || '').slice(0, NAME_LIMIT);
+    draft.profilePictureId = current.profilePictureId || null;
+    draft.system = typeof getCurrentOsThemeChoice === 'function' ? getCurrentOsThemeChoice() : 'bliss98';
+    draft.darkMode = draft.system === 'bliss98' ? !!state.settings.darkMode : !!state.settings.blissosDarkMode;
+    const input = $('#installerName');
+    if(input) input.value = draft.name;
+    ensureSelectedPicture();
+    renderPictures();
+    selectSystem(draft.system, false);
+    refreshLogos();
+  }
+
+  function show(profile){
+    if(!root) return;
+    if(profile?.installationComplete || window.BlissUserProfile?.get?.().installationComplete){
+      hide();
+      return;
+    }
+    readInitialDraft(profile);
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    const login = document.getElementById('login');
+    const desktop = document.getElementById('desktop');
+    if(login) login.inert = true;
+    if(desktop) desktop.inert = true;
+    if(typeof applyI18nTo === 'function') applyI18nTo(root);
+    setStep(0, false);
+    $('#installerName')?.focus();
+  }
+
+  function hide(){
+    root.classList.add('hidden');
+    root.setAttribute('aria-hidden', 'true');
+    const login = document.getElementById('login');
+    const desktop = document.getElementById('desktop');
+    if(login) login.inert = false;
+    if(desktop) desktop.inert = false;
+  }
+
+  function storageWritable(){
+    let storage;
+    try{ storage = window.localStorage; } catch { return false; }
+    const key = `__bliss_installer_write_probe_${Date.now()}_${Math.random().toString(36).slice(2)}__`;
+    let previous = null;
+    let hadPrevious = false;
+    let writable = false;
+    try{
+      previous = storage.getItem(key);
+      hadPrevious = true;
+      const marker = `ok-${Date.now()}`;
+      storage.setItem(key, marker);
+      writable = storage.getItem(key) === marker;
+    } catch {}
+    if(hadPrevious){
+      try{
+        if(previous === null) storage.removeItem(key);
+        else storage.setItem(key, previous);
+      } catch { writable = false; }
+    }
+    return writable;
+  }
+
+  function persistSelectedPreferences(){
+    setOsTheme(draft.system);
+    if(draft.system === 'bliss98') setDarkMode(draft.darkMode, true);
+    else setBlissOSDarkMode(draft.darkMode);
+
+    const selectedTheme = window.localStorage.getItem(OS_THEME_KEY);
+    const profiles = JSON.parse(window.localStorage.getItem(OS_PROFILES_KEY) || '{}');
+    const profile = profiles[draft.system];
+    return selectedTheme === draft.system && !!profile && profile[systemById(draft.system).modeKey] === draft.darkMode;
+  }
+
+  function enterStartup(){
+    const startup = $('#installerStartup');
+    const body = $('#installerBody');
+    const footer = $('#installerFooter');
+    const logo = $('#installerStartupLogo');
+    const name = $('#installerStartupName');
+    const selectedSystem = systemById(draft.system);
+    const logoPath = getThemeLogo(draft.system, draft.darkMode);
+    if(body) body.hidden = true;
+    if(footer) footer.hidden = true;
+    if(startup){
+      startup.hidden = false;
+      startup.dataset.system = draft.system;
+    }
+    if(logo && logoPath) logo.src = logoPath;
+    if(name) name.textContent = message(selectedSystem.nameKey);
+    setError(null);
+  }
+
+  async function install(){
+    if(busy) return;
+    const name = String($('#installerName')?.value || '').trim();
+    draft.name = name;
+    ensureSelectedPicture();
+    updateControls();
+    if(!validName(name) || !profilePictures.some(picture => picture.id === draft.profilePictureId) || !SYSTEMS.some(system => system.id === draft.system)) return;
+    if(typeof window.enterBlissDesktop !== 'function'){
+      setError('installer.installError');
+      return;
+    }
+    if(!storageWritable()){
+      setError('installer.storageError');
+      return;
+    }
+
+    busy = true;
+    setError(null);
+    updateControls();
+    try{
+      if(!persistSelectedPreferences()) throw new Error('System preference persistence could not be verified.');
+      const completed = window.BlissUserProfile?.completeInstallation?.({
+        displayName:name,
+        profilePictureId:draft.profilePictureId,
+      });
+      if(!completed?.installationComplete){
+        setError('installer.installError');
+        busy = false;
+        updateControls();
+        return;
+      }
+      const profileRaw = window.localStorage.getItem(PROFILE_KEY);
+      if(!profileRaw || JSON.parse(profileRaw).installationComplete !== true) throw new Error('Completed profile was not durable.');
+
+      enterStartup();
+      try{ playSfxOnce('boot', { allowPending:true }); } catch {}
+      await new Promise(resolve => window.setTimeout(resolve, 2000));
+      const username = document.getElementById('username');
+      if(username) username.value = name;
+      hide();
+      window.enterBlissDesktop();
+    } catch(error){
+      console.error('BlissOS Installer:', error);
+      const startup = $('#installerStartup');
+      const body = $('#installerBody');
+      const footer = $('#installerFooter');
+      if(startup) startup.hidden = true;
+      if(body) body.hidden = false;
+      if(footer) footer.hidden = false;
+      setError('installer.installError');
+      busy = false;
+      updateControls();
+    }
+  }
+
+  function advance(){
+    if(currentStep < 2){
+      if($('#installerNext')?.disabled) return;
+      setStep(currentStep + 1);
+    } else {
+      install();
+    }
+  }
+
+  function handleRadioKey(event, selector){
+    const buttons = $$(selector);
+    if(!buttons.length) return;
+    const focusedIndex = buttons.findIndex(button => button === document.activeElement);
+    const checkedIndex = buttons.findIndex(button => button.getAttribute('aria-checked') === 'true');
+    const current = focusedIndex >= 0 ? focusedIndex : checkedIndex;
+    let next = current < 0 ? 0 : current;
+    if(event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (next + 1) % buttons.length;
+    else if(event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (next - 1 + buttons.length) % buttons.length;
+    else if(event.key === 'Home') next = 0;
+    else if(event.key === 'End') next = buttons.length - 1;
+    else return;
+    event.preventDefault();
+    buttons[next].click();
+    buttons[next].focus();
+  }
+
+  $('#installerName')?.addEventListener('input', ()=>{
+    draft.name = $('#installerName').value;
+    setError(null);
+    updateControls();
+  });
+  $('#installerName')?.addEventListener('keydown', event=>{
+    if(event.key === 'Enter' && !$('#installerNext')?.disabled){ event.preventDefault(); advance(); }
+  });
+  $('#installerNext')?.addEventListener('click', advance);
+  $('#installerBack')?.addEventListener('click', ()=>setStep(currentStep - 1));
+  $('#installerDarkMode')?.addEventListener('click', ()=>{
+    draft.darkMode = !draft.darkMode;
+    refreshLogos();
+    updateControls();
+  });
+  $$('.installer-step').forEach(button => button.addEventListener('click', ()=>{
+    const target = Number(button.dataset.installerStep);
+    if(target === 3){ if(currentStep === 2 && !button.disabled) install(); return; }
+    if(!button.disabled) setStep(target);
+  }));
+  $('#installerProfileGrid')?.addEventListener('keydown', event=>handleRadioKey(
+    event,
+    '#installerProfileGrid [data-profile-picture]',
+  ));
+  $('#installerSystemChoices')?.addEventListener('click', event=>{
+    const button = event.target.closest('[data-installer-system-choice]');
+    if(button) selectSystem(button.dataset.installerSystemChoice, false);
+  });
+  $('#installerSystemChoices')?.addEventListener('keydown', event=>handleRadioKey(
+    event,
+    '#installerSystemChoices [data-installer-system-choice]',
+  ));
+
+  window.showBlissInstaller = show;
+  window.hideBlissInstaller = hide;
+  window.BlissInstaller = Object.freeze({ show, hide });
+})();
+
+/* ===== Module: 17-system-login.js ===== */
+(function(){
+  const root = document.getElementById('systemLogin');
+  if(!root) return;
+
+  const $ = selector => root.querySelector(selector);
+  const $$ = selector => Array.from(root.querySelectorAll(selector));
+  const views = $$('[data-login-view]');
+  const sleepOverlay = $('#systemLoginSleepOverlay');
+  const shutdownOverlay = $('#systemLoginShutdownOverlay');
+  const helpButton = $('#systemLoginHelp');
+  const helpPanel = $('#systemLoginHelpPanel');
+  let currentProfile = null;
+  let activeSystem = 'bliss98';
+  let entering = false;
+  let clockTimer = 0;
+  let closeCheckTimer = 0;
+
+  function message(key){
+    return typeof t === 'function' ? t(key) : key;
+  }
+
+  function currentSystem(){
+    const chosen = typeof getCurrentOsThemeChoice === 'function'
+      ? getCurrentOsThemeChoice()
+      : (window.localStorage.getItem('bliss98_os_theme') || 'bliss98');
+    return chosen === 'bliss98' || chosen === 'blissaqua' ? chosen : 'blissos';
+  }
+
+  function darkModeFor(system){
+    if(typeof state !== 'undefined' && state.settings){
+      return system === 'bliss98' ? !!state.settings.darkMode : !!state.settings.blissosDarkMode;
+    }
+    try{
+      const profiles = JSON.parse(window.localStorage.getItem('bliss98_os_profiles') || '{}');
+      const profile = profiles[system] || {};
+      return system === 'bliss98' ? !!profile.darkMode : !!profile.blissosDarkMode;
+    } catch {
+      return false;
+    }
+  }
+
+  function resolveLogo(system, dark){
+    if(system === 'blissaqua'){
+      return typeof resolveBlissIdentityAsset === 'function'
+        ? resolveBlissIdentityAsset('blissXLogo')
+        : './assets/branding/logos/Bliss X Logo.png';
+    }
+    return typeof resolveBlissIdentityAsset === 'function'
+      ? resolveBlissIdentityAsset('systemMenuBar', { system:system, mode:dark ? 'dark' : 'light' })
+      : (system === 'bliss98' ? './assets/branding/logos/bliss98.png' : './assets/branding/logos/blissplatinum.png');
+  }
+
+  function profileName(){
+    return String(currentProfile?.displayName || '').trim() || 'Anonymous';
+  }
+
+  function renderProfile(){
+    currentProfile = window.BlissUserProfile?.get?.() || null;
+    const name = profileName();
+    $$('[data-profile-name]').forEach(node => { node.textContent = name; });
+
+    const picture = window.BlissUserProfile?.resolvePicture?.(currentProfile?.profilePictureId) || null;
+    $$('[data-profile-picture]').forEach(image => {
+      const frame = image.closest('[data-login-avatar]');
+      const presentation = picture?.presentation || {};
+      const fit = presentation.fit === 'cover' ? 'cover' : 'contain';
+      const scale = Number.isFinite(presentation.scale) ? presentation.scale : 1;
+      const position = presentation.position || '50% 50%';
+      const offsetX = Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0;
+      const offsetY = Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0;
+      if(frame){
+        frame.dataset.pictureFit = fit;
+        frame.dataset.initial = name.slice(0,1).toUpperCase() || '?';
+        frame.classList.remove('is-unavailable');
+      }
+      image.alt = '';
+      image.style.objectFit = fit;
+      image.style.objectPosition = position;
+      image.style.transform = 'translate(' + offsetX + 'px, ' + offsetY + 'px) scale(' + scale + ')';
+      image.onerror = () => frame?.classList.add('is-unavailable');
+      if(picture?.asset) image.src = picture.asset;
+      else image.removeAttribute('src');
+    });
+
+    const profileButton = $('#systemLoginProfile');
+    const xProfileButton = $('#systemLoginXProfile');
+    $('#systemLoginEnterX')?.setAttribute('aria-label', message('login.enter'));
+    [profileButton, xProfileButton].filter(Boolean).forEach(button => {
+      button.setAttribute('aria-label', message('systemLogin.enterProfile') + ' ' + name);
+    });
+    const username = document.getElementById('username');
+    if(username) username.value = String(currentProfile?.displayName || '');
+  }
+
+  function updateClock(){
+    const language = typeof state !== 'undefined' && state.lang === 'pt' ? 'pt-BR' : 'en-US';
+    const now = new Date();
+    const options = { dateStyle:'medium', timeStyle:'short' };
+    const text = new Intl.DateTimeFormat(language, options).format(now);
+    const platinum = $('#systemLoginPlatinumClock');
+    const x = $('#systemLoginXClock');
+    if(platinum){ platinum.textContent = text; platinum.dateTime = now.toISOString(); }
+    if(x){ x.textContent = text; x.dateTime = now.toISOString(); }
+  }
+
+  function updateNetwork(){
+    const indicator = $('#systemLoginNetwork');
+    const label = $('#systemLoginNetworkLabel');
+    if(!indicator) return;
+    const online = navigator.onLine !== false;
+    indicator.classList.toggle('is-offline', !online);
+    indicator.setAttribute('aria-label', message(online ? 'systemLogin.online' : 'systemLogin.offline'));
+    if(label) label.textContent = message(online ? 'systemLogin.online' : 'systemLogin.offline');
+  }
+
+  function updateView(){
+    activeSystem = currentSystem();
+    const dark = darkModeFor(activeSystem);
+    const mode = dark ? 'dark' : 'light';
+    root.dataset.system = activeSystem;
+    root.dataset.mode = mode;
+    views.forEach(view => { view.hidden = view.dataset.loginView !== activeSystem; });
+
+    const logoPath = resolveLogo(activeSystem, dark);
+    const logoMap = {
+      systemLogin98TitleLogo:resolveLogo('bliss98', false),
+      systemLoginBliss98Logo:resolveLogo('bliss98', false),
+      systemLoginPlatinumLogo:resolveLogo('blissos', dark),
+      systemLoginPlatinumMenuLogo:resolveLogo('blissos', dark),
+      systemLoginXLogo:resolveLogo('blissaqua', dark),
+      systemLoginSeekerIcon:resolveBlissIdentityAsset('applicationMenuSeeker', { system:'blissos' }),
+    };
+    for(const id of Object.keys(logoMap)){
+      const image = document.getElementById(id);
+      const src = logoMap[id];
+      if(image && src && image.getAttribute('src') !== src) image.setAttribute('src', src);
+    }
+    if(typeof applyI18nTo === 'function') applyI18nTo(root);
+    renderProfile();
+    updateClock();
+    updateNetwork();
+    helpPanel.hidden = true;
+    helpButton?.setAttribute('aria-expanded', 'false');
+    if(clockTimer) window.clearInterval(clockTimer);
+    clockTimer = window.setInterval(updateClock, 30000);
+
+    if(activeSystem === 'bliss98') $('#systemLoginEnter98')?.focus({ preventScroll:true });
+    else if(activeSystem === 'blissos') $('#systemLoginProfile')?.focus({ preventScroll:true });
+    else $('#systemLoginEnterX')?.focus({ preventScroll:true });
+  }
+
+  function hide(){
+    root.classList.add('hidden');
+    root.setAttribute('aria-hidden', 'true');
+    if(clockTimer) window.clearInterval(clockTimer);
+    clockTimer = 0;
+    helpPanel.hidden = true;
+    helpButton?.setAttribute('aria-expanded', 'false');
+  }
+
+  function show(){
+    const profile = window.BlissUserProfile?.get?.();
+    if(!profile?.installationComplete) return false;
+    if(root.classList.contains('hidden')){
+      entering = false;
+      sleepOverlay.hidden = true;
+      shutdownOverlay.hidden = true;
+    }
+    root.classList.remove('hidden');
+    root.setAttribute('aria-hidden', 'false');
+    updateView();
+    return true;
+  }
+
+  function closeHelp(returnFocus=false){
+    if(!helpPanel || helpPanel.hidden) return;
+    helpPanel.hidden = true;
+    helpButton?.setAttribute('aria-expanded', 'false');
+    if(returnFocus) helpButton?.focus({ preventScroll:true });
+  }
+
+  function toggleHelp(){
+    if(!helpPanel || !helpButton) return;
+    const open = helpPanel.hidden;
+    helpPanel.hidden = !open;
+    helpButton.setAttribute('aria-expanded', String(open));
+    if(open) helpPanel.focus?.({ preventScroll:true });
+  }
+
+  function wakeSleep(event){
+    if(sleepOverlay.hidden) return;
+    if(event?.type === 'keydown') event.preventDefault();
+    sleepOverlay.hidden = true;
+    const focusTarget = activeSystem === 'blissos' ? $('#systemLoginProfile')
+      : activeSystem === 'blissaqua' ? $('#systemLoginEnterX') : $('#systemLoginEnter98');
+    focusTarget?.focus({ preventScroll:true });
+  }
+
+  function sleep(){
+    closeHelp();
+    sleepOverlay.hidden = false;
+    sleepOverlay.focus({ preventScroll:true });
+  }
+
+  function shutdown(){
+    closeHelp();
+    shutdownOverlay.hidden = true;
+    try{ window.close(); } catch {}
+    if(closeCheckTimer) window.clearTimeout(closeCheckTimer);
+    closeCheckTimer = window.setTimeout(()=>{
+      if(!root.classList.contains('hidden')){
+        shutdownOverlay.hidden = false;
+        $('#systemLoginReturn')?.focus({ preventScroll:true });
+      }
+    }, 250);
+  }
+
+  function startSystem(){
+    if(entering) return;
+    const profile = window.BlissUserProfile?.get?.();
+    if(!profile?.installationComplete) return;
+    entering = true;
+    currentProfile = profile;
+    renderProfile();
+    closeHelp();
+    sleepOverlay.hidden = true;
+    shutdownOverlay.hidden = true;
+    try{
+      if(typeof playSfxOnce === 'function'
+        && (typeof areSystemSoundsEnabled !== 'function' || areSystemSoundsEnabled())){
+        Promise.resolve(playSfxOnce('boot', { allowPending:true })).catch(()=>{});
+      }
+    } catch {}
+    if(typeof window.enterBlissDesktop !== 'function'){
+      entering = false;
+      console.error('BlissOS desktop entry is unavailable.');
+      return;
+    }
+    try{
+      window.enterBlissDesktop();
+    } catch(error){
+      entering = false;
+      console.error('BlissOS desktop entry failed.', error);
+    }
+  }
+
+  function bindPower(prefix){
+    const sleepButton = document.getElementById(prefix + 'Sleep');
+    const restartButton = document.getElementById(prefix + 'Restart');
+    const shutdownButton = document.getElementById(prefix + 'Shutdown');
+    sleepButton?.addEventListener('click', sleep);
+    restartButton?.addEventListener('click', ()=>window.location.reload());
+    shutdownButton?.addEventListener('click', shutdown);
+  }
+
+  $('#systemLoginEnter98')?.addEventListener('click', startSystem);
+  $('#systemLoginProfile')?.addEventListener('click', startSystem);
+  $('#systemLoginEnterX')?.addEventListener('click', startSystem);
+  bindPower('systemLoginPlatinum');
+  bindPower('systemLoginX');
+
+  helpButton?.addEventListener('click', toggleHelp);
+  $('#systemLoginReturn')?.addEventListener('click', ()=>{
+    shutdownOverlay.hidden = true;
+    const focusTarget = activeSystem === 'blissos' ? $('#systemLoginProfile')
+      : activeSystem === 'blissaqua' ? $('#systemLoginEnterX') : $('#systemLoginEnter98');
+    focusTarget?.focus({ preventScroll:true });
+  });
+  sleepOverlay?.addEventListener('pointermove', wakeSleep);
+  sleepOverlay?.addEventListener('pointerdown', wakeSleep);
+  sleepOverlay?.addEventListener('touchstart', wakeSleep, { passive:true });
+  sleepOverlay?.addEventListener('keydown', wakeSleep);
+  root.addEventListener('keydown', event=>{
+    if(event.key === 'Escape' && helpPanel && !helpPanel.hidden){
+      event.preventDefault();
+      closeHelp(true);
+    }
+  });
+  document.addEventListener('pointerdown', event=>{
+    if(!root.classList.contains('hidden') && helpPanel && !helpPanel.hidden
+      && !helpPanel.contains(event.target) && !helpButton?.contains(event.target)){
+      closeHelp();
+    }
+  });
+  window.addEventListener('online', updateNetwork);
+  window.addEventListener('offline', updateNetwork);
+
+  window.showSystemLogin = show;
+  window.hideSystemLogin = hide;
+  hide();
+})();
+
 /* ===== Module: 07-init.js ===== */
       function maybeAutoLaunchGameFromQuery(){
+        if(!window.BlissUserProfile?.get().installationComplete) return;
         let params = null;
         try{
           params = new URLSearchParams(window.location.search);
@@ -33472,7 +34829,8 @@ window.addEventListener('resize', ()=>{
         if(!params) return;
         const autoGame = (params.get('autogame') || '').trim().toLowerCase();
         if(!getGameById(autoGame)) return;
-        const rawUser = (params.get('user') || safeStorage.getItem('bliss98_user') || 'PLAYER').trim();
+        const profileName = window.BlissUserProfile?.get().displayName || '';
+        const rawUser = (params.get('user') || profileName || safeStorage.getItem('bliss98_user') || 'PLAYER').trim();
         const user = rawUser || 'PLAYER';
         setUser(user);
         if($('#username')) $('#username').value = user;
@@ -33482,12 +34840,13 @@ window.addEventListener('resize', ()=>{
       }
 
       (function init(){
+        const userProfile = initializeUserProfile();
         const savedLang = safeStorage.getItem('bliss98_lang') || 'en';
         state.lang = (savedLang === 'pt') ? 'pt' : 'en';
         state.settings.largeDesktopIcons = loadLargeDesktopIcons();
 
-        const saved = safeStorage.getItem('bliss98_user');
-        if(saved){ setUser(saved); $('#username').value = saved; }
+        const saved = userProfile.displayName;
+        if(saved) $('#username').value = saved;
 
         let osThemeChoice = getSavedOsTheme();
         if(!osThemeChoice){
@@ -33550,8 +34909,16 @@ window.addEventListener('resize', ()=>{
         if(typeof syncLoginOsButtons === 'function') syncLoginOsButtons();
         updateTrashIconUI();
         initSfx();
-        showLogin(true);
-        maybeAutoLaunchGameFromQuery();
+        if(userProfile.installationComplete){
+          window.hideBlissInstaller?.();
+          showLogin(false);
+          maybeAutoLaunchGameFromQuery();
+        } else {
+          window.hideSystemLogin?.();
+          $('#login').classList.add('hidden');
+          $('#desktop').classList.add('hidden');
+          window.showBlissInstaller?.(userProfile);
+        }
         window.addEventListener('resize', handleViewportRelayout, { passive:true });
         window.addEventListener('orientationchange', handleViewportRelayout, { passive:true });
         if(window.visualViewport){

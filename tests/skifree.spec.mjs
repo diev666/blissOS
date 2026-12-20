@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startInstalledSession } from './helpers/system-session.mjs';
 
 test.use({
   hasTouch: true,
@@ -10,9 +11,37 @@ async function blockExternalTraffic(context, baseURL) {
   await context.routeWebSocket('**/*', socket => socket.close());
 }
 
-async function openGameCenterFromDock(page) {
-  await page.locator('#blissosDock [data-dock-win-id="games"]').click();
-  return page.locator('#win_games');
+async function openSettingsTabFromSystemMenu(page, tabId) {
+  await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+  await page.locator('#blissosAppleMenu .has-submenu').first().hover();
+  const item = page.locator('#blissosAppleMenu [data-blissos-settings-tab="' + tabId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function focusAppFromApplicationMenu(page, appId) {
+  await page.locator('#blissosAppMenu').click();
+  const item = page.locator('#blissosAppMenuDrop [data-blissos-appmenu-app="' + appId + '"]');
+  await expect(item).toBeVisible();
+  await item.click();
+}
+
+async function openGameCenterFromSystemUI(page) {
+  const body = page.locator('body');
+  const theme = await body.getAttribute('data-theme');
+  const style = await body.getAttribute('data-blissos-style');
+  if(theme === 'blissos' && style === 'classic'){
+    await page.locator('#blissosMenubar [data-blissos-menu="apple"]').click();
+    await page.locator('#blissosAppleMenu [data-blissos-open-app="games"]').click();
+  } else if(theme === 'bliss98'){
+    await page.locator('#startBtn').click();
+    await page.locator('#startMenu [data-start-main="games"] > span:nth-child(2)').click();
+  } else {
+    await page.locator('#blissosDock [data-dock-win-id="games"]').click();
+  }
+  const gameCenter = page.locator('#win_games');
+  await expect(gameCenter).toBeVisible();
+  return gameCenter;
 }
 
 test.describe('SkiFree local integration', () => {
@@ -20,11 +49,8 @@ test.describe('SkiFree local integration', () => {
     test(`boots and keeps one SkiFree session in ${system}`, async ({ page, context, baseURL }, testInfo) => {
       test.setTimeout(90000);
       await blockExternalTraffic(context, baseURL);
-      await page.goto('/');
-      const login = page.locator('#login');
-      await login.getByRole('button', { name:system, exact:true }).click();
-      await login.getByLabel('Name:', { exact:true }).fill('SkiFree Fixture');
-      await login.getByRole('button', { name:'Enter', exact:true }).click();
+      const systemId = key === '98' ? 'bliss98' : key === 'platinum' ? 'blissos' : 'blissaqua';
+      await startInstalledSession(page, { system:systemId, displayName:'SkiFree Fixture' });
       if (key === '98') {
         await page.locator('#startBtn').click();
         const row = page.locator('#startMenu [data-start-main="games"]');
@@ -38,7 +64,7 @@ test.describe('SkiFree local integration', () => {
         if (await pageButton.count() && await pageButton.getAttribute('aria-current') !== 'page') await pageButton.click();
         await tile.click();
       } else {
-        const games = await openGameCenterFromDock(page);
+        const games = await openGameCenterFromSystemUI(page);
         await games.getByRole('tab', {name:'All Games', exact:true}).click();
         await games.locator('[data-games-library-kind="all-games"]').getByRole('button', { name:'SkiFree', exact:true }).click();
       }
@@ -65,15 +91,15 @@ test.describe('SkiFree local integration', () => {
       await expect(pause).toBeVisible();
       const distance = await frame.locator('#distance-value').textContent();
       if (key === 'platinum') {
-        const dock = page.locator('#blissosDock');
-        await dock.locator('[data-dock-win-id="settings"]').click();
-        await page.locator('#win_settings [data-settings-open="language"]').click();
+        await openSettingsTabFromSystemMenu(page, 'language');
         await page.locator('#win_settings [data-set-lang="pt"]').click();
         await expect(frame.locator('html')).toHaveAttribute('lang', 'pt-BR');
-        await dock.locator('[data-dock-win-id="skifree"]').click();
-        await dock.locator('[data-dock-win-id="skifree"]').click();
+        // Hide Application acts on the active app; return focus to SkiFree after Settings.
+        await focusAppFromApplicationMenu(page, 'skifree');
+        await page.locator('#blissosAppMenu').click();
+        await page.locator('#blissosAppMenuDrop [data-blissos-appmenu-action="hide-app"]').click();
         await expect(win).toBeHidden();
-        await dock.locator('[data-dock-win-id="skifree"]').click();
+        await focusAppFromApplicationMenu(page, 'skifree');
         await expect(win).toBeVisible();
         await expect(pause).toBeVisible();
         await expect(frame.locator('#distance-value')).toHaveText(distance);
@@ -94,8 +120,7 @@ test.describe('SkiFree local integration', () => {
         await maximize.click();
         expect(await canvas.evaluate(node => node.isConnected)).toBe(true);
 
-        await dock.locator('[data-dock-win-id="settings"]').click();
-        await page.locator('#win_settings [data-settings-open="system"]').click();
+        await openSettingsTabFromSystemMenu(page, 'system');
         await page.locator('#settingsOsTheme').getByRole('button', {name:'Bliss X',exact:true}).click();
         await expect(page.locator('body')).toHaveAttribute('data-blissos-style','aqua');
         await expect(frame.locator('#distance-value')).toHaveText(distance);
@@ -107,7 +132,7 @@ test.describe('SkiFree local integration', () => {
       await expect(win).toHaveCount(0);
       if (key === 'platinum') {
         const gameCenter = page.locator('#win_games');
-        if (!await gameCenter.isVisible()) await openGameCenterFromDock(page);
+        if (!await gameCenter.isVisible()) await openGameCenterFromSystemUI(page);
         await gameCenter.getByRole('tab', {name:/Jogados recentemente/i}).click();
         await expect(gameCenter.locator('[data-games-library-kind="recently-played"] [data-game-id="skifree"]')).toHaveCount(1);
       }

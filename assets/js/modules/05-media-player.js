@@ -49,11 +49,16 @@
         document.addEventListener('pointerdown', mpUnlockAudioContext, true);
       }
       const MP_FALLBACK_TRACKS = [
-        { file: '6-years.flac', title: '6 Years' },
+        { file: '6 Years Like This.flac', title: '6 Years Like This' },
         { file: 'hard-enough.flac', title: 'Hard Enough' },
         { file: 'sorry-for-my-rage.flac', title: 'Sorry For My Rage' },
         { file: 'talking-about.flac', title: 'Talking About' },
-        { file: 'wow.flac', title: 'WOW' }
+        { file: 'wow.flac', title: 'WOW' },
+        { file: 'on my void.flac', title: 'On My Void' },
+        { file: 'Living is everything (mastered).flac', title: 'Living is Everything', artist:'DIEV, Sujeirapermanente' },
+        { file: 'Still All Good (mastered).flac', title: 'Still All Good' },
+        { file: 'Tell me (mastered).wav', title: 'Tell Me' },
+        { file: 'floating.flac', title: 'Floating' }
       ];
 
       function mpSafeTitleFromFilename(name){

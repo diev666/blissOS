@@ -1,0 +1,8 @@
+/* U.5.1-C-R3 — use the wide taskbar mark at the greatest undistorted height that fits. */
+body[data-theme="bliss98"] #startBtn img[data-bliss-identity="bliss98-start"] {
+  width:26px !important;
+  height:20px !important;
+  max-width:none;
+  object-fit:contain;
+  flex:none;
+}

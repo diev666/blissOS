@@ -2407,15 +2407,22 @@ function getGameRegistryDiagnostics(){
 
 const GAMES_PLAY_STATS_KEY = 'bliss98_games_play_stats_v1';
 
-function getGamesPlayStatsStorageKey(){
-  const user = String(state.user || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
+function getLegacyGamesPlayStatsStorageKey(userName=state.user){
+  const user = String(userName || '').trim().normalize('NFKC').toLocaleLowerCase('en-US').slice(0, 80);
   return `${GAMES_PLAY_STATS_KEY}:${encodeURIComponent(user || 'default')}`;
 }
 
-function getGamesPlayStats(){
+function getGamesPlayStatsStorageKey(){
+  const profileId = state.userProfile && String(state.userProfile.id || '').trim();
+  return profileId
+    ? `${GAMES_PLAY_STATS_KEY}:profile:${encodeURIComponent(profileId)}`
+    : getLegacyGamesPlayStatsStorageKey();
+}
+
+function parseGamesPlayStats(raw){
   try{
-    const parsed = JSON.parse(safeStorage.getItem(getGamesPlayStatsStorageKey()) || '{}');
-    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const parsed = JSON.parse(raw || '{}');
+    if(!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const stats = {};
     Object.entries(parsed).forEach(([id, entry])=>{
       if(!entry || typeof entry !== 'object') return;
@@ -2426,6 +2433,29 @@ function getGamesPlayStats(){
       if(count > 0) stats[id] = { count, lastPlayedAt };
     });
     return stats;
+  } catch {
+    return null;
+  }
+}
+
+function getGamesPlayStats(){
+  try{
+    const storageKey = getGamesPlayStatsStorageKey();
+    const currentRaw = safeStorage.getItem(storageKey);
+    if(currentRaw !== null) return parseGamesPlayStats(currentRaw) || {};
+
+    const profileName = state.userProfile?.displayName ?? state.user;
+    const legacyKey = getLegacyGamesPlayStatsStorageKey(profileName);
+    const legacyRaw = safeStorage.getItem(legacyKey);
+    if(legacyRaw === null) return {};
+    const legacyStats = parseGamesPlayStats(legacyRaw);
+    if(!legacyStats) return {};
+
+    // Copy into the stable profile namespace; keep the old key as a recovery source.
+    if(state.userProfile?.id){
+      safeStorage.setItem(storageKey, JSON.stringify(legacyStats));
+    }
+    return legacyStats;
   } catch {
     return {};
   }
@@ -8447,7 +8477,7 @@ function initClothesWindow(winEl){
 
   const aquaGroups = [
     { id:'personal', title:t('settings.aqua.category.personal'), tabs:['appearance', 'language', 'dock'] },
-    { id:'system', title:t('settings.aqua.category.system'), tabs:['general', 'sound', 'system', 'performance'] },
+    { id:'system', title:t('settings.aqua.category.system'), tabs:['general', 'user', 'sound', 'system', 'performance'] },
   ];
 
   const ensureAquaLayout = ()=>{
@@ -8706,6 +8736,126 @@ function initClothesWindow(winEl){
     });
   };
   bindWallpaperSlider();
+
+  const bindUserSettings = ()=>{
+    const form = win.querySelector('[data-user-settings-form]');
+    if(!form || form.dataset.userSettingsBound === '1') return;
+    form.dataset.userSettingsBound = '1';
+    const input = form.querySelector('[data-user-name]');
+    const gallery = form.querySelector('[data-user-gallery]');
+    const changeButton = form.querySelector('[data-user-change-picture]');
+    const frame = form.querySelector('[data-user-current-frame]');
+    const preview = frame?.querySelector('.settings-user-avatar');
+    const error = form.querySelector('[data-user-error]');
+    const status = form.querySelector('[data-user-status]');
+    if(!input || !gallery || !frame || !preview) return;
+    const pictures = window.BlissUserProfile?.listPictures?.() || [];
+
+    const setPicturePresentation = (image, picture)=>{
+      if(!image || !picture) return;
+      const presentation = picture.presentation || {};
+      image.src = picture.asset;
+      image.style.setProperty('--settings-user-fit', presentation.fit === 'cover' ? 'cover' : 'contain');
+      image.style.setProperty('--settings-user-position', typeof presentation.position === 'string' ? presentation.position : '50% 50%');
+      image.style.setProperty('--settings-user-scale', String(Number.isFinite(presentation.scale) ? presentation.scale : 1));
+      image.style.setProperty('--settings-user-offset-x', `${Number.isFinite(presentation.offsetX) ? presentation.offsetX : 0}px`);
+      image.style.setProperty('--settings-user-offset-y', `${Number.isFinite(presentation.offsetY) ? presentation.offsetY : 0}px`);
+    };
+    const setError = key=>{
+      if(!error) return;
+      error.textContent = key ? t(key) : '';
+      error.hidden = !key;
+      input.setAttribute('aria-invalid', key ? 'true' : 'false');
+    };
+    const selectPicture = (button, focus=false)=>{
+      const picture = pictures.find(item => item.id === button?.dataset.userPictureId);
+      if(!picture) return;
+      gallery.querySelectorAll('[data-user-picture-id]').forEach(choice=>{
+        const selected = choice === button;
+        choice.setAttribute('aria-checked', String(selected));
+        choice.tabIndex = selected ? 0 : -1;
+      });
+      gallery.dataset.pictureDirty = '1';
+      frame.dataset.pictureFit = picture.presentation?.fit === 'cover' ? 'cover' : 'contain';
+      frame.setAttribute('aria-label', picture.name);
+      setPicturePresentation(preview, picture);
+      if(focus) button.focus();
+      if(status) status.textContent = '';
+    };
+
+    changeButton?.addEventListener('click', ()=>{
+      const opening = gallery.hidden;
+      gallery.hidden = !opening;
+      changeButton.setAttribute('aria-expanded', String(opening));
+      if(opening){
+        const selected = gallery.querySelector('[aria-checked="true"]') || gallery.querySelector('[data-user-picture-id]');
+        selected?.focus();
+      } else {
+        changeButton.focus();
+      }
+    });
+    gallery.addEventListener('click', event=>{
+      const button = event.target.closest?.('[data-user-picture-id]');
+      if(button) selectPicture(button);
+    });
+    gallery.addEventListener('keydown', event=>{
+      const choices = Array.from(gallery.querySelectorAll('[data-user-picture-id]'));
+      if(!choices.length) return;
+      const index = choices.indexOf(event.target.closest?.('[data-user-picture-id]'));
+      if(index < 0) return;
+      let next = index;
+      if(event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % choices.length;
+      else if(event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + choices.length) % choices.length;
+      else if(event.key === 'Home') next = 0;
+      else if(event.key === 'End') next = choices.length - 1;
+      else return;
+      event.preventDefault();
+      selectPicture(choices[next], true);
+      choices[next].scrollIntoView({ block:'nearest', inline:'nearest' });
+    });
+    input.addEventListener('input', ()=>{
+      if(error && !error.hidden) setError(null);
+      if(status) status.textContent = '';
+    });
+    form.addEventListener('submit', event=>{
+      event.preventDefault();
+      const name = input.value.trim();
+      if(!name){
+        setError('settings.user.nameRequired');
+        status && (status.textContent = '');
+        input.focus();
+        return;
+      }
+      if(name.length > 32 || /[\u0000-\u001f\u007f]/.test(name)){
+        setError('settings.user.nameInvalid');
+        status && (status.textContent = '');
+        input.focus();
+        return;
+      }
+      const current = window.BlissUserProfile?.get?.();
+      if(!current || typeof window.BlissUserProfile?.update !== 'function'){
+        setError('settings.user.saveError');
+        return;
+      }
+      const selected = gallery.querySelector('[aria-checked="true"]')?.dataset.userPictureId;
+      const profilePictureId = gallery.dataset.pictureDirty === '1'
+        ? (selected || current.profilePictureId)
+        : current.profilePictureId;
+      const updated = window.BlissUserProfile.update({ displayName:name, profilePictureId });
+      const persisted = window.BlissUserProfile.get();
+      if(updated.id !== current.id || persisted.id !== current.id
+        || persisted.displayName !== name || persisted.profilePictureId !== profilePictureId){
+        setError('settings.user.saveError');
+        status && (status.textContent = '');
+        return;
+      }
+      setError(null);
+      gallery.dataset.pictureDirty = '0';
+      if(status) status.textContent = t('settings.user.saved');
+      win.querySelectorAll('[data-user-profile-name]').forEach(label=>{ label.textContent = name; });
+    });
+  };
+  bindUserSettings();
 
   tabs.forEach((tab, idx) => {
     tab.addEventListener('click', ()=>{
@@ -10882,7 +11032,7 @@ function isInFolder(id){
 
 function isDesktopVisibleItem(item){
   if(!item || item.parentId != null) return false;
-  if(item.id === 'trash' && state.settings.theme === 'blissos') return false;
+  if(item.id === 'trash' && getCurrentOsThemeChoice() === 'blissaqua') return false;
   if(item.id !== 'trash' && state.trash.has(item.id)) return false;
   if(item.type === 'game-shortcut') return item.hiddenByDefault !== true;
   if(item.type === 'app'){

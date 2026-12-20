@@ -421,6 +421,8 @@ body[data-theme="blissos"][data-blissos-style="classic"] .desktop-area { bottom:
 
 /* U.5-S4 — Approved Visual Lab v1.1 parameters, in runtime CSS pixels. */
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-control-strip {
+  --pcs-visual-scale:1.246753;
+  zoom:var(--pcs-visual-scale);
   --pcs-height:30.5px;
   --pcs-module-width:35.5px;
   --pcs-icon-size:21px;
@@ -1073,6 +1075,8 @@ body[data-theme="blissos"][data-blissos-style="classic"] #platinumControlStrip {
   --pcs-face-surface:var(--pcs-face);
   --pcs-hover-face:color-mix(in srgb, var(--pcs-face) 82%, white);
   --pcs-pressed-face:var(--pcs-pressed);
+  min-width:0;
+  max-width:calc(70vw - 8.4px);
 }
 
 body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"] #platinumControlStrip {
@@ -1112,4 +1116,19 @@ body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark
   --pcs-hover-face:var(--pcs-dark-hover);
   --pcs-pressed:var(--pcs-dark-pressed);
   --pcs-pressed-face:var(--pcs-dark-pressed);
+}
+
+
+/* U.5.1-C-R3 — 48px reference, compact centered volume panel, content-sized depth menu. */
+body[data-theme="blissos"][data-blissos-style="classic"] #platinumControlStrip {
+  --pcs-volume-width:56px;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #platinumControlStrip #pcsModulePanel[data-module="monitor-colors"] {
+  width:max-content !important;
+  min-width:max-content !important;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #platinumControlStrip #pcsModulePanel[data-module="monitor-colors"] :is(.pcs-depth-item, .pcs-dither-item) {
+  width:max-content;
+  min-width:100%;
+  white-space:nowrap;
 }

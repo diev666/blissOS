@@ -42,6 +42,7 @@
 
       const state = {
         user: null,
+        userProfile: null,
         windows: new Map(),
         zTop: 10,
         activeWindowId: null,
@@ -174,6 +175,7 @@
         gridSnap: true,
         autoPlayTimer: null,
         didAutoPlayThisSession: false,
+        startupAppsLaunched: false,
       };
       
 
@@ -1046,6 +1048,7 @@ const AQUA_ICON_MAP = {
   'poetry.png': 'poetry.png',
   'poetry2.png': 'poetry2.png',
   'settings.png': 'settings.png',
+  'user.png': 'user.png',
   'contact.png': 'contact.png',
   'computer.png': 'computer.png',
   'desktop.png': 'desktop.png',

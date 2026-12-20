@@ -12,5 +12,8 @@
   "12-platinum-ui-kit.js",
   "13-universal-dialogs.js",
   "14-platinum-control-strip.js",
+  "15-user-profile.js",
+  "16-installer.js",
+  "17-system-login.js",
   "07-init.js"
 ]

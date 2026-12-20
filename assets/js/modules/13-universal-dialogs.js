@@ -65,15 +65,24 @@
     const buttons = new Map();
     let complete;
     let finished = false;
+    let stackObserver;
+    const ownerWindow = owner?.closest('.window') || owner;
     const result = new Promise(resolve => { complete = resolve; });
     const observer = new MutationObserver(() => {
       if (!dialog.isConnected) finish('dismissed');
       else if (!available() || (owner && (!owner.isConnected || owner.closest('[hidden], .hidden, [inert]')))) finish('owner-unavailable');
     });
+    function syncOwnerStack() {
+      if (!ownerWindow || !dialog.isConnected) return;
+      const ownerZ = Number.parseFloat(getComputedStyle(ownerWindow).zIndex) || 0;
+      const active = ownerWindow.classList.contains('active') || ownerWindow.dataset.active === '1';
+      dialog.style.zIndex = String(ownerZ + (active ? 1 : -1));
+    }
     function finish(action) {
       if (finished) return;
       finished = true;
       observer.disconnect();
+      stackObserver?.disconnect();
       listeners.abort();
       const restore = dialog.contains(document.activeElement);
       if (dialog.open) dialog.close();
@@ -118,8 +127,15 @@
       if (modal) dialog.showModal();
       else dialog.show();
       (input || buttons.get(primary) || footer.firstElementChild).focus();
-      if (owner) observer.observe(owner, { attributes: true, attributeFilter: ['class', 'hidden', 'inert'] });
+      if (owner) observer.observe(owner, { attributes: true, attributeFilter: ['class', 'hidden', 'inert', 'style'] });
       observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-blissos-style'], childList: true, subtree: true });
+      if (ownerWindow) {
+        stackObserver = new MutationObserver(syncOwnerStack);
+        stackObserver.observe(document.getElementById('windows') || document.body, {
+          attributes: true, attributeFilter: ['class', 'style', 'data-active'], subtree: true
+        });
+        syncOwnerStack();
+      }
     }
     return {
       element: dialog,

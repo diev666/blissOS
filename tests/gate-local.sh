@@ -7,6 +7,7 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm --prefix tests test
 
 for script in scripts/check-game-registry-assets.mjs \
   scripts/check-application-registry.mjs \
+  scripts/check-profile-picture-registry.mjs \
   scripts/check-aqua-game-window-shell.mjs scripts/check-aqua-ui-kit-refinements.mjs; do
   node "$script"
 done

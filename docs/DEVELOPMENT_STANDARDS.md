@@ -167,6 +167,11 @@ Não converter um tipo de evidência em outro nem generalizar além do cenário 
 
 `tests/gate-local.sh` executa a suíte Playwright definida em `tests/`, os verificadores de assets do Game Registry, Application Registry, Aqua Game Window Shell e refinamentos Aqua UI Kit, além de `node --check` nos testes/configuração/bundle e `git diff --check` do escopo `docs/ROADMAP.md` e `tests/` (inclui arquivos de teste não rastreados). É um gate local de prevenção de regressões nesse escopo declarado; não valida visualmente, não substitui aprovação manual e não valida automaticamente todos os arquivos alterados. Executar somente quando autorizado e com Chromium isolado disponível.
 
+
+### Playwright trace em diagnósticos
+
+Na investigação U.5-S5.3, a gravação contínua (--trace on) aumentou o custo e os artefatos: o caso mínimo de login passou sem trace em cerca de 6,8 s, enquanto com trace excedeu 15 s; Monitor Colors/gray4 com trace chegou a 90 s e produziu aproximadamente 129 MB em 606 recursos. Isso documenta a sobrecarga observada nesses cenários, sem provar a causa de todos os timeouts. Isolar um cenário por execução, evitar --trace on na suíte inteira, preferir trace em falha quando compatível, limitar volume e gravar traces fora do repositório. Não aumentar timeouts indiscriminadamente nem encerrar o runner à força para aparentar aprovação.
+
 ## 11. Technical Debt Backlog
 
 Registrar pendências adiadas em [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md), com ID estável, prioridade, evidências, fase de destino, estado e critério de conclusão. Não resolver pendências fora do escopo apenas para deixar o código mais elegante. Revisitar o backlog nas fases responsáveis.

@@ -1,0 +1,700 @@
+#bliss-installer,
+#bliss-installer * {
+  box-sizing: border-box;
+}
+
+#bliss-installer {
+  --installer-surface: #5F5F5F;
+  --installer-rail: #444444;
+  --installer-accent: #444444;
+  --installer-chrome: #444444;
+  --installer-border: #444444;
+  --installer-wall: #57585C;
+  --installer-ink: #F0F3F8;
+  --installer-chrome-ink: #F2F3F5;
+  position: fixed;
+  z-index: 100000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  color: var(--installer-ink);
+  background-color: var(--installer-wall);
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 3px, rgb(255 255 255 / 10%) 3px 4px),
+    repeating-linear-gradient(45deg, transparent 0 3px, rgb(0 0 0 / 10%) 3px 4px);
+  background-blend-mode: soft-light;
+  font: 15px/1.4 Arial, Helvetica, sans-serif;
+}
+
+#bliss-installer.hidden {
+  display: none !important;
+}
+
+#bliss-installer [hidden] {
+  display: none !important;
+}
+
+#bliss-installer button,
+#bliss-installer input {
+  font: inherit;
+}
+
+#bliss-installer button {
+  cursor: pointer;
+}
+
+#bliss-installer button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+#bliss-installer .installer-window {
+  --installer-font: 15px;
+  --installer-welcome-logo: 56px;
+  --installer-profile-size: 76px;
+  width: min(700px, 100%);
+  color: var(--installer-ink);
+  background: var(--installer-surface);
+  border: 1px solid var(--installer-border);
+  border-radius: 9px;
+  overflow: hidden;
+  box-shadow: 0 18px 65px rgb(0 0 0 / 50%), 0 0 0 1px color-mix(in srgb, var(--installer-border) 78%, #b6b6b6), inset 1px 1px rgb(255 255 255 / 56%);
+  font-size: var(--installer-font);
+}
+
+#bliss-installer .installer-chrome {
+  height: 39px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--installer-chrome) 70%, #000);
+  color: var(--installer-chrome-ink);
+  background: linear-gradient(color-mix(in srgb, var(--installer-chrome) 76%, #fff), color-mix(in srgb, var(--installer-chrome) 86%, #000));
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 1px rgb(0 0 0 / 46%);
+}
+
+#bliss-installer .installer-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+#bliss-installer .installer-brandline {
+  flex: 1;
+}
+
+#bliss-installer .installer-dots {
+  color: var(--installer-chrome-ink);
+  font-size: 10px;
+  letter-spacing: 4px;
+  opacity: .66;
+}
+
+#bliss-installer .installer-body {
+  min-height: 411px;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+#bliss-installer .installer-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 13px 16px;
+  color: #e3eafa;
+  border-right: 1px solid #182b42;
+  background: linear-gradient(150deg, rgb(255 255 255 / 6%), transparent 70%), var(--installer-rail);
+}
+
+#bliss-installer .installer-railmark {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 7px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+#bliss-installer .installer-railmark img {
+  width: 31px;
+  height: 31px;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+#bliss-installer .installer-railmark span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#bliss-installer .installer-railmark small {
+  color: var(--installer-ink);
+  opacity: .82;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .8px;
+}
+
+#bliss-installer .installer-step {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 7px;
+  color: #d3dce9;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+#bliss-installer .installer-step b {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #dfe8f7;
+  border: 1px solid #abb8cd;
+  border-radius: 50%;
+  font-size: 10px;
+}
+
+#bliss-installer .installer-step[aria-current="step"] {
+  color: #fff;
+  border-color: rgb(163 183 209 / 29%);
+  background: rgb(230 239 241 / 13%);
+  box-shadow: inset 0 1px rgb(255 255 255 / 7%);
+  font-weight: 700;
+}
+
+#bliss-installer .installer-step[aria-current="step"] b,
+#bliss-installer .installer-step.is-done b {
+  color: #173150;
+  border-color: #e1ecf8;
+  background: #aec4e1;
+}
+
+#bliss-installer .installer-step:focus-visible,
+#bliss-installer .installer-button:focus-visible,
+#bliss-installer .installer-system:focus-visible,
+#bliss-installer .profile-choice:focus-visible {
+  outline: 2px solid #8ac3f5;
+  outline-offset: 2px;
+}
+
+#bliss-installer .installer-rail-bottom {
+  margin-top: auto;
+  padding: 8px 7px;
+  color: #c6d1df;
+  font-size: 8px;
+  letter-spacing: 1.2px;
+}
+
+#bliss-installer .installer-panel {
+  min-width: 0;
+  min-height: 410px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 34px 34px 23px;
+}
+
+#bliss-installer .installer-panel h1,
+#bliss-installer .installer-panel h2 {
+  margin: 0 0 10px;
+  color: var(--installer-ink);
+  font-size: calc(var(--installer-font) * 1.7);
+  font-weight: 600;
+  letter-spacing: -.65px;
+  line-height: 1.1;
+}
+
+#bliss-installer .installer-lead {
+  margin: 0;
+  color: color-mix(in srgb, var(--installer-ink) 94%, transparent);
+  line-height: 1.48;
+}
+
+#bliss-installer .installer-welcome-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+#bliss-installer .installer-welcome-hero h1 {
+  margin: 0;
+}
+
+#bliss-installer .installer-emblem {
+  width: 69px;
+  height: 69px;
+  flex: none;
+  padding: 10px;
+  object-fit: contain;
+  border: 1px solid #9aa5ad;
+  border-radius: 15px;
+  background: linear-gradient(#fafaf8, #b7c0c5);
+  box-shadow: inset 0 1px #fff, 0 3px 6px #0002;
+}
+
+#bliss-installer .installer-welcome-logo[data-installer-logo-system="blissos"] {
+  transform: scale(1.012);
+}
+
+#bliss-installer .installer-welcome-logo[data-installer-logo-system="blissaqua"] {
+  transform: translate(.27px, .8px) scale(1.184);
+}
+
+#bliss-installer .installer-welcome-logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin: 19px 0 15px;
+}
+
+#bliss-installer .installer-welcome-logo {
+  width: var(--installer-welcome-logo);
+  height: var(--installer-welcome-logo);
+  object-fit: contain;
+  image-rendering: auto;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 20%));
+}
+
+#bliss-installer .installer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+#bliss-installer .installer-field label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#bliss-installer .installer-field input {
+  width: 100%;
+  min-height: 37px;
+  padding: 7px 10px;
+  color: #1d2631;
+  border: 1px solid #92999e;
+  border-radius: 4px;
+  background: linear-gradient(#fff, #f0f1f1);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 20%), 0 1px rgb(255 255 255 / 75%);
+}
+
+#bliss-installer .installer-field input:focus {
+  outline: 2px solid color-mix(in srgb, var(--installer-accent) 65%, #fff);
+  outline-offset: 1px;
+}
+
+#bliss-installer .installer-field small {
+  color: var(--installer-ink);
+  opacity: .82;
+  font-size: 11px;
+}
+
+#bliss-installer .installer-gallery {
+  height: 270px;
+  flex: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--installer-ink) 36%, transparent) transparent;
+  padding: 4px 5px 5px 3px;
+  border: 1px solid color-mix(in srgb, var(--installer-surface) 70%, #000);
+  border-radius: 5px;
+  background: rgb(0 0 0 / 4%);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 13%);
+}
+
+#bliss-installer .installer-gallery::-webkit-scrollbar {
+  width: 8px;
+}
+
+#bliss-installer .installer-gallery::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--installer-ink) 35%, transparent);
+  background-clip: padding-box;
+}
+
+#bliss-installer .profile-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: calc(var(--installer-profile-size) + 46px);
+  align-content: start;
+  gap: 6px;
+}
+
+#bliss-installer .profile-choice {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 3px 6px;
+  color: var(--installer-ink);
+  border: 1px solid #aab0b5;
+  border-radius: 6px;
+  background: linear-gradient(rgb(255 255 255 / 31%), rgb(185 189 197 / 15%));
+  box-shadow: inset 0 1px rgb(255 255 255 / 31%);
+  transition: background .12s, border-color .12s;
+}
+
+#bliss-installer .profile-choice:hover {
+  border-color: var(--installer-accent);
+  background: rgb(229 236 246 / 31%);
+}
+
+#bliss-installer .profile-choice[aria-checked="true"] {
+  border-color: var(--installer-accent);
+  background: color-mix(in srgb, var(--installer-accent) 30%, var(--installer-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--installer-accent) 40%, transparent), inset 0 1px rgb(255 255 255 / 50%);
+}
+
+#bliss-installer .profile-disk {
+  width: min(100%, var(--installer-profile-size));
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: visible;
+}
+
+#bliss-installer .profile-disk[data-picture-fit="cover"] {
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+#bliss-installer .profile-disk img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: var(--avatar-fit, contain);
+  object-position: var(--avatar-position, 50% 50%);
+  transform: translate(var(--avatar-offset-x, 0px), var(--avatar-offset-y, 0px)) scale(var(--avatar-scale, 1));
+}
+
+#bliss-installer .profile-choice b {
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  color: currentColor;
+  font-size: calc(var(--installer-font) * .7);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#bliss-installer .profile-selection {
+  color: var(--installer-ink);
+}
+
+#bliss-installer .profile-choice .radio {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1px solid #92999e;
+  border-radius: 50%;
+  background: #f0f1f1;
+}
+
+#bliss-installer .profile-choice[aria-checked="true"] .radio {
+  border-color: var(--installer-accent);
+  background: var(--installer-accent);
+  box-shadow: inset 0 0 0 2px #e8eef4;
+}
+
+#bliss-installer .profile-selection {
+  min-height: 1.4em;
+  margin: 9px 0 0;
+  color: color-mix(in srgb, var(--installer-ink) 87%, transparent);
+  font-size: calc(var(--installer-font) * .78);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#bliss-installer .installer-systems {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 13px;
+  margin: 21px 0 15px;
+}
+
+#bliss-installer .installer-system {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 6px 10px;
+  color: var(--installer-ink);
+  border: 1px solid #9da6b2;
+  border-radius: 7px;
+  background: linear-gradient(#fff6, #b9bdc526);
+  box-shadow: inset 0 1px #fff8, 0 1px 2px #0002;
+  text-align: center;
+  transition: border-color .12s, background .12s, box-shadow .12s;
+}
+
+#bliss-installer .installer-system:hover {
+  border-color: var(--installer-accent);
+  background: linear-gradient(#fff9, #b9bdc54a);
+}
+
+#bliss-installer .installer-system[aria-checked="true"] {
+  padding: 12px 5px 9px;
+  border: 2px solid #a3b7d1;
+  background: linear-gradient(#fff9, #b9bdc54a);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--installer-accent) 26%, transparent), inset 0 1px #fff;
+}
+
+#bliss-installer .system-disk {
+  width: min(110px, 100%);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #a0a7af;
+  border-radius: 50%;
+  background: radial-gradient(circle at 31% 19%, #fff, #dfe5eb 69%, #b1bac5);
+  box-shadow: 0 2px 4px #0003, inset 0 0 0 4px #ffffff;
+}
+
+#bliss-installer .system-disk img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px #0002);
+}
+
+#bliss-installer .installer-system[data-installer-system-choice="blissos"] .system-disk img {
+  transform: scale(1.012);
+}
+
+#bliss-installer .installer-system[data-installer-system-choice="blissaqua"] .system-disk img {
+  transform: translate(.42px, 1.26px) scale(1.185);
+}
+
+#bliss-installer .installer-system b {
+  font-size: calc(var(--installer-font) * .88);
+  line-height: 1.15;
+}
+
+#bliss-installer .installer-system small {
+  color: var(--installer-ink);
+  opacity: .82;
+  font-size: calc(var(--installer-font) * .7);
+  line-height: 1.2;
+}
+
+#bliss-installer .installer-system .radio {
+  width: 11px;
+  height: 11px;
+  margin-top: 1px;
+  border: 1px solid #92999e;
+  border-radius: 50%;
+  background: #f0f1f1;
+}
+
+#bliss-installer .installer-system[aria-checked="true"] .radio {
+  border-color: var(--installer-accent);
+  background: var(--installer-accent);
+  box-shadow: inset 0 0 0 2px #e8eef4;
+}
+
+#bliss-installer .installer-footer {
+  min-height: 67px;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 18px;
+  color: var(--installer-chrome-ink);
+  border-top: 1px solid color-mix(in srgb, var(--installer-chrome) 77%, #000);
+  background: linear-gradient(color-mix(in srgb, var(--installer-chrome) 81%, #fff), color-mix(in srgb, var(--installer-chrome) 93%, #000));
+}
+
+#bliss-installer .installer-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#bliss-installer .installer-button {
+  min-width: 85px;
+  padding: 9px 18px;
+  color: #23334b;
+  border: 1px solid #738393;
+  border-radius: 5px;
+  background: linear-gradient(#fafaf8, #d2d8de);
+  box-shadow: inset 0 1px #fff, 0 1px 1px #0002;
+  font-size: calc(var(--installer-font) * .83);
+  font-weight: 600;
+}
+
+#bliss-installer .installer-button:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+#bliss-installer .installer-button.next,
+#bliss-installer .installer-button.dark-active {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--installer-accent) 72%, #121212);
+  background: linear-gradient(color-mix(in srgb, var(--installer-accent) 60%, #d2dfea), var(--installer-accent));
+  text-shadow: 0 1px #0004;
+  box-shadow: inset 0 1px #ffffff71, 0 1px 2px #0003;
+}
+
+#bliss-installer .installer-error {
+  margin: 0;
+  padding: 7px 14px;
+  color: #571b1b;
+  border-top: 1px solid #a66;
+  background: #f2dada;
+  font-size: 12px;
+}
+
+#bliss-installer .installer-startup {
+  min-height: 477px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 32px;
+  color: #f3f3f3;
+  background:
+    radial-gradient(ellipse at center, rgb(255 255 255 / 10%), transparent 56%),
+    linear-gradient(145deg, #34363a, #17191c);
+  text-align: center;
+}
+
+#bliss-installer .installer-startup[data-system="bliss98"] {
+  background: radial-gradient(ellipse at center, #163b70, #080f1e 76%);
+}
+
+#bliss-installer .installer-startup[data-system="blissos"] {
+  background: radial-gradient(ellipse at center, #96999c, #333538 76%);
+}
+
+#bliss-installer .installer-startup[data-system="blissaqua"] {
+  background: radial-gradient(ellipse at center, #183a72, #101a2e 76%);
+}
+
+#bliss-installer .installer-startup-logo {
+  width: 158px;
+  height: 158px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 15px #0006);
+}
+
+#bliss-installer .installer-startup-name {
+  margin: 0;
+  color: #f3f3f3;
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -.3px;
+}
+
+#bliss-installer .installer-starting-label {
+  margin: 0;
+  color: #e0e5ec;
+  font-size: 13px;
+}
+
+#bliss-installer .installer-startup-light {
+  width: 192px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 22%);
+}
+
+#bliss-installer .installer-startup-light::after {
+  width: 35%;
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #e8f3ff, transparent);
+  content: "";
+  animation: bliss-installer-scan 1.4s ease-in-out infinite;
+}
+
+@keyframes bliss-installer-scan {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(310%); }
+}
+
+@media (max-width: 670px) {
+  #bliss-installer { padding: 12px; }
+  #bliss-installer .installer-body { grid-template-columns: 1fr; min-height: auto; }
+  #bliss-installer .installer-sidebar { flex-direction: row; align-items: center; gap: 3px; padding: 8px; }
+  #bliss-installer .installer-railmark,
+  #bliss-installer .installer-rail-bottom { display: none; }
+  #bliss-installer .installer-step { min-width: 0; justify-content: center; gap: 4px; padding: 6px 3px; text-align: center; font-size: 10px; }
+  #bliss-installer .installer-step b { width: 13px; height: 13px; font-size: 8px; }
+  #bliss-installer .installer-panel { min-height: 350px; padding: 23px 15px; }
+  #bliss-installer .installer-panel h1,
+  #bliss-installer .installer-panel h2 { font-size: calc(var(--installer-font) * 1.35); }
+  #bliss-installer .installer-systems { gap: 6px; }
+  #bliss-installer .installer-system { gap: 6px; padding: 10px 3px 8px; }
+  #bliss-installer .installer-system[aria-checked="true"] { padding: 9px 2px 7px; }
+  #bliss-installer .installer-system b { font-size: calc(var(--installer-font) * .82); }
+  #bliss-installer .installer-system small { font-size: calc(var(--installer-font) * .63); }
+  #bliss-installer .installer-footer { min-height: 57px; flex-wrap: wrap; gap: 6px; padding: 10px 8px; }
+  #bliss-installer .installer-footer-right { gap: 5px; }
+  #bliss-installer .installer-button { min-width: 60px; padding: 8px 10px; }
+  #bliss-installer .installer-welcome-logo-row { gap: 10px; }
+  #bliss-installer .installer-emblem { width: 51px; height: 51px; }
+  #bliss-installer .installer-startup { min-height: 390px; }
+  #bliss-installer .installer-startup-logo { width: 120px; height: 120px; }
+}
+
+@media (max-width: 480px) {
+  #bliss-installer .profile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 350px) {
+  #bliss-installer .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bliss-installer *,
+  #bliss-installer *::before,
+  #bliss-installer *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

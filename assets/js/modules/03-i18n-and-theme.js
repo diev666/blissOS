@@ -8,7 +8,57 @@ const I18N = {
           'login.hint': 'Hint: Ignorance is BLISS',
           'login.clear': 'Clear',
           'login.enter': 'Enter',
+          'systemLogin.enter': 'Enter',
+          'systemLogin.98Title': 'Bliss98 Logon',
+          'systemLogin.welcomeBack': 'Welcome back',
+          'systemLogin.account': 'User name',
+          'systemLogin.enterProfile': 'Enter as',
+          'systemLogin.welcomePlatinum': 'Welcome to Bliss OS',
+          'systemLogin.help': 'Help',
+          'systemLogin.helpText': 'Select your saved profile to enter BlissOS. Use the controls below to sleep, restart or shut down.',
+          'systemLogin.loginIndicator': 'Login',
+          'systemLogin.sleep': 'Sleep',
+          'systemLogin.restart': 'Restart',
+          'systemLogin.shutdown': 'Shut Down',
+          'systemLogin.shutdownTitle': 'The system is shut down.',
+          'systemLogin.shutdownBlocked': 'Your browser may prevent this tab from closing. You can close it manually.',
+          'systemLogin.return': 'Return to login',
+          'systemLogin.network': 'Network status',
+          'systemLogin.online': 'Online',
+          'systemLogin.offline': 'Offline',
+          'systemLogin.wake': 'Move, tap or press a key to wake',
+          'systemLogin.powerControls': 'Power controls',
           'login.copyright': '© BLISS / DIEV — {platform}',
+          'installer.title': 'BlissOS Installer',
+          'installer.stepsLabel': 'Installation progress',
+          'installer.systemsLabel': 'BlissOS systems',
+          'installer.step.welcome': 'Welcome',
+          'installer.step.profile': 'Profile Picture',
+          'installer.step.system': 'System',
+          'installer.step.install': 'Install',
+          'installer.tagline': 'IGNORANCE IS BLISS.',
+          'installer.welcome.title': 'Welcome to the BlissOS Installer',
+          'installer.welcome.copy': "Make BlissOS your own. Enter your name and choose the operating system you'd like to explore. You can change both later in Settings.",
+          'installer.name': 'Your name',
+          'installer.namePlaceholder': 'Enter your name',
+          'installer.localNote': 'Your profile stays on this device.',
+          'installer.continue': 'Continue',
+          'installer.back': 'Go Back',
+          'installer.install': 'Install',
+          'installer.dark.on': 'Dark Mode: On',
+          'installer.dark.off': 'Dark Mode: Off',
+          'installer.profile.title': 'Choose your profile picture',
+          'installer.profile.copy': 'Select a picture for your login screen. You can change it later in Settings.',
+          'installer.profile.galleryLabel': 'Select your profile picture. Use arrow keys to move between pictures.',
+          'installer.profile.selected': 'Selected: {name}',
+          'installer.system.title': 'Choose which OS you want to install:',
+          'installer.system.copy': "Select the system you'd like to explore. You can change your choice later in Settings.",
+          'installer.system.bliss98Description': 'Bliss OS from 1998',
+          'installer.system.platinumDescription': 'Bliss OS from 1999',
+          'installer.system.xDescription': 'Bliss OS from 2011',
+          'installer.starting': 'Starting your system…',
+          'installer.storageError': 'The profile could not be saved on this device. Check local storage and try again.',
+          'installer.installError': 'Installation could not be completed. Your profile remains incomplete; try again.',
 
           'common.soon': 'Soon.',
           'common.ok': 'OK',
@@ -392,6 +442,7 @@ const I18N = {
 
           'settings.title': 'Settings',
           'settings.tab.general': 'General',
+          'settings.tab.user': 'User',
           'settings.tab.language': 'Language',
           'settings.tab.appearance': 'Appearance',
           'settings.tab.dock': 'Dock',
@@ -403,6 +454,16 @@ const I18N = {
           'settings.general.desc': 'System properties and preferences for {platform}.',
           'settings.general.user': 'User:',
           'settings.general.guest': 'Guest',
+          'settings.user.title': 'User',
+          'settings.user.desc': 'Update your local profile.',
+          'settings.user.fullName': 'Full name',
+          'settings.user.changePicture': 'Change Picture…',
+          'settings.user.apply': 'Apply',
+          'settings.user.galleryLabel': 'Profile pictures',
+          'settings.user.nameRequired': 'Enter a name to continue.',
+          'settings.user.nameInvalid': 'Use up to 32 characters without control characters.',
+          'settings.user.saveError': 'The profile could not be saved on this device. Try again.',
+          'settings.user.saved': 'Changes applied.',
           'settings.general.version': 'Version:',
           'settings.general.registeredTo': 'Registered to:',
           'settings.general.registeredName': 'A Bad Motherfucker',
@@ -826,7 +887,57 @@ const I18N = {
           'login.hint': 'Dica: Ignorância é BLISS',
           'login.clear': 'Limpar',
           'login.enter': 'Entrar',
+          'systemLogin.enter': 'Entrar',
+          'systemLogin.98Title': 'Entrada do Bliss98',
+          'systemLogin.welcomeBack': 'Boas-vindas de volta',
+          'systemLogin.account': 'Nome de usuário',
+          'systemLogin.enterProfile': 'Entrar como',
+          'systemLogin.welcomePlatinum': 'Boas-vindas ao Bliss OS',
+          'systemLogin.help': 'Ajuda',
+          'systemLogin.helpText': 'Selecione seu perfil salvo para entrar no BlissOS. Use os controles abaixo para suspender, reiniciar ou desligar.',
+          'systemLogin.loginIndicator': 'Entrada',
+          'systemLogin.sleep': 'Suspender',
+          'systemLogin.restart': 'Reiniciar',
+          'systemLogin.shutdown': 'Desligar',
+          'systemLogin.shutdownTitle': 'O sistema está desligado.',
+          'systemLogin.shutdownBlocked': 'Seu navegador pode impedir o fechamento desta aba. Você pode fechá-la manualmente.',
+          'systemLogin.return': 'Voltar ao início de sessão',
+          'systemLogin.network': 'Estado da rede',
+          'systemLogin.online': 'Conectado',
+          'systemLogin.offline': 'Desconectado',
+          'systemLogin.wake': 'Mova o ponteiro, toque ou pressione uma tecla para despertar',
+          'systemLogin.powerControls': 'Controles de energia',
           'login.copyright': '© BLISS / DIEV — {platform}',
+          'installer.title': 'Instalador BlissOS',
+          'installer.stepsLabel': 'Progresso da instalação',
+          'installer.systemsLabel': 'Sistemas BlissOS',
+          'installer.step.welcome': 'Boas-vindas',
+          'installer.step.profile': 'Foto do perfil',
+          'installer.step.system': 'Sistema',
+          'installer.step.install': 'Instalar',
+          'installer.tagline': 'IGNORANCE IS BLISS.',
+          'installer.welcome.title': 'Bem-vindo ao Instalador BlissOS',
+          'installer.welcome.copy': 'Personalize o BlissOS. Digite seu nome e escolha o sistema operacional que deseja conhecer. Você poderá alterar ambos depois em Ajustes.',
+          'installer.name': 'Seu nome',
+          'installer.namePlaceholder': 'Digite seu nome',
+          'installer.localNote': 'Seu perfil permanece neste dispositivo.',
+          'installer.continue': 'Continuar',
+          'installer.back': 'Voltar',
+          'installer.install': 'Instalar',
+          'installer.dark.on': 'Modo Escuro: Ativado',
+          'installer.dark.off': 'Modo Escuro: Desativado',
+          'installer.profile.title': 'Escolha sua foto de perfil',
+          'installer.profile.copy': 'Escolha uma foto para sua tela de entrada. Você poderá alterá-la depois em Ajustes.',
+          'installer.profile.galleryLabel': 'Escolha sua foto de perfil. Use as setas do teclado para navegar entre as fotos.',
+          'installer.profile.selected': 'Selecionada: {name}',
+          'installer.system.title': 'Escolha qual sistema instalar:',
+          'installer.system.copy': 'Selecione o sistema que deseja conhecer. Você poderá alterar sua escolha depois em Ajustes.',
+          'installer.system.bliss98Description': 'Bliss OS de 1998',
+          'installer.system.platinumDescription': 'Bliss OS de 1999',
+          'installer.system.xDescription': 'Bliss OS de 2011',
+          'installer.starting': 'Iniciando seu sistema…',
+          'installer.storageError': 'Não foi possível salvar o perfil neste dispositivo. Verifique o armazenamento local e tente novamente.',
+          'installer.installError': 'Não foi possível concluir a instalação. Seu perfil continua incompleto; tente novamente.',
 
           'common.soon': 'Em breve.',
           'common.ok': 'OK',
@@ -1206,6 +1317,7 @@ const I18N = {
 
           'settings.title': 'Configurações',
           'settings.tab.general': 'Geral',
+          'settings.tab.user': 'Usuário',
           'settings.tab.language': 'Idioma',
           'settings.tab.appearance': 'Aparência',
           'settings.tab.dock': 'Dock',
@@ -1217,6 +1329,16 @@ const I18N = {
           'settings.general.desc': 'Propriedades e ajustes do {platform}.',
           'settings.general.user': 'Usuário:',
           'settings.general.guest': 'Convidado',
+          'settings.user.title': 'Usuário',
+          'settings.user.desc': 'Atualize seu perfil local.',
+          'settings.user.fullName': 'Nome completo',
+          'settings.user.changePicture': 'Alterar foto…',
+          'settings.user.apply': 'Aplicar',
+          'settings.user.galleryLabel': 'Fotos de perfil',
+          'settings.user.nameRequired': 'Digite um nome para continuar.',
+          'settings.user.nameInvalid': 'Use até 32 caracteres e não inclua caracteres de controle.',
+          'settings.user.saveError': 'Não foi possível salvar o perfil neste dispositivo. Tente novamente.',
+          'settings.user.saved': 'Alterações aplicadas.',
           'settings.general.version': 'Versão:',
           'settings.general.registeredTo': 'Registrado para:',
           'settings.general.registeredName': 'A Bad Motherfucker',
@@ -1641,39 +1763,12 @@ const I18N = {
           x: 'Bliss X'
         })
       });
-      const BLISS_IDENTITY_ASSETS = Object.freeze({
-        favicon: './assets/branding/favicons/bliss favicon.png',
-        systems: Object.freeze({
-          bliss98: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
-          blissos: Object.freeze({ menuBar: './assets/shared/icons/bliss98 and Platinum Logo.png' }),
-          blissaqua: Object.freeze({
-            logo: './assets/themes/aqua/icons/Bliss X Logo.png',
-            metallicLogo: './assets/themes/aqua/icons/bliss X metallic logo.png',
-            menuBarLight: './assets/themes/aqua/icons/Bliss X top menu bar icon.png',
-            menuBarDark: './assets/themes/aqua/icons/Bliss X rainbow logo.png'
-          })
-        }),
-        applicationMenu: Object.freeze({
-          seeker: './assets/themes/blissos/icons/seeker e blissOS application menu icon.png'
-        })
-      });
+      const BLISS_IDENTITY_ASSETS = window.BLISS_IDENTITY_ASSETS;
 
       function resolveBlissIdentityAsset(surface, options={}){
         const system = options.system || getCurrentOsThemeChoice();
         const mode = options.mode || (system === 'blissaqua' && state.settings.blissosDarkMode ? 'dark' : 'light');
-        if(surface === 'favicon') return BLISS_IDENTITY_ASSETS.favicon;
-        if(surface === 'systemMenuBar'){
-          if(system === 'blissaqua'){
-            return mode === 'dark'
-              ? BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarDark
-              : BLISS_IDENTITY_ASSETS.systems.blissaqua.menuBarLight;
-          }
-          return BLISS_IDENTITY_ASSETS.systems[system]?.menuBar || BLISS_IDENTITY_ASSETS.systems.bliss98.menuBar;
-        }
-        if(surface === 'applicationMenuSeeker') return BLISS_IDENTITY_ASSETS.applicationMenu.seeker;
-        if(surface === 'blissXLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.logo;
-        if(surface === 'blissXMetallicLogo') return BLISS_IDENTITY_ASSETS.systems.blissaqua.metallicLogo;
-        return null;
+        return window.resolveBlissIdentityAssetBase(surface, Object.assign({}, options, { system, mode }));
       }
 
       function applyBlissSystemBranding(){
@@ -3008,7 +3103,7 @@ const I18N = {
       const SHARED_THEME_ICON_FILES = new Set([
         'amazonmusic.png', 'applemusic.png', 'spotify.png', 'deezer.png',
         'youtubemusic.png', 'soundcloud.png', 'snake.png', 'dope-skate.png',
-        'bliss.png', 'games.png', 'music.png', 'performance.png',
+        'bliss.png', 'music.png', 'performance.png',
         'minesweeper.png', 'mine.png', 'red-flag.svg',
       ]);
 

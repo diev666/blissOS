@@ -11,7 +11,7 @@ Assets pertencentes ao produto ficam sob `assets/`. Os diretórios canônicos at
 | --- | --- |
 | `assets/apps/` | Recursos próprios de aplicativos: `contacts/` (`textures/`), `game-center/` (`frames/`, `ornaments/`, `ribbons/`, `textures/`) e `ical/` (`icons/`, `textures/`). |
 | `assets/themes/` | Overrides de identidade visual: `aqua/` (`css/`, `dock/`, `icons/`, `textures/`), `bliss98/` (`icons/`) e `blissos/` (`dock/`, `icons/`). |
-| `assets/shared/` | Recursos realmente compartilhados: `animations/`, `icons/`, `textures/`, `ui/` e `wallpapers/`. |
+| `assets/shared/` | Recursos realmente compartilhados: `animations/`, `icons/`, `textures/`, `ui/`, `wallpapers/` e `Profile Pictures/`. |
 | `assets/branding/` | Identidade do produto: `favicons/` e `logos/`. |
 | `assets/media/` | Conteúdo de mídia: `audio/`, `music/`, `sounds/` e `videos/`; manifests ficam junto do domínio que os consome. |
 | `assets/games/` | Pacotes próprios dos jogos: `doom/player/`, `dope-skate/`, `flashgames/<game-id>/` e `vc/`. Os seis jogos Flash têm pastas de ID em kebab-case e preservam seus subdiretórios `content/`. |
@@ -53,6 +53,10 @@ DEC-034 é uma exceção aprovada especificamente para a migração dos SharedOb
 4. Atualize o registry, resolver, manifest ou consumidor apropriado usando sua fonte única de verdade.
 5. Verifique caminhos exatos, capitalização, referências diretas, dependências indiretas e construções dinâmicas.
 6. Atualize inventário e documentação quando a estrutura ou o contrato de ownership mudar.
+
+### Profile Pictures
+
+O diretório canônico é `assets/shared/Profile Pictures/`. Para adicionar ou remover uma foto, preserve os nomes e a capitalização reais dos arquivos, atribua ou retire um ID estável e atualize somente `PROFILE_PICTURE_REGISTRY` em `assets/js/modules/15-user-profile.js`. Registre em `presentation` o `fit` apropriado e, quando o enquadramento exigir, escala, posição e offsets; consumidores devem aplicar esses metadados sem listas próprias. Não mantenha listas paralelas no Installer, Login ou Settings e não dependa de enumeração de diretório em produção/GitHub Pages. Rode `node scripts/check-profile-picture-registry.mjs` para comparar o conjunto registrado aos arquivos locais com correspondência exata de caixa e validar metadados estáticos; valide o carregamento/naturalWidth dos registros no navegador isolado quando houver alteração de asset. Fotos sem consumidor registrado não ganham fallback implícito; o resolver usa um registro válido se o ID persistido estiver ausente.
 
 Não crie um catálogo, fallback ou resolvedor paralelo para contornar o sistema existente.
 
