@@ -10,7 +10,7 @@
         { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/shared/icons/music.png' },
         { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/themes/bliss98/icons/bliss-mediaplayer.png' },
         { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/themes/bliss98/icons/art.png' },
-        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/shared/icons/games.png', windowControls:'transparent' },
+        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/shared/icons/games.png', windowControls:'transparent', windowShellCapability:'skeuomorphic' },
         { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:()=>getRegisteredGameIconFile('dope-skate'), category:'game', game:{ icons:{ default:'./assets/shared/icons/dope-skate.png' }, runtime:{ type:'custom', renderer:'dope-skate', windowShell:true, renderMarkup:renderDopeSkateMarkup, mount:mountDopeSkateRuntime, capabilities:{ pause:true, audio:true, fullscreen:true, mobileControls:true }, toolbarActions:['audio','fullscreen',{ id:'menu', labelKey:'skate.action.menu' }], minWidth:1360, minHeight:820, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'dope-skate', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'snake', titleKey:'games.snake', icon:'game', iconFile:()=>getRegisteredGameIconFile('snake'), category:'game', game:{ icons:{ default:'./assets/shared/icons/snake.png', blissos:'./assets/shared/icons/snake.png' }, runtime:{ type:'custom', renderer:'snake', windowShell:true, renderMarkup:renderSnakeMarkup, mount:mountSnakeRuntime, capabilities:{ pause:true, mobileControls:true, fullscreen:true }, minWidth:500, minHeight:620, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'snake', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'minesweeper', titleKey:'games.minesweeper', icon:'game', iconFile:()=>getRegisteredGameIconFile('minesweeper'), category:'game', game:{ icons:{ default:'./assets/shared/icons/minesweeper.png', blissos:'./assets/shared/icons/minesweeper.png', blissaqua:'./assets/themes/aqua/icons/minesaqua.png' }, runtime:{ type:'custom', renderer:'minesweeper', windowShell:true, renderMarkup:renderMinesweeperMarkup, mount:mountMinesweeperRuntime, minWidth:930, minHeight:780, mobileMinWidth:300, mobileMinHeight:340, mobileFullscreen:true, fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
@@ -48,12 +48,12 @@
         { id:'line-rider-beta-2', titleKey:'games.lineRiderBeta2', icon:'game', iconFile:()=>getRegisteredGameIconFile('line-rider-beta-2'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/line-rider-beta-2/Line Rider Beta 2.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/line-rider-beta-2/content/www.andkon.com/arcade/racing/lineriderbeta2/lineriderbeta2.swf', nativeWidth:800, nativeHeight:600, aspectRatio:4/3, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/themes/bliss98/icons/videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/themes/bliss98/icons/about.png' },
-        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', iconFile:()=>{
+        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', windowShellCapability:'skeuomorphic', iconFile:()=>{
           const osTheme = getCurrentOsThemeChoice();
           if(osTheme === 'blissaqua') return './assets/apps/ical/icons/ical-icon.png';
           return osTheme === 'blissos' ? './assets/themes/blissos/icons/ical.png' : './assets/themes/bliss98/icons/ical.png';
         } },
-        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/themes/bliss98/icons/contact.png', windowControls:'transparent' },
+        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/themes/bliss98/icons/contact.png', windowControls:'transparent', windowShellCapability:'skeuomorphic' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/themes/bliss98/icons/diev.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/themes/bliss98/icons/settings.png' },
       ];
@@ -603,8 +603,106 @@ Eu sou o buffalo branco extinto`
         return `<img class="${className}" src="${escapeHTML(picture.asset)}" alt="" style="${style}" />`;
       }
 
-      const CONTENT = {
-        seeker: () => `
+
+      const B98_SEEKER_TOOLBAR_ICON_REGISTRY = Object.freeze({
+        back:'arrow-big-left', forward:'arrow-big-right', up:'folder-up', cut:'scissors', copy:'files', paste:'clipboard-list', undo:'undo-2', delete:'x', properties:'file-check-2'
+      });
+
+      function renderBliss98SeekerContent(){
+        const icon = (id, file, label, size=16) => getThemedIconHtml({ id, icon:'app', iconFile:file }, label, size);
+        const toolbarGlyph = (name) => {
+          const asset = B98_SEEKER_TOOLBAR_ICON_REGISTRY[name];
+          return asset ? `<svg class="b98-seeker-toolbar-glyph" data-b98-toolbar-icon="${asset}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><use href="./assets/themes/bliss98/icons/seeker-toolbar/${asset}.svg#icon"></use></svg>` : '';
+        };
+        const glyph = (name) => {
+          const paths = {
+            'mode-large':'<path d="M1 1H7V7H1Z M9 1H15V7H9Z M1 9H7V15H1Z M9 9H15V15H9Z"/>', 'mode-small':'<path d="M1 1H4V4H1Z M6 1H9V4H6Z M11 1H14V4H11Z M1 6H4V9H1Z M6 6H9V9H6Z M11 6H14V9H11Z M1 11H4V14H1Z M6 11H9V14H6Z M11 11H14V14H11Z"/>', 'mode-list':'<path d="M1 1H3V3H1Z M5 2H15M1 6H3V8H1Z M5 7H15M1 11H3V13H1Z M5 12H15"/>', 'mode-details':'<path d="M1 1H15V15H1Z M1 5H15M6 1V15M11 5V15M1 10H15"/>', chevron:'<path d="M3 5H5V7H7V9H9V7H11V5H13"/>', search:'<path d="M3 3H9V4H10V10H9V11H8V12H11V13H13V14H11V13H10V12H8V11H4V10H3Z M5 5V9H8V5Z"/>', location:'<path d="M8 14H7V13H6V12H5V10H4V8H3V5H4V3H5V2H11V3H12V5H13V8H12V10H11V12H10V13H9V14Z M6 5H10V8H6Z"/>'
+          };
+          return `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${paths[name] || ''}</g></svg>`;
+        };
+        const tool = (command, labelKey, iconName, disabled=false) => `<button class="b98-toolbar-button" type="button" data-seeker-command="${command}" aria-label="${escapeHTML(t(labelKey))}" title="${escapeHTML(t(labelKey))}"${disabled ? ' disabled aria-disabled="true"' : ''}><span class="b98-toolbar-icon">${toolbarGlyph(iconName)}</span><span class="b98-toolbar-label">${escapeHTML(t(labelKey))}</span></button>`;
+        return `
+          <div class="seeker-shell b98-seeker" data-seeker-shell="1">
+            <div class="b98-seeker-toolbar" data-seeker-toolbar="1">
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.nav'))}">
+                ${tool('back','seeker.back','back',true)}${tool('forward','seeker.forward','forward',true)}${tool('up','seeker.action.up','up',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.editTools'))}">
+                ${tool('cut','seeker.action.cut','cut',true)}${tool('copy','seeker.action.copy','copy',true)}${tool('paste','seeker.action.paste','paste',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.undoTools'))}">
+                ${tool('undo','seeker.action.undo','undo',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.fileTools'))}">
+                ${tool('delete','seeker.action.delete','delete',true)}${tool('properties','seeker.action.properties','properties',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-views" data-seeker-views-picker="1">
+                <button class="b98-toolbar-button b98-toolbar-views" type="button" data-seeker-views-toggle aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHTML(t('seeker.view'))}" title="${escapeHTML(t('seeker.view'))}"><span class="b98-toolbar-icon" aria-hidden="true"><span class="b98-toolbar-view-grid"><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span></span>${glyph('chevron')}</span><span class="b98-toolbar-label">${escapeHTML(t('seeker.view'))}</span></button>
+                <div class="b98-seeker-view-menu hidden" role="menu" aria-label="${escapeHTML(t('seeker.view'))}">
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="large-icons" aria-checked="true"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-large')}<span>${escapeHTML(t('seeker.view.icons'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="small-icons" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-small')}<span>${escapeHTML(t('seeker.view.smallIcons'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="list" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-list')}<span>${escapeHTML(t('seeker.view.list'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="details" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-details')}<span>${escapeHTML(t('seeker.view.details'))}</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="b98-seeker-address">
+              <span class="b98-seeker-address-label" data-i18n="seeker.address">${escapeHTML(t('seeker.address'))}</span>
+              <div class="b98-seeker-address-well">
+                <span class="b98-seeker-address-icon" data-seeker-address-icon="1">${glyph('location')}</span>
+                <nav class="b98-seeker-breadcrumbs" data-seeker-breadcrumbs="1" aria-label="${escapeHTML(t('seeker.address'))}"></nav>
+                <button class="b98-address-dropdown" type="button" data-seeker-address-toggle aria-label="${escapeHTML(t('seeker.address'))}" aria-haspopup="listbox" aria-expanded="false"><span class="b98-address-dropdown-triangle" aria-hidden="true"></span></button>
+                <div class="b98-seeker-address-menu hidden" role="listbox" aria-label="${escapeHTML(t('seeker.address'))}" data-seeker-address-menu="1"></div>
+              </div>
+              <label class="b98-seeker-search" aria-label="${escapeHTML(t('seeker.search'))}">
+                <span aria-hidden="true"><svg class="b98-seeker-search-icon" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><use href="./assets/themes/bliss98/icons/seeker-toolbar/search.svg#icon"></use></svg></span>
+                <input class="b98-input" type="search" name="seeker-search" data-seeker-search="1" data-i18n-placeholder="seeker.search.placeholder" placeholder="${escapeHTML(t('seeker.search.placeholder'))}" />
+              </label>
+            </div>
+
+            <div class="b98-seeker-workspace">
+              <aside class="b98-seeker-info" data-seeker-info-panel="1" aria-live="polite" tabindex="-1">
+                <div class="b98-seeker-info-location">
+                  <span class="b98-seeker-info-icon" data-seeker-info-icon="1">${icon('seeker-info-desktop','./assets/themes/bliss98/icons/desktop.png',t('seeker.section.desktop'),32)}</span>
+                  <strong class="b98-seeker-info-title" data-seeker-info-title="1">${escapeHTML(t('seeker.section.desktop'))}</strong>
+                </div>
+                <div class="b98-seeker-info-accent" aria-hidden="true"></div>
+                <div class="b98-seeker-info-object hidden" data-seeker-info-object="1">
+                  <span class="b98-seeker-info-object-icon" data-seeker-info-object-icon="1" aria-hidden="true"></span>
+                  <strong class="b98-seeker-info-selected-name" data-seeker-info-selected-name="1"></strong>
+                </div>
+                <dl class="b98-seeker-info-list hidden" data-seeker-info-list="1">
+                  <div><dt data-i18n="seeker.detail.type">${escapeHTML(t('seeker.detail.type'))}</dt><dd data-seeker-info-type="1"></dd></div>
+                  <div><dt data-i18n="seeker.detail.size">${escapeHTML(t('seeker.detail.size'))}</dt><dd data-seeker-info-size="1"></dd></div>
+                </dl>
+                <p class="b98-seeker-info-note" data-seeker-info-note="1">${escapeHTML(t('seeker.info.empty'))}</p>
+                <div class="b98-seeker-trash-guidance hidden" data-seeker-trash-guidance="1">
+                  <p data-i18n="seeker.trash.guidance">${escapeHTML(t('seeker.trash.guidance'))}</p>
+                  <p data-seeker-trash-empty-state class="hidden" data-i18n="seeker.trash.emptyState">${escapeHTML(t('seeker.trash.emptyState'))}</p>
+                  <p data-seeker-trash-empty-prompt data-i18n="seeker.trash.emptyPrompt">${escapeHTML(t('seeker.trash.emptyPrompt'))}</p>
+                  <button class="b98-seeker-trash-empty-link" type="button" data-seeker-trash-empty="1" data-i18n="seeker.action.emptyTrash">${escapeHTML(t('seeker.action.emptyTrash'))}</button>
+                  <p data-seeker-trash-restore-prompt class="hidden" data-i18n="seeker.trash.restorePrompt">${escapeHTML(t('seeker.trash.restorePrompt'))}</p>
+                </div>
+              </aside>
+              <main class="b98-seeker-main">
+                <div class="seeker-items seeker-items-icons b98-scroll-region b98-seeker-items" data-seeker-items="1" tabindex="0" aria-label="${escapeHTML(t('seeker.items'))}"></div>
+              </main>
+            </div>
+            <footer class="b98-statusbar b98-seeker-status" aria-label="${escapeHTML(t('seeker.status'))}">
+              <span class="b98-status-cell" data-seeker-status-count="1">0 ${escapeHTML(t('seeker.itemLabel'))}</span>
+              <span class="b98-status-cell" data-seeker-status-size="1">${escapeHTML(t('seeker.size.unknown'))}</span>
+              <span class="b98-status-cell b98-seeker-status-location" data-seeker-status-location="1"><span data-seeker-status-location-icon="1">${icon('seeker-status-desktop','./assets/themes/bliss98/icons/desktop.png',t('seeker.section.desktop'),16)}</span><span data-seeker-status-location-name="1">${escapeHTML(t('seeker.section.desktop'))}</span></span>
+            </footer>
+            <div class="b98-seeker-popup-layer" data-seeker-popup-layer="1" aria-label="${escapeHTML(t('seeker.menuBar'))}"></div>
+          </div>`;
+      }
+
+      const renderLegacySeekerContent = () => `
           <div class="seeker-shell" data-seeker-shell="1">
             <div class="seeker-toolbar" data-seeker-toolbar="1">
               <div class="seeker-nav" role="group" aria-label="${escapeHTML(t('seeker.nav'))}">
@@ -612,8 +710,8 @@ Eu sou o buffalo branco extinto`
                 <button class="btn bevel seeker-btn" type="button" data-seeker-nav="forward" aria-label="${escapeHTML(t('seeker.forward'))}">&#9654;</button>
               </div>
               <div class="seeker-view-modes" role="group" aria-label="${escapeHTML(t('seeker.view'))}">
-                <button class="btn bevel seeker-btn" type="button" data-seeker-view="icons" aria-label="${escapeHTML(t('seeker.view.icons'))}">&#9638;</button>
-                <button class="btn bevel seeker-btn" type="button" data-seeker-view="list" aria-label="${escapeHTML(t('seeker.view.list'))}">&#9776;</button>
+                <button class="btn bevel seeker-btn" type="button" data-seeker-view="large-icons" aria-label="${escapeHTML(t('seeker.view.icons'))}">&#9638;</button>
+                <button class="btn bevel seeker-btn" type="button" data-seeker-view="details" aria-label="${escapeHTML(t('seeker.view.details'))}">&#9776;</button>
               </div>
               <div class="seeker-location" data-seeker-location="1">
                 <span class="seeker-location-icon" data-seeker-location-icon="1">${getThemedIconHtml({ id:'seeker-location', icon:'folder', iconFile:'./assets/themes/bliss98/icons/computer.png' }, t('seeker.section.desktop'), 16)}</span>
@@ -672,7 +770,9 @@ Eu sou o buffalo branco extinto`
               <span data-seeker-status="1">0 ${t('seeker.itemLabel')}</span>
             </div>
           </div>
-        `,
+        `;
+      const CONTENT = {
+        seeker: () => document.body.dataset.theme === 'bliss98' ? renderBliss98SeekerContent() : renderLegacySeekerContent(),
         about: () => `
           <div class="about-panel">
             <div class="about-copy">
@@ -1242,29 +1342,48 @@ Eu sou o buffalo branco extinto`
           const pictures = window.BlissUserProfile?.listPictures?.() || [];
           const resolvedPicture = window.BlissUserProfile?.resolvePicture?.(profile.profilePictureId) || pictures[0] || null;
           const initialPictureId = resolvedPicture?.id || '';
+          const isBliss98Settings = state.settings.theme === 'bliss98';
+          const isAquaSettings = state.settings.theme === 'blissos' && !!state.settings.blissosAqua;
+          const isPlatinumSettings = state.settings.theme === 'blissos' && !state.settings.blissosAqua;
+          const appearanceRootClass = isBliss98Settings ? 'bliss98-ui' : (isAquaSettings ? '' : 'platinum-ui');
+          const appearanceButtonClass = isBliss98Settings ? 'b98-button' : (isAquaSettings ? 'aqua-ui-bevel' : 'pui-button pui-bevel-button');
+          const appearanceToggleClass = isBliss98Settings ? 'b98-button b98-toggle' : (isAquaSettings ? 'aqua-ui-bevel' : 'pui-button pui-bevel-button pui-toggle');
+          const appearanceCheckboxClass = isAquaSettings ? 'aqua-ui-checkbox' : 'pui-checkbox';
+          const languageRootClass = isAquaSettings ? '' : isBliss98Settings ? 'bliss98-ui' : 'platinum-ui';
+          const languageButtonClass = isAquaSettings ? 'aqua-ui-bevel' : isBliss98Settings ? 'b98-button' : 'pui-button pui-bevel-button';
           const pictureChoices = pictures.map(picture => `
             <button class="settings-user-picture-choice" type="button" role="radio" data-user-picture-id="${escapeHTML(picture.id)}" aria-checked="${String(picture.id === initialPictureId)}" aria-label="${escapeHTML(picture.name)}" title="${escapeHTML(picture.name)}" tabindex="${picture.id === initialPictureId ? '0' : '-1'}">
               <span class="settings-user-picture-choice-frame" data-picture-fit="${picture.presentation?.fit === 'cover' ? 'cover' : 'contain'}">${renderSettingsUserPicture(picture, 'settings-user-picture-choice-image')}</span>
               <span class="settings-user-picture-choice-name">${escapeHTML(picture.name)}</span>
             </button>
           `).join('');
-          const buttonClass = state.settings.theme === 'blissos' && state.settings.blissosAqua
+          const buttonClass = isAquaSettings
             ? 'aqua-ui-bevel'
-            : state.settings.theme === 'blissos'
+            : isPlatinumSettings
               ? 'pui-button pui-bevel-button'
-              : 'btn bevel';
+              : 'b98-button';
+          const wallpaperNavButtonClass = isBliss98Settings
+            ? 'b98-button b98-icon-button settings-wallpaper-nav'
+            : isAquaSettings
+              ? 'aqua-ui-bevel settings-wallpaper-nav'
+              : 'pui-icon-button pui-nav-button settings-wallpaper-nav';
+          const wallpaperNavIcon = direction => isPlatinumSettings
+            ? `<span class="pui-nav-icon pui-nav-icon--${direction}" aria-hidden="true"></span>`
+            : `<span aria-hidden="true">${direction === 'back' ? '‹' : '›'}</span>`;
           return `
           <div class="settings-shell">
-            <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
-              <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
-              <button class="settings-tab" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
-              ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
-              <button class="settings-tab" type="button" role="tab" data-tab="system" aria-controls="settingsPanel_system" data-i18n="settings.tab.system">System</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="sound" aria-controls="settingsPanel_sound" data-i18n="settings.tab.sound">Sounds</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="performance" aria-controls="settingsPanel_performance" data-i18n="settings.tab.performance">Performance</button>
+            ${isBliss98Settings ? '<div class="settings-navigation-kit bliss98-ui">' : ''}
+            <div class="settings-tabs${isBliss98Settings ? ' b98-tabs' : ''}" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
+              ${isBlissOS() ? `<button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="system" aria-controls="settingsPanel_system" data-i18n="settings.tab.system">System</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="sound" aria-controls="settingsPanel_sound" data-i18n="settings.tab.sound">Sounds</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="performance" aria-controls="settingsPanel_performance" data-i18n="settings.tab.performance">Performance</button>
             </div>
+            ${isBliss98Settings ? '</div>' : ''}
             <div class="settings-panels">
               <div class="settings-panel" role="tabpanel" data-tab="general" id="settingsPanel_general">
                 <div class="settings-general">
@@ -1333,12 +1452,12 @@ Eu sou o buffalo branco extinto`
                     <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BlissOS.</div>
                   </div>
                 </div>
-                <div class="settings-actions">
-                  <button class="btn bevel" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
-                  <button class="btn bevel" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
+                <div class="settings-actions settings-language-actions ${languageRootClass}">
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
                 </div>
               </div>
-              <div class="settings-panel" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
+              <div class="settings-panel settings-appearance-kit ${appearanceRootClass}" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
                     <img class="pixel" src="./assets/themes/bliss98/icons/appearance.png" data-settings-icon="appearance.png" width="48" height="48" alt="" />
@@ -1353,50 +1472,50 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.blissosAccent.title">Accent Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose this system’s accent color.</p>
                   <div class="settings-actions color-swatches">
-                    <div class="accent-swatch" data-set-blissos-accent="multicolor">
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="multicolor">
                       <div class="color-circle multicolor"></div>
                       <span data-i18n="blissosAccent.multicolor">Multicolor</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="blue">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="blue">
                       <div class="color-circle blue"></div>
                       <span data-i18n="blissosAccent.blue">Blue</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="teal">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="teal">
                       <div class="color-circle teal"></div>
                       <span data-i18n="blissosAccent.teal">Teal</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="purple">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="purple">
                       <div class="color-circle purple"></div>
                       <span data-i18n="blissosAccent.purple">Purple</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="pink">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="pink">
                       <div class="color-circle pink"></div>
                       <span data-i18n="blissosAccent.pink">Pink</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="rose">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="rose">
                       <div class="color-circle rose"></div>
                       <span data-i18n="blissosAccent.rose">Rose</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="red">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="red">
                       <div class="color-circle red"></div>
                       <span data-i18n="blissosAccent.red">Red</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="orange">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="orange">
                       <div class="color-circle orange"></div>
                       <span data-i18n="blissosAccent.orange">Orange</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="yellow">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="yellow">
                       <div class="color-circle yellow"></div>
                       <span data-i18n="blissosAccent.yellow">Yellow</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="green">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="green">
                       <div class="color-circle green"></div>
                       <span data-i18n="blissosAccent.green">Green</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="graphite">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="graphite">
                       <div class="color-circle graphite"></div>
                       <span data-i18n="blissosAccent.graphite">Graphite</span>
-                    </div>
+                    </button>
                   </div>
                 </div>                ` : ''}
 
@@ -1473,63 +1592,63 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.titlebar.title">Window Title Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.titlebar.desc">Choose the color of the window title bars.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-titlebar="defaultBlue">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="defaultBlue">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#000080,#1084d0);"></span>
                       <span data-i18n="titlebar.defaultBlue">Blue</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="pinkLight">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="pinkLight">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f6a6cf,#e46aa9);"></span>
                       <span data-i18n="titlebar.pinkLight">Pink</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="purple">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="purple">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#7b2cbf,#5a189a);"></span>
                       <span data-i18n="titlebar.purple">Purple</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="red">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="red">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#cc2f2f,#9a1f1f);"></span>
                       <span data-i18n="titlebar.red">Red</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="orange">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="orange">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f08a24,#d16002);"></span>
                       <span data-i18n="titlebar.orange">Orange</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="yellow">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="yellow">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f2d53c,#d4b118);"></span>
                       <span data-i18n="titlebar.yellow">Yellow</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="green">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="green">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#2fa44f,#1f7f39);"></span>
                       <span data-i18n="titlebar.green">Green</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="graphite">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="graphite">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#6b6f78,#4f545d);"></span>
                       <span data-i18n="titlebar.graphite">Graphite</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="purpleDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="purpleDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#3a1c5a,#1b0f30);"></span>
                       <span data-i18n="titlebar.purpleDark">Dark Purple</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="offWhite">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="offWhite">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#e6e6e6,#cfcfcf);"></span>
                       <span data-i18n="titlebar.offWhite">Off-white</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="greenDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="greenDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#1b4a2a,#0e2e1a);"></span>
                       <span data-i18n="titlebar.greenDark">Dark Green</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="redDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="redDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#5a1a1a,#2f0b0b);"></span>
                       <span data-i18n="titlebar.redDark">Dark Red</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="scarbliss">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="scarbliss">
                       <span class="titlebar-swatch" style="background:radial-gradient(circle at 22% 32%, rgba(190,18,18,0.95) 0 3px, transparent 4px),radial-gradient(circle at 54% 68%, rgba(164,8,8,0.86) 0 2px, transparent 3px),radial-gradient(circle at 84% 26%, rgba(150,8,8,0.82) 0 2px, transparent 3px),linear-gradient(90deg,#090909,#000000);"></span>
                       <span data-i18n="titlebar.scarbliss">ScarBliss</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="blank">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="blank">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#b6b6b6,#c9c9c9);"></span>
                       <span data-i18n="titlebar.blank">Blank</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="xpBlue">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="xpBlue">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#0a246a,#3a6ea5);"></span>
                       <span data-i18n="titlebar.xpBlue">XP Blue</span>
                     </button>
@@ -1541,43 +1660,43 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.bliss98Accent.title">Accent Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.bliss98Accent.desc">Choose the highlight color for menus and selections.</p>
                   <div class="settings-accent98-grid">
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="classic">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="classic">
                       <span class="accent98-square classic"></span>
                       <span data-i18n="bliss98Accent.classic">Classic Blue</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="teal">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="teal">
                       <span class="accent98-square teal"></span>
                       <span data-i18n="bliss98Accent.teal">Teal</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="green">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="green">
                       <span class="accent98-square green"></span>
                       <span data-i18n="bliss98Accent.green">Green</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="purple">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="purple">
                       <span class="accent98-square purple"></span>
                       <span data-i18n="bliss98Accent.purple">Purple</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="pink">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="pink">
                       <span class="accent98-square pink"></span>
                       <span data-i18n="bliss98Accent.pink">Pink</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="rose">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="rose">
                       <span class="accent98-square rose"></span>
                       <span data-i18n="bliss98Accent.rose">Rose</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="red">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="red">
                       <span class="accent98-square red"></span>
                       <span data-i18n="bliss98Accent.red">Red</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="orange">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="orange">
                       <span class="accent98-square orange"></span>
                       <span data-i18n="bliss98Accent.orange">Orange</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="yellow">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="yellow">
                       <span class="accent98-square yellow"></span>
                       <span data-i18n="bliss98Accent.yellow">Yellow</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="graphite">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="graphite">
                       <span class="accent98-square graphite"></span>
                       <span data-i18n="bliss98Accent.graphite">Graphite</span>
                     </button>
@@ -1588,13 +1707,13 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.darkMode.title">Dark Mode</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes this system darker and easier on the eyes.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
+                    <button class="${appearanceToggleClass}" type="button" aria-pressed="${state.settings.darkMode ? 'true' : 'false'}" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
+                    <button class="${appearanceToggleClass}" type="button" aria-pressed="${state.settings.darkMode ? 'false' : 'true'}" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
                   </div>
                 </div>
                 <div class="settings-block blissos-only settings-appearance-quick" id="settingsBlissOSDarkMode">
                   <label class="settings-appearance-toggle settings-aqua-check">
-                    <input type="checkbox" data-toggle-blissos-darkmode />
+                    <input class="${appearanceCheckboxClass}" type="checkbox" data-toggle-blissos-darkmode />
                     <span data-i18n="settings.darkMode.title">Dark Mode</span>
                   </label>
                 </div>
@@ -1604,13 +1723,13 @@ Eu sou o buffalo branco extinto`
                   <div class="wallpaper-mode-picker">
                     <strong class="wallpaper-mode-label" data-i18n="wallpaper.displayMode">Display mode</strong>
                     <div class="wallpaper-mode-options" role="group" aria-label="Display mode" data-i18n-aria="wallpaper.displayMode">
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
                   <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">◀</button>
+                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip" data-wallpaper-strip>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
@@ -1667,7 +1786,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">▶</button>
+                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>
                   </div>
                 </div>
               </div>

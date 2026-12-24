@@ -1461,6 +1461,10 @@ function smartFitWindowIfOverflow(winEl, mode = 'tabChange'){
   if(!appId || !w){
     return Promise.resolve(null);
   }
+  if(w.shaded) return Promise.resolve(getWindowRectFromState(w));
+  if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && winEl.classList.contains('b98-seeker-window')){
+    return Promise.resolve(getWindowRectFromState(w));
+  }
   const content = winEl.querySelector('.content');
   const overflow = getContentOverflow(content);
   if(!overflow.hasOverflow){
@@ -1499,6 +1503,10 @@ function scheduleOverflowFitPasses(winEl, mode = 'tabChange', delays = [0]){
       // Auto-fit windows only when the content actually overflows.
 function installAutoFitObserver(winEl, appId){
   if(!winEl || winEl.dataset.autoFitObserver) return;
+  // Settings changes its visible panel without changing the user's window geometry.
+  // Its content scrolls inside the existing window instead of triggering auto-fit.
+  if(appId === 'settings') return;
+  if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && winEl.classList.contains('b98-seeker-window')) return;
   const content = winEl.querySelector('.content');
   if(!content) return;
   const w = state.windows.get(appId);
@@ -2199,6 +2207,15 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         if(appId !== 'seeker' && typeof rememberSeekerRecent === 'function'){
           rememberSeekerRecent({ kind:app.category === 'game' ? 'game' : 'app', id:appId });
         }
+        if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && !state.windows.has('seeker') && !opts.seekerSection && typeof ensureSeekerState === 'function'){
+          const seekerState=ensureSeekerState();
+          seekerState.section=SEEKER_COMPUTER_SECTION;
+          seekerState.history=[SEEKER_COMPUTER_SECTION];
+          seekerState.historyIndex=0;
+          seekerState.search='';
+          seekerState.selectedKeys=[];
+          seekerState.selectedKey='';
+        }
         const deferReveal = !!opts.deferReveal;
         const mobileMusic = appId === 'music' && state.isMobile;
 
@@ -2209,12 +2226,17 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             return openApp(appId, opts);
           }
           const wasMinimized = !!w.minimized;
+          const wasShaded = !!w.shaded;
           const el = document.getElementById(`win_${appId}`);
           if(wasMinimized && el){
             applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
             if(state.hiddenApps) state.hiddenApps.delete(appId);
           }
           w.minimized = false;
+          if(wasShaded){
+            if(state.hiddenApps) state.hiddenApps.delete(appId);
+            setWindowShade(appId, false, { focus:false });
+          }
           if(el){
             if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
@@ -2310,6 +2332,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           icon: app.icon,
           iconFile: iconFile || null,
           minimized: false,
+          shaded: false,
           fit: false,
           prevRect: null,
           left: rect.left,
@@ -2423,6 +2446,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         renderTaskButtons();
         
         if(el){
+          el._puiWindowControlObserver?.disconnect();
+          delete el._puiWindowControlObserver;
           const origin = w.animationOriginEl && w.animationOriginEl.isConnected
             ? w.animationOriginEl
             : (w.animationOriginKind === 'dock' ? document.querySelector(`#blissosDock [data-dock-win-id="${appId}"]`)
@@ -2451,6 +2476,14 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
       function minimizeApp(appId){
         const w = state.windows.get(appId);
         if(!w) return;
+        if(isPlatinumSystemMenu()){
+          if(getPlatinumWindowShellCapability(appId) === 'skeuomorphic'){
+            minimizePlatinumSkeuomorphicWindow(appId);
+          } else {
+            setWindowShade(appId);
+          }
+          return;
+        }
         playSfx('windowMinimize');
         // BlissOS specific minimise: use genie animation to dock
         // Use state.settings.theme rather than checking the DOM attribute, as
@@ -2483,6 +2516,217 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         renderTaskButtons();
         updateBlissOSActiveApp();
       }
+
+function getPlatinumWindowShadeHeight(winEl){
+  if(!winEl) return 24;
+  const winRect = winEl.getBoundingClientRect();
+  const selectors = ['> .frame > .titlebar'];
+  let bottom = 0;
+  for(const selector of selectors){
+    const element = selector.startsWith('>')
+      ? winEl.querySelector(`:scope ${selector}`)
+      : winEl.querySelector(selector);
+    const rect = element?.getBoundingClientRect();
+    if(rect?.height) bottom = Math.max(bottom, rect.bottom - winRect.top);
+  }
+  const frame = winEl.querySelector(':scope > .frame');
+  const trailingFrameSpace = selectors[0].startsWith('>')
+    ? Number.parseFloat(getComputedStyle(frame || winEl).paddingBottom) || 0
+    : 0;
+  return Math.max(22, Math.ceil(bottom + trailingFrameSpace + 1));
+}
+
+function markWindowShadeHidden(element){
+  if(!element) return;
+  element.dataset.puiShadeHidden = '1';
+  element.setAttribute('aria-hidden', 'true');
+}
+
+function clearWindowShadeHidden(winEl){
+  winEl?.querySelectorAll('[data-pui-shade-hidden="1"]').forEach(element=>{
+    if(element.getAttribute('aria-hidden') === 'true') element.removeAttribute('aria-hidden');
+    delete element.dataset.puiShadeHidden;
+  });
+}
+
+function getPlatinumWindowShellCapability(appId, winEl = document.getElementById(`win_${appId}`)){
+  const app = APPS.find(candidate=>candidate.id === appId);
+  if(app?.windowShellCapability === 'skeuomorphic' || app?.game?.runtime?.windowShell === true) return 'skeuomorphic';
+  if(winEl?.dataset?.windowShellCapability === 'skeuomorphic') return 'skeuomorphic';
+  return 'conventional';
+}
+
+function minimizePlatinumSkeuomorphicWindow(appId){
+  const w = state.windows.get(appId);
+  const winEl = document.getElementById(`win_${appId}`);
+  if(!w || !winEl || w.minimized) return false;
+
+  playSfx('windowMinimize');
+  w.lastRect = getWindowRectFromState(w);
+  w.minimized = true;
+  winEl.classList.add('hidden');
+  setGameRuntimeFocused(appId, false);
+  notifyGameRuntimeLifecycle(appId, 'minimize');
+
+  if(state.activeWindowId === appId){
+    winEl.classList.remove('active');
+    winEl.dataset.active = '0';
+    state.activeWindowId = null;
+    if(state.activeAppId === appId) state.activeAppId = 'bliss';
+    const next = Array.from(state.windows.values())
+      .filter(candidate=>candidate.id !== appId && !candidate.minimized && !candidate.shaded && !document.getElementById(`win_${candidate.id}`)?.classList.contains('hidden'))
+      .sort((a,b)=>b.z - a.z)[0];
+    if(next) focusWindow(next.id);
+    else notifyGameRuntimeWindowFocusChange();
+  }
+
+  renderTaskButtons();
+  updateBlissOSActiveApp();
+  return true;
+}
+
+function syncPlatinumWindowControls(winEl){
+  if(!winEl?.matches?.('.window')) return;
+  window.syncPlatinumWindowControls = syncPlatinumWindowControls;
+  if(!document.body._puiWindowShadeThemeObserver){
+    const observer = new MutationObserver(()=>{
+      document.querySelectorAll('.window').forEach(syncPlatinumWindowControls);
+    });
+    observer.observe(document.body, { attributes:true, attributeFilter:['data-theme', 'data-blissos-style'] });
+    document.body._puiWindowShadeThemeObserver = observer;
+  }
+  const classic = document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]');
+  const appId = winEl.id.replace(/^win_/, '');
+  const wstate = state.windows.get(appId);
+  const shadeControls = winEl.querySelectorAll('[data-action="shade"]');
+  if(!classic){
+    winEl.classList.remove('pui-window-shell', 'pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    winEl.querySelectorAll('.title-controls').forEach(group=>{
+      const max = group.querySelector('[data-action="max"]');
+      if(!max || group.querySelector('[data-action="min"]')) return;
+      const min = document.createElement(max.tagName.toLowerCase());
+      if(min instanceof HTMLButtonElement) min.type = 'button';
+      min.className = 'wctl bevel';
+      min.dataset.action = 'min';
+      min.title = t('win.minimize');
+      min.setAttribute('aria-label', t('win.minimize'));
+      min.textContent = '_';
+      group.insertBefore(min, max);
+    });
+    shadeControls.forEach(control=>control.remove());
+    winEl.querySelectorAll('.pui-window-controls').forEach(group=>group.classList.remove('pui-window-controls'));
+    if(wstate?.shaded){
+      wstate.shaded = false;
+      applyViewportSafeWindowRect(wstate.id, wstate, winEl, getWindowRectFromState(wstate));
+      if(!state.activeWindowId) focusWindow(wstate.id);
+    }
+    return;
+  }
+
+  if(getPlatinumWindowShellCapability(appId, winEl) === 'skeuomorphic'){
+    winEl.classList.remove('pui-window-shell', 'pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    shadeControls.forEach(control=>control.remove());
+    winEl.querySelectorAll('.pui-window-controls').forEach(group=>group.classList.remove('pui-window-controls'));
+    if(wstate?.shaded){
+      wstate.shaded = false;
+      applyViewportSafeWindowRect(wstate.id, wstate, winEl, getWindowRectFromState(wstate));
+      if(!state.activeWindowId) focusWindow(wstate.id);
+    }
+    return;
+  }
+
+  winEl.classList.add('pui-window-shell');
+  const primary = winEl.querySelector(':scope > .frame > .titlebar > .title-controls')
+    || winEl.querySelector('.title-controls');
+  const groups = primary ? [primary] : [];
+
+  const title = winEl.querySelector(':scope > .frame > .titlebar .title-left strong')?.textContent?.trim() || winEl.id;
+  for(const group of groups){
+    group.classList.add('pui-window-controls');
+    group.querySelectorAll('[data-action="close"], [data-action="max"], [data-action="shade"]').forEach(control=>{
+      control.setAttribute('role', 'button');
+      control.tabIndex = 0;
+      if(control.dataset.action !== 'shade'){
+        control.setAttribute('aria-label', control.dataset.action === 'close' ? t('win.close') : t('win.maximize'));
+      }
+    });
+    let shade = group.querySelector('[data-action="shade"]');
+    if(!shade){
+      shade = group.querySelector('[data-action="min"]');
+      if(shade){
+        shade.dataset.action = 'shade';
+        shade.dataset.windowNoDrag = '1';
+        shade.classList.add('pui-window-control');
+        shade.removeAttribute('role');
+        shade.removeAttribute('tabindex');
+      }
+    }
+    if(!shade) continue;
+    const shaded = !!wstate?.shaded;
+    const label = t(shaded ? 'win.restoreShade' : 'win.shade');
+    shade.title = label;
+    shade.setAttribute('role', 'button');
+    shade.tabIndex = 0;
+    shade.setAttribute('aria-label', `${label} — ${title}`);
+    shade.setAttribute('aria-pressed', shaded ? 'true' : 'false');
+  }
+
+  winEl.querySelectorAll('[data-action="min"]').forEach(control=>control.remove());
+
+  if(!winEl._puiWindowControlObserver){
+    const observer = new MutationObserver(()=>syncPlatinumWindowControls(winEl));
+    observer.observe(winEl, { childList:true, subtree:true });
+    winEl._puiWindowControlObserver = observer;
+  }
+}
+
+function setWindowShade(appId, force = undefined, opts = {}){
+  const w = state.windows.get(appId);
+  const winEl = document.getElementById(`win_${appId}`);
+  if(!w || !winEl || !document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]') || getPlatinumWindowShellCapability(appId, winEl) === 'skeuomorphic') return false;
+  const shaded = force === undefined ? !w.shaded : !!force;
+  if(shaded === !!w.shaded) return true;
+  if(shaded){
+    const hasOwnedModal = Array.from(document.querySelectorAll('dialog[open][aria-modal="true"]'))
+      .some(dialog=>dialog.dataset.ownerWindowId === winEl.id);
+    if(hasOwnedModal) return false;
+    w.shaded = true;
+    winEl.classList.add('pui-window-shaded');
+    winEl.style.setProperty('--pui-window-shaded-height', `${getPlatinumWindowShadeHeight(winEl)}px`);
+    markWindowShadeHidden(winEl.querySelector('.content'));
+    markWindowShadeHidden(winEl.querySelector('.menubar'));
+    markWindowShadeHidden(winEl.querySelector('.menu-drop'));
+    if(state.activeWindowId === appId){
+      setGameRuntimeFocused(appId, false, 'window-shade');
+      winEl.classList.remove('active');
+      winEl.dataset.active = '0';
+      state.activeWindowId = null;
+      if(state.activeAppId === appId) state.activeAppId = 'bliss';
+      const next = Array.from(state.windows.values())
+        .filter(candidate=>candidate.id !== appId && !candidate.minimized && !candidate.shaded && !document.getElementById(`win_${candidate.id}`)?.classList.contains('hidden'))
+        .sort((a,b)=>b.z - a.z)[0];
+      if(next) focusWindow(next.id);
+      else notifyGameRuntimeWindowFocusChange();
+      const activeElement = document.activeElement;
+      if(activeElement && winEl.contains(activeElement)) activeElement.blur?.();
+    }
+  } else {
+    w.shaded = false;
+    winEl.classList.remove('pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    applyViewportSafeWindowRect(appId, w, winEl, getWindowRectFromState(w));
+    if(opts.focus !== false) focusWindow(appId);
+  }
+  syncPlatinumWindowControls(winEl);
+  renderTaskButtons();
+  updateBlissOSActiveApp();
+  return true;
+}
 
 function hasCompactNativeGameFit(winEl){
   return Boolean(winEl?.matches('.game-window-independent:is(#win_snake, #win_minesweeper):not(.mobile-game)'));
@@ -2654,6 +2898,7 @@ function suppressNextSyntheticClick(){
 function toggleFitWindow(appId) {
   const w = state.windows.get(appId);
   if(!w) return;
+  if(w.shaded) setWindowShade(appId, false);
   const winEl = document.getElementById(`win_${appId}`);
   if(!winEl) return;
   const btn = winEl.querySelector('.wctl[data-action="max"]');
@@ -2706,6 +2951,16 @@ function toggleFitWindow(appId) {
 
       function focusWindow(appId) {
         if (!state.windows.has(appId)) return;
+        if(document.body.dataset.theme === 'bliss98' && appId !== 'seeker'){
+          if(state.menuOpen?.winId === 'seeker') closeWindowMenu();
+          if(state.activeWindowId === 'seeker'){
+            const seekerShell=document.querySelector('#win_seeker [data-seeker-shell="1"]');
+            seekerShell?.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');
+            seekerShell?.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');
+            seekerShell?.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');
+            seekerShell?.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+          }
+        }
         const w = state.windows.get(appId);
         const winEl = document.getElementById('win_' + appId);
         
@@ -2748,7 +3003,7 @@ function toggleFitWindow(appId) {
         // Reconcile runtime focus even when this window is already active.
         // A runtime can have lost its own focus while the active window id
         // stayed unchanged (for example, after the input shield took a gesture).
-        setGameRuntimeFocused(appId, true);
+        if(!w.shaded) setGameRuntimeFocused(appId, true);
         notifyGameRuntimeWindowFocusChange();
 
         // BlissOS: atualizar app ativo no menu bar
@@ -3024,6 +3279,9 @@ function toggleFitWindow(appId) {
             pauseGameRuntimeForShell(appDefinition.id, 'minimize');
             notifyGameRuntimeLifecycle(appDefinition.id, 'minimize');
           }
+          else if(wstate.shaded){
+            setGameRuntimeFocused(appDefinition.id, false, 'window-shade');
+          }
           else if(gameRuntimeBrowserUnavailable){
             setGameRuntimeFocused(appDefinition.id, false, 'browser-unavailable');
             pauseGameRuntimeForShell(appDefinition.id, 'browser-unavailable');
@@ -3044,6 +3302,8 @@ function toggleFitWindow(appId) {
       function createWindowElement(wstate){
         const appId = wstate.id;
         const appDefinition = APPS.find(app => app.id === appId);
+        const bliss98Seeker = appId === 'seeker' && document.body.dataset.theme === 'bliss98';
+        const showSeekerBrandAnimation = bliss98Seeker && state.animations !== false && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         const mobileStandaloneGame = !!appDefinition?.game?.runtime?.mobileFullscreen && typeof isMobileGameMode === 'function' && isMobileGameMode();
         if(appId === 'games' && state.games.view === 'list'){
           state.games.page = 'home';
@@ -3054,6 +3314,9 @@ function toggleFitWindow(appId) {
         const el = document.createElement('div');
         el.className = 'window';
         el.dataset.windowControls = wstate.windowControls || appDefinition?.windowControls || 'default';
+        el.dataset.windowShellCapability = appDefinition?.windowShellCapability === 'skeuomorphic' || appDefinition?.game?.runtime?.windowShell === true
+          ? 'skeuomorphic'
+          : 'conventional';
         if(appDefinition?.game?.runtime?.windowShell) el.classList.add('game-window-independent');
         if(appId === 'music' && state.isMobile) el.classList.add('music-mobile-window');
         if(wstate.kind) el.classList.add(`win-${wstate.kind}`);
@@ -3114,6 +3377,18 @@ function toggleFitWindow(appId) {
               ? `<div class="trash-actions">
                   <button class="btn bevel" type="button" data-trash-action="empty">${t('dialog.trash.emptyAction')}</button>
                 </div>`
+              : bliss98Seeker
+              ? `<div class="menubar b98-seeker-menubar" role="menubar" aria-label="${t('seeker.menuBar')}">
+                  <span data-menu="file" data-i18n="seeker.menu.file" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.file')}</span>
+                  <span data-menu="edit" data-i18n="seeker.menu.edit" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.edit')}</span>
+                  <span data-menu="view" data-i18n="seeker.menu.view" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.view')}</span>
+                  <span data-menu="go" data-i18n="seeker.menu.go" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.go')}</span>
+                  <span data-menu="places" data-i18n="seeker.menu.places" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.places')}</span>
+                  <span data-menu="tools" data-i18n="seeker.menu.tools" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.tools')}</span>
+                  <span data-menu="help" data-i18n="seeker.menu.help" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.help')}</span>
+                  <span class="b98-seeker-brand" aria-hidden="true">${showSeekerBrandAnimation ? '<img src="./assets/shared/animations/3drotate.gif" alt="" width="18" height="18" />' : ''}</span>
+                </div>
+                <div class="menu-drop hidden" role="menu"></div>`
               : `<div class="menubar">
                   <span data-menu="file" data-i18n="menubar.file">${t('menubar.file')}</span>
                   <span data-menu="edit" data-i18n="menubar.edit">${t('menubar.edit')}</span>
@@ -3158,6 +3433,7 @@ function toggleFitWindow(appId) {
           }
         }
         if(appId === 'contact') bindContactBookWindow(el);
+        syncPlatinumWindowControls(el);
 
         // Focus at pointerdown, including on window controls. Capture phase lets
         // the window activate even if an inner control handles pointerdown itself.
@@ -3180,7 +3456,7 @@ function toggleFitWindow(appId) {
         });
         el.addEventListener('click', (e)=>{
           const actTarget = getEventTargetEl(e);
-          const act = actTarget ? actTarget.dataset?.action : null;
+          const act = actTarget?.closest?.('[data-action]')?.dataset?.action || null;
           if(!act) return;
           if(el.dataset.touchActionHandled === '1'){
             delete el.dataset.touchActionHandled;
@@ -3192,11 +3468,12 @@ function toggleFitWindow(appId) {
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
           if(act==='max') toggleFitWindow(appId);
+          if(act==='shade') setWindowShade(appId);
         });
         el.addEventListener('pointerup', (e)=>{
           if(e.pointerType !== 'touch') return;
           const actTarget = getEventTargetEl(e);
-          const act = actTarget ? actTarget.dataset?.action : null;
+          const act = actTarget?.closest?.('[data-action]')?.dataset?.action || null;
           if(!act) return;
           e.preventDefault();
           e.stopPropagation();
@@ -3207,6 +3484,13 @@ function toggleFitWindow(appId) {
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
           if(act==='max') toggleFitWindow(appId);
+          if(act==='shade') setWindowShade(appId);
+        });
+        el.addEventListener('keydown', event=>{
+          const control = event.target?.closest?.('.wctl[role="button"]:not(button)');
+          if(!control || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          control.click();
         });
 
         makeDraggable(el, appId);
@@ -3271,6 +3555,7 @@ function toggleFitWindow(appId) {
         // Contacts redraws its book DOM, and Media Player switches visible titlebars.
         // Delegate their drag gestures from the persistent window.
         const isRuntimeErrorDialog = appId === 'runtime-error-dialog';
+        const isBlissUniversalDialog = appId === 'bliss-universal-dialog';
         const dragSurface = appId === 'contact' || appId === 'mediaplayer'
           ? winEl : winEl.querySelector('[data-drag="1"]');
         const artworkDragHandle = appId === 'contact'
@@ -3309,7 +3594,7 @@ function toggleFitWindow(appId) {
             winEl.style.zIndex = String(Math.max(2147483646, Number(winEl.style.zIndex) || 0));
             if(winEl.parentNode) winEl.parentNode.appendChild(winEl);
             try{ winEl.focus({ preventScroll:true }); }catch{}
-          } else {
+          } else if(!isBlissUniversalDialog) {
             try{ focusWindow(appId); } catch {}
           }
 
@@ -3335,7 +3620,7 @@ function toggleFitWindow(appId) {
 
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
-          if(isRuntimeErrorDialog){
+          if(isRuntimeErrorDialog || isBlissUniversalDialog){
             const desktopArea = document.getElementById('desktopArea')?.getBoundingClientRect();
             const area = desktopArea || { left:0, top:0, right:window.innerWidth, bottom:window.innerHeight };
             const rect = winEl.getBoundingClientRect();
@@ -3390,6 +3675,7 @@ function toggleFitWindow(appId) {
       }
 
       window.makeBlissRuntimeErrorDialogDraggable = dialog=>makeDraggable(dialog, 'runtime-error-dialog');
+      window.makeBlissUniversalDialogDraggable = dialog=>makeDraggable(dialog, 'bliss-universal-dialog');
 
       function makeResizable(winEl, appId){
         if(appId === 'ical' && state.isMobile) return;
@@ -3433,6 +3719,7 @@ function toggleFitWindow(appId) {
         }
 
         function beginResize(e, resizeDir){
+          if(state.windows.get(appId)?.shaded) return;
           if(appId === 'ical' && state.isMobile) return;
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           e.preventDefault();
@@ -3483,6 +3770,14 @@ function toggleFitWindow(appId) {
 
         function onPointerMove(e){
           if(!resizing) return;
+          if(state.windows.get(appId)?.shaded){
+            resizing = false;
+            document.body.classList.remove('dragging');
+            winEl.removeEventListener('pointermove', onPointerMove);
+            winEl.removeEventListener('pointerup', onPointerUp);
+            winEl.removeEventListener('pointercancel', onPointerUp);
+            return;
+          }
           if(pointerId !== null && e.pointerId !== pointerId) return;
           e.preventDefault();
 
@@ -3719,6 +4014,7 @@ function toggleFitWindow(appId) {
         // Mouse hover cursor change near edges
         winEl.addEventListener('mousemove', (e)=>{
           if(resizing) return;
+          if(state.windows.get(appId)?.shaded){ winEl.style.cursor = ''; return; }
           if(appId === 'ical' && state.isMobile){ winEl.style.cursor = ''; return; }
           // don't override cursor on controls/titlebar
           const cursorTarget = getEventTargetEl(e);
@@ -3739,6 +4035,7 @@ function toggleFitWindow(appId) {
         // Edge/corner resize start
         winEl.addEventListener('pointerdown', (e)=>{
           if(resizing) return;
+          if(state.windows.get(appId)?.shaded) return;
           // ignore titlebar drag and window control clicks
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
@@ -3752,6 +4049,7 @@ function toggleFitWindow(appId) {
         // Keep the existing bottom-right handle resize too
         if(handle){
           handle.addEventListener('pointerdown', (e)=>{
+            if(state.windows.get(appId)?.shaded) return;
             // If we already started edge resize, ignore
             if(resizing) return;
             beginResize(e, 'se');
@@ -4273,8 +4571,8 @@ function toggleFitWindow(appId) {
 
       function buildTaskButtonsSignature(wins){
         const parts = wins.map(w => {
-          const active = (state.activeWindowId === w.id && !w.minimized) ? 1 : 0;
-          return `${w.id}~${w.title}~${active}~${w.minimized ? 1 : 0}~${w.icon || ''}~${w.iconFile || ''}`;
+          const active = (state.activeWindowId === w.id && !w.minimized && !w.shaded) ? 1 : 0;
+          return `${w.id}~${w.title}~${active}~${w.minimized ? 1 : 0}~${w.shaded ? 1 : 0}~${w.icon || ''}~${w.iconFile || ''}`;
         });
         return `${state.settings.theme}|${state.lang}|${parts.join('||')}`;
       }
@@ -4332,7 +4630,7 @@ function toggleFitWindow(appId) {
           // Reconcile the visual state even when the button markup is reused.
           host.querySelectorAll('.task-item').forEach(btn => {
             const win = state.windows.get(btn.dataset.taskId);
-            const isActive = !!win && !win.minimized && state.activeWindowId === win.id;
+            const isActive = !!win && !win.minimized && !win.shaded && state.activeWindowId === win.id;
             btn.classList.toggle('pressed', isActive);
           });
           renderBlissOSDock();
@@ -4345,7 +4643,7 @@ function toggleFitWindow(appId) {
           b.className = 'btn bevel task-item';
           b.id = `task_${w.id}`;
           b.dataset.taskId = w.id;
-          const isActive = (state.activeWindowId === w.id && !w.minimized);
+          const isActive = (state.activeWindowId === w.id && !w.minimized && !w.shaded);
           if(isActive) b.classList.add('pressed');
           b.style.maxWidth = '240px';
           b.style.overflow = 'hidden';
@@ -4358,7 +4656,7 @@ function toggleFitWindow(appId) {
           b.addEventListener('click', (e)=>{
             e.stopPropagation();
             closeStartMenu();
-            if(w.minimized){
+            if(w.minimized || w.shaded){
               restoreWindow(w.id);
               focusWindow(w.id);
             } else if(state.activeWindowId === w.id){
@@ -4944,7 +5242,12 @@ function applyViewportSafeWindowRect(appId, w, winEl, preferredRect = null){
 
 function restoreWindow(appId){
   const w = state.windows.get(appId);
-  if(!w || !w.minimized) return;
+  if(!w) return;
+  if(w.shaded){
+    setWindowShade(appId, false);
+    return;
+  }
+  if(!w.minimized) return;
   playSfx('windowRestore');
   // BlissOS specific restore: use genie animation from dock
   // Check state.settings.theme instead of DOM attribute for reliability
@@ -6112,7 +6415,7 @@ function restoreFromDock(appId){
 
 function hideAppWindows(appId){
   const w = state.windows.get(appId);
-  if(!w || w.minimized) return;
+  if(!w || w.minimized || w.shaded) return;
   state.hiddenApps.add(appId);
   minimizeApp(appId);
 }
@@ -6120,7 +6423,7 @@ function hideAppWindows(appId){
 function hideOtherApps(activeAppId){
   state.windows.forEach((w, id)=>{
     if(id === activeAppId) return;
-    if(!w.minimized){
+    if(!w.minimized && !w.shaded){
       state.hiddenApps.add(id);
       minimizeApp(id);
     }
@@ -6130,7 +6433,7 @@ function hideOtherApps(activeAppId){
 function showHiddenApps(){
   Array.from(state.hiddenApps).forEach(appId => {
     const w = state.windows.get(appId);
-    if(!w || !w.minimized){
+    if(!w || (!w.minimized && !w.shaded)){
       state.hiddenApps.delete(appId);
       return;
     }
@@ -6646,8 +6949,7 @@ document.addEventListener('scroll', event => {
         if(trashBtn && trashBtn.dataset){
           const action = trashBtn.dataset.trashAction;
           if(action === 'empty'){
-            emptyTrash();
-            state.trashSelection = new Set();
+            requestEmptyTrashConfirmation(trashBtn.closest('.window'));
           }
           return;
         }
@@ -6787,7 +7089,8 @@ document.addEventListener('scroll', event => {
           const winEl = menuToggle.closest('.window');
           const menuKey = menuToggle.dataset.menu;
           if(state.menuOpen && state.menuOpen.winId === getWindowId(winEl) && state.menuOpen.menuKey === menuKey){
-            closeWindowMenu();
+            if(state.menuOpen.openedByHover) state.menuOpen.openedByHover = false;
+            else closeWindowMenu();
           } else {
             openWindowMenu(winEl, menuKey, menuToggle);
           }

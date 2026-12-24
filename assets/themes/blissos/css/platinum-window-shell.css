@@ -170,13 +170,13 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullsc
     left: var(--platinum-close-inset);
   }
 
-  > .titlebar > .title-controls > [data-action="min"] {
-    --platinum-control-image: url("../icons/game-window-minimize.png");
+  > .titlebar > .title-controls > [data-action="max"] {
+    --platinum-control-image: url("../icons/game-window-maximize.png");
     right: calc(var(--platinum-control-end) + var(--platinum-button) + var(--platinum-control-gap));
   }
 
-  > .titlebar > .title-controls > [data-action="max"] {
-    --platinum-control-image: url("../icons/game-window-maximize.png");
+  > .titlebar > .title-controls > [data-action="shade"] {
+    --platinum-control-image: url("../icons/game-window-minimize.png");
     right: var(--platinum-control-end);
   }
 
@@ -192,6 +192,119 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullsc
     outline: 2px solid #2268c5;
     outline-offset: 1px;
   }
+}
+
+/* Platinum WindowShade is the third and final native window control. */
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell {
+  --pui-window-control-ink: var(--platinum-ink);
+  --pui-window-control-focus: var(--blissos-accent, #175fad);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-control[data-action="shade"] {
+  appearance: none;
+  position: absolute;
+  box-sizing: border-box;
+  top: calc((var(--platinum-bar) - var(--platinum-button)) / 2);
+  right: var(--platinum-control-end);
+  display: grid;
+  place-items: center;
+  width: var(--platinum-button);
+  height: var(--platinum-button);
+  min-width: var(--platinum-button);
+  min-height: var(--platinum-button);
+  margin: 0;
+  padding: 1px;
+  border: 0;
+  border-radius: 0;
+  outline: var(--platinum-outline) solid #000;
+  outline-offset: calc(-1 * var(--platinum-outline));
+  background: var(--platinum-control-image) center / 100% 100% no-repeat;
+  color: transparent;
+  box-shadow: none;
+  opacity: var(--platinum-control-opacity);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="close"],
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="max"] {
+  border: 0;
+  border-radius: 0;
+  background-color: var(--platinum-title);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: none;
+  color: transparent;
+  opacity: var(--platinum-control-opacity);
+  outline: var(--platinum-outline) solid #000;
+  outline-offset: calc(-1 * var(--platinum-outline));
+  image-rendering: pixelated;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="close"] {
+  background-image: url("../icons/game-window-close.png");
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="max"] {
+  background-image: url("../icons/game-window-maximize.png");
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl:is(:hover, :focus-visible, :active) {
+  opacity: var(--platinum-control-hover-opacity);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="close"] {
+  left: 0;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-controls > .wctl[data-action="max"] {
+  right: 22px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-control[data-action="shade"]:is(:hover, :focus-visible, :active) {
+  opacity: var(--platinum-control-hover-opacity);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-control[data-action="shade"]:active {
+  filter: brightness(.85);
+  box-shadow: inset 1px 1px 1px var(--platinum-stripe-lo), inset -1px -1px 0 var(--platinum-stripe-hi);
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shell .pui-window-control[data-action="shade"]:focus-visible {
+  outline: 2px solid var(--pui-window-control-focus);
+  outline-offset: 1px;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded {
+  height: var(--pui-window-shaded-height, calc(var(--platinum-bar) + var(--platinum-top) + var(--platinum-side))) !important;
+  min-height: var(--pui-window-shaded-height, 22px) !important;
+  max-height: var(--pui-window-shaded-height, 22px) !important;
+  overflow: hidden !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .frame {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .frame > .content,
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .frame > .menubar,
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .frame > .menu-drop {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .resize {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-shaded > .frame > .titlebar {
+  pointer-events: auto;
 }
 
 /* The Media Player keeps its internal playback UI; Platinum uses the shared outer chrome. */

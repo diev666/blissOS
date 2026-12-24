@@ -309,8 +309,11 @@ test('Application Menu tracks the focused app and restores only windows hidden b
 
   const player = page.locator('#windows #win_mediaplayer');
   const playerInstance = await player.elementHandle();
-  await player.locator('[data-action="min"]:visible').first().click();
-  await expect(player).toBeHidden();
+  const playerShade = player.locator('[data-action="shade"]:visible').first();
+  await expect(player.locator('[data-action="min"]')).toHaveCount(0);
+  await playerShade.click();
+  await expect(player).toHaveClass(/\bpui-window-shaded\b/);
+  await expect(player).toBeVisible();
   await openSettingsTabFromSystemMenu(page, 'general');
   const settings = page.locator('#windows #win_settings');
   const music = page.locator('#windows #win_music');
@@ -325,7 +328,8 @@ test('Application Menu tracks the focused app and restores only windows hidden b
   await expect(menu.locator('[data-blissos-appmenu-action="show-all"]')).toBeEnabled();
   await menu.locator('[data-blissos-appmenu-action="show-all"]').click();
   await expect(settings).toBeVisible();
-  await expect(player).toBeHidden();
+  await expect(player).toBeVisible();
+  await expect(player).toHaveClass(/\bpui-window-shaded\b/);
   await expect(page.locator('#windows #win_mediaplayer')).toHaveCount(1);
 
   await page.setViewportSize({ width:390, height:560 });
@@ -337,6 +341,7 @@ test('Application Menu tracks the focused app and restores only windows hidden b
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(561);
   await menu.locator('[data-blissos-appmenu-app="mediaplayer"]').click();
   await expect(player).toBeVisible();
+  await expect(player).not.toHaveClass(/\bpui-window-shaded\b/);
   await expect(trigger.locator('#blissosAppMenuLabel')).toHaveText('BLISS Media Player');
   expect(await player.evaluate((window, original) => window === original, playerInstance)).toBe(true);
   await trigger.click();

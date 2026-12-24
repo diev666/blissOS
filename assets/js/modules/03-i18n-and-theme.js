@@ -141,6 +141,8 @@ const I18N = {
           'status.ready': 'Ready',
 
           'win.minimize': 'Minimize',
+          'win.shade': 'WindowShade',
+          'win.restoreShade': 'Restore window',
           'win.maximize': 'Fit to content',
           'win.close': 'Close',
           'win.resize': 'Resize',
@@ -388,9 +390,11 @@ const I18N = {
           'seeker.nav': 'Seeker navigation',
           'seeker.back': 'Back',
           'seeker.forward': 'Forward',
-          'seeker.view': 'View mode',
-          'seeker.view.icons': 'Icons',
+          'seeker.view': 'Views',
+          'seeker.view.icons': 'Large Icons',
+          'seeker.view.smallIcons': 'Small Icons',
           'seeker.view.list': 'List',
+          'seeker.view.details': 'Details',
           'seeker.search': 'Search in Seeker',
           'seeker.search.placeholder': 'Search',
           'seeker.group.devices': 'Devices',
@@ -403,7 +407,76 @@ const I18N = {
           'seeker.section.trash': 'Trash',
           'seeker.section.recent': 'Recent Opened',
           'seeker.empty': 'No items found.',
+          'seeker.trash.guidance': 'Deleted files and folders stay here until you restore or permanently remove them.',
+          'seeker.trash.emptyPrompt': 'To permanently remove all items, choose:',
+          'seeker.trash.restorePrompt': 'To recover an item, select it and choose Restore from the File menu.',
+          'seeker.trash.emptyState': 'Trash is empty.',
+          'seeker.originalLocation.unknown': 'Unknown',
+          'seeker.column.originalLocation': 'Original Location',
+          'seeker.confirm.title': 'Empty Trash?',
+          'seeker.confirm.body': 'Are you sure you want to permanently delete all items in the Trash?',
+          'seeker.confirm.yes': 'Yes',
+          'seeker.confirm.no': 'No',
+          'seeker.confirm.close': 'Cancel Empty Trash',
           'seeker.itemLabel': 'items',
+          'seeker.itemSingular': 'item',
+          'seeker.section.hd': 'HD',
+          'seeker.menuBar': 'File Seeker menus',
+          'seeker.editTools': 'File editing commands',
+          'seeker.fileTools': 'File commands',
+          'seeker.undoTools': 'Undo command',
+          'seeker.menu.file': 'File',
+          'seeker.menu.edit': 'Edit',
+          'seeker.menu.view': 'View',
+          'seeker.menu.go': 'Go',
+          'seeker.menu.places': 'Places',
+          'seeker.menu.tools': 'Tools',
+          'seeker.menu.help': 'Help',
+          'seeker.action.new': 'New',
+          'seeker.action.newFolder': 'New Folder',
+          'seeker.action.newText': 'New Text File',
+          'seeker.action.rename': 'Rename',
+          'seeker.action.open': 'Open',
+          'seeker.action.close': 'Close Window',
+          'seeker.action.cut': 'Cut',
+          'seeker.action.copy': 'Copy',
+          'seeker.action.paste': 'Paste',
+          'seeker.action.undo': 'Undo',
+          'seeker.action.selectAll': 'Select All',
+          'seeker.action.invertSelection': 'Invert Selection',
+          'seeker.action.delete': 'Delete',
+          'seeker.action.properties': 'Properties',
+          'seeker.action.up': 'Up',
+          'seeker.action.refresh': 'Refresh',
+          'seeker.action.restore': 'Restore Selected',
+          'seeker.action.restoreFile': 'Restore',
+          'seeker.action.emptyTrash': 'Empty Trash',
+          'seeker.action.about': 'About BLISS',
+          'seeker.place.computer': 'Computer',
+          'seeker.address': 'Address',
+          'seeker.info': 'Information',
+          'seeker.info.empty': 'Select an item to see its details.',
+          'seeker.detail.type': 'Kind',
+          'seeker.detail.size': 'Size',
+          'seeker.detail.location': 'Location',
+          'seeker.size.unknown': 'Unknown',
+          'seeker.size.partial': '{count} item sizes are unavailable.',
+          'seeker.size.atLeast': '≥ {size}',
+          'seeker.size.partialDetail': 'Known subtotal: {size}; {count} item sizes are unavailable.',
+          'seeker.size.partialUnknown': '{count} item sizes are unavailable.',
+          'seeker.bytes': 'bytes',
+          'seeker.kind.folder': 'Folder',
+          'seeker.kind.text': 'Text document',
+          'seeker.kind.application': 'Application',
+          'seeker.kind.game': 'Game',
+          'seeker.kind.document': 'Document',
+          'seeker.items': 'Items',
+          'seeker.status': 'File Seeker status',
+          'seeker.selected': 'selected',
+          'seeker.info.multiple': 'Multiple items selected.',
+          'seeker.column.name': 'Name',
+          'seeker.column.type': 'Type',
+          'seeker.column.size': 'Size',
 
           'ctx.open': 'Open',
           'ctx.rename': 'Rename',
@@ -555,6 +628,7 @@ const I18N = {
           'settings.aqua.back': 'Back',
           'settings.aqua.forward': 'Forward',
           'settings.aqua.showAll': 'Show All',
+          'settings.aqua.searchButton': 'Search',
           'settings.aqua.searchAria': 'Search settings',
           'settings.aqua.searchPlaceholder': 'Search',
           'settings.aqua.category.personal': 'Personal',
@@ -1020,6 +1094,8 @@ const I18N = {
           'status.ready': 'Pronto',
 
           'win.minimize': 'Minimizar',
+          'win.shade': 'Recolher janela',
+          'win.restoreShade': 'Restaurar janela',
           'win.maximize': 'Ajustar ao conteúdo',
           'win.close': 'Fechar',
           'win.resize': 'Redimensionar',
@@ -1263,9 +1339,11 @@ const I18N = {
           'seeker.nav': 'Navegacao do Seeker',
           'seeker.back': 'Voltar',
           'seeker.forward': 'Avancar',
-          'seeker.view': 'Modo de visualizacao',
-          'seeker.view.icons': 'Icones',
+          'seeker.view': 'Visualizações',
+          'seeker.view.icons': 'Ícones grandes',
+          'seeker.view.smallIcons': 'Ícones pequenos',
           'seeker.view.list': 'Lista',
+          'seeker.view.details': 'Detalhes',
           'seeker.search': 'Buscar no Seeker',
           'seeker.search.placeholder': 'Buscar',
           'seeker.group.devices': 'Dispositivos',
@@ -1278,7 +1356,76 @@ const I18N = {
           'seeker.section.trash': 'Lixeira',
           'seeker.section.recent': 'Abertos recentes',
           'seeker.empty': 'Nenhum item encontrado.',
+          'seeker.trash.guidance': 'Arquivos e pastas excluídos permanecem aqui até serem restaurados ou removidos permanentemente.',
+          'seeker.trash.emptyPrompt': 'Para remover todos os itens permanentemente, escolha:',
+          'seeker.trash.restorePrompt': 'Para recuperar um item, selecione-o e escolha Restaurar no menu Arquivo.',
+          'seeker.trash.emptyState': 'A Lixeira está vazia.',
+          'seeker.originalLocation.unknown': 'Desconhecido',
+          'seeker.column.originalLocation': 'Localização original',
+          'seeker.confirm.title': 'Esvaziar a Lixeira?',
+          'seeker.confirm.body': 'Tem certeza de que deseja excluir permanentemente todos os itens da Lixeira?',
+          'seeker.confirm.yes': 'Sim',
+          'seeker.confirm.no': 'Não',
+          'seeker.confirm.close': 'Cancelar esvaziamento da Lixeira',
           'seeker.itemLabel': 'itens',
+          'seeker.itemSingular': 'item',
+          'seeker.section.hd': 'HD',
+          'seeker.menuBar': 'Menus do File Seeker',
+          'seeker.editTools': 'Comandos de edição',
+          'seeker.fileTools': 'Comandos de arquivo',
+          'seeker.undoTools': 'Comando de desfazer',
+          'seeker.menu.file': 'Arquivo',
+          'seeker.menu.edit': 'Editar',
+          'seeker.menu.view': 'Exibir',
+          'seeker.menu.go': 'Ir',
+          'seeker.menu.places': 'Locais',
+          'seeker.menu.tools': 'Ferramentas',
+          'seeker.menu.help': 'Ajuda',
+          'seeker.action.new': 'Novo',
+          'seeker.action.newFolder': 'Nova pasta',
+          'seeker.action.newText': 'Novo arquivo de texto',
+          'seeker.action.rename': 'Renomear',
+          'seeker.action.open': 'Abrir',
+          'seeker.action.close': 'Fechar janela',
+          'seeker.action.cut': 'Recortar',
+          'seeker.action.copy': 'Copiar',
+          'seeker.action.paste': 'Colar',
+          'seeker.action.undo': 'Desfazer',
+          'seeker.action.selectAll': 'Selecionar tudo',
+          'seeker.action.invertSelection': 'Inverter seleção',
+          'seeker.action.delete': 'Excluir',
+          'seeker.action.properties': 'Propriedades',
+          'seeker.action.up': 'Acima',
+          'seeker.action.refresh': 'Atualizar',
+          'seeker.action.restore': 'Restaurar selecionados',
+          'seeker.action.restoreFile': 'Restaurar',
+          'seeker.action.emptyTrash': 'Esvaziar Lixeira',
+          'seeker.action.about': 'Sobre o BLISS',
+          'seeker.place.computer': 'Computador',
+          'seeker.address': 'Localização',
+          'seeker.info': 'Informações',
+          'seeker.info.empty': 'Selecione um item para ver seus detalhes.',
+          'seeker.detail.type': 'Tipo',
+          'seeker.detail.size': 'Tamanho',
+          'seeker.detail.location': 'Localização',
+          'seeker.size.unknown': 'Desconhecido',
+          'seeker.size.partial': 'O tamanho de {count} itens não está disponível.',
+          'seeker.size.atLeast': '≥ {size}',
+          'seeker.size.partialDetail': 'Subtotal conhecido: {size}; o tamanho de {count} itens não está disponível.',
+          'seeker.size.partialUnknown': 'O tamanho de {count} itens não está disponível.',
+          'seeker.bytes': 'bytes',
+          'seeker.kind.folder': 'Pasta',
+          'seeker.kind.text': 'Documento de texto',
+          'seeker.kind.application': 'Aplicativo',
+          'seeker.kind.game': 'Jogo',
+          'seeker.kind.document': 'Documento',
+          'seeker.items': 'Itens',
+          'seeker.status': 'Estado do File Seeker',
+          'seeker.selected': 'selecionados',
+          'seeker.info.multiple': 'Vários itens selecionados.',
+          'seeker.column.name': 'Nome',
+          'seeker.column.type': 'Tipo',
+          'seeker.column.size': 'Tamanho',
 
           'ctx.open': 'Abrir',
           'ctx.rename': 'Renomear',
@@ -1430,6 +1577,7 @@ const I18N = {
           'settings.aqua.back': 'Voltar',
           'settings.aqua.forward': 'Avançar',
           'settings.aqua.showAll': 'Mostrar tudo',
+          'settings.aqua.searchButton': 'Buscar',
           'settings.aqua.searchAria': 'Buscar configurações',
           'settings.aqua.searchPlaceholder': 'Buscar',
           'settings.aqua.category.personal': 'Pessoal',
@@ -2031,7 +2179,7 @@ const I18N = {
         return winEl.id.replace('win_', '');
       }
 
-      function renderMenuItems(items){
+      function renderMenuItems(items, classicSeeker=false){
         return items.map(item => {
           if(item.type === 'sep') return '<div class="menu-sep"></div>';
           const label = t(item.labelKey);
@@ -2040,19 +2188,22 @@ const I18N = {
           const left = `<span class="menu-left"><span class="menu-check">${check}</span><span>${label}</span></span>`;
           if(item.type === 'submenu'){
             return `
-              <div class="menu-item has-sub" tabindex="0">
+              <div class="menu-item has-sub"${classicSeeker ? ' role="menuitem" aria-haspopup="menu" aria-expanded="false"' : ''} tabindex="0">
                 ${left}
                 <span class="menu-right">▶</span>
-                <div class="menu-sub">
-                  ${renderMenuItems(item.items)}
+                <div class="menu-sub"${classicSeeker ? ' role="menu"' : ''}>
+                  ${renderMenuItems(item.items,classicSeeker)}
                 </div>
               </div>
             `;
           }
           const actionAttr = item.action ? `data-menu-action="${item.action}"` : '';
+          const disabledAttr = classicSeeker && item.disabled ? ' disabled aria-disabled="true"' : '';
+          const role = classicSeeker ? (item.type === 'radio' ? 'menuitemradio' : 'menuitem') : '';
+          const checkedAttr = classicSeeker && item.type === 'radio' ? ` aria-checked="${item.checked ? 'true' : 'false'}"` : '';
           const right = item.right ? `<span class="menu-right">${item.right}</span>` : '<span class="menu-right"></span>';
           return `
-            <button class="menu-item" type="button" ${actionAttr}>
+            <button class="menu-item" type="button"${role ? ` role="${role}"` : ''} ${actionAttr}${disabledAttr}${checkedAttr}>
               ${left}
               ${right}
             </button>
@@ -2064,6 +2215,71 @@ const I18N = {
         const items = [];
         const addSep = () => { if(items.length && items[items.length-1].type !== 'sep') items.push({ type:'sep' }); };
         const isTxtWin = isTxtWindowId(appId);
+
+        if(appId === 'seeker' && document.body.dataset.theme === 'bliss98'){
+          const shell = document.querySelector('#win_seeker [data-seeker-shell="1"]');
+          const section = normalizeSeekerSection(ensureSeekerState().section);
+          const command = (id, labelKey, disabled=false) => ({ labelKey, action:`seeker:${id}`, disabled:disabled || !isSeekerCommandEnabled(id, shell, section) });
+          if(menuKey === 'file'){
+            items.push(command('open','seeker.action.open'));
+            if(section==='trash')items.push(command('restore-selected','seeker.action.restoreFile'));
+            items.push({ type:'submenu', labelKey:'seeker.action.new', items:[
+              command('new-folder','seeker.action.newFolder'),
+              command('new-text','seeker.action.newText'),
+            ] });
+            items.push(command('rename','seeker.action.rename'));
+            items.push(command('delete','seeker.action.delete'));
+            items.push(command('properties','seeker.action.properties'));
+            addSep();
+            items.push({ labelKey:'menu.file.newWindow', action:'global:newWindow', disabled:true });
+            items.push({ labelKey:'seeker.action.close', action:'global:close' });
+            return items;
+          }
+          if(menuKey === 'edit'){
+            items.push(command('cut','seeker.action.cut',true));
+            items.push(command('copy','seeker.action.copy',true));
+            items.push(command('paste','seeker.action.paste',true));
+            addSep();
+            items.push(command('undo','seeker.action.undo',true));
+            addSep();
+            items.push({ labelKey:'seeker.action.selectAll', action:'seeker:select-all', right:'⌘A', disabled:!isSeekerCommandEnabled('select-all',shell,section) });
+            items.push({ labelKey:'seeker.action.invertSelection', action:'seeker:invert-selection', disabled:!isSeekerCommandEnabled('invert-selection',shell,section) });
+            return items;
+          }
+          if(menuKey === 'view'){
+            const view=ensureSeekerState().view;
+            items.push({ type:'radio', labelKey:'seeker.view.icons', action:'seeker:view-large-icons', checked:view==='large-icons' });
+            items.push({ type:'radio', labelKey:'seeker.view.smallIcons', action:'seeker:view-small-icons', checked:view==='small-icons' });
+            items.push({ type:'radio', labelKey:'seeker.view.list', action:'seeker:view-list', checked:view==='list' });
+            items.push({ type:'radio', labelKey:'seeker.view.details', action:'seeker:view-details', checked:view==='details' });
+            addSep();
+            items.push({ labelKey:'seeker.action.refresh', action:'seeker:refresh' });
+            return items;
+          }
+          if(menuKey === 'go'){
+            items.push(command('back','seeker.back'));
+            items.push(command('forward','seeker.forward'));
+            items.push(command('up','seeker.action.up'));
+            return items;
+          }
+          if(menuKey === 'places'){
+            items.push({ labelKey:'seeker.place.computer', action:'seeker:place-computer' });
+            items.push({ labelKey:'seeker.section.hd', action:'seeker:place-hd' });
+            items.push({ labelKey:'seeker.section.applications', action:'seeker:place-applications' });
+            items.push({ labelKey:'seeker.section.documents', action:'seeker:place-documents' });
+            items.push({ labelKey:'seeker.section.recent', action:'seeker:place-recent' });
+            items.push({ labelKey:'seeker.section.desktop', action:'seeker:place-desktop' });
+            items.push({ labelKey:'seeker.section.trash', action:'seeker:place-trash' });
+            return items;
+          }
+          if(menuKey === 'tools'){
+            items.push(command('restore-selected','seeker.action.restore'));
+            items.push(command('empty-trash','seeker.action.emptyTrash'));
+            return items;
+          }
+          if(menuKey === 'help') return [{ labelKey:'seeker.action.about', action:'global:about' }];
+          return items;
+        }
 
         if(menuKey === 'file'){
           if(isTxtWin){
@@ -2277,20 +2493,81 @@ const I18N = {
         return items;
       }
 
-      function openWindowMenu(winEl, menuKey, anchorEl){
+      function positionClassicSeekerMenu(winEl, drop, anchorEl){
+        const layer=winEl?.querySelector('.b98-seeker-popup-layer');
+        if(!layer||!drop||!anchorEl)return;
+        if(drop.parentElement!==layer)layer.appendChild(drop);
+        drop.style.position='absolute';drop.style.right='auto';drop.style.bottom='auto';drop.style.left='0px';drop.style.top='0px';
+        const area=layer.getBoundingClientRect(),anchor=anchorEl.getBoundingClientRect(),rect=drop.getBoundingClientRect(),pad=4;
+        let left=anchor.left,top=anchor.bottom;
+        if(top+rect.height>window.innerHeight-pad)top=anchor.top-rect.height;
+        if(left+rect.width>window.innerWidth-pad)left=anchor.right-rect.width;
+        const maxLeft=Math.max(pad,window.innerWidth-rect.width-pad),maxTop=Math.max(pad,window.innerHeight-rect.height-pad);
+        drop.style.left=Math.round(Math.min(maxLeft,Math.max(pad,left))-area.left)+'px';
+        drop.style.top=Math.round(Math.min(maxTop,Math.max(pad,top))-area.top)+'px';
+      }
+
+      function positionClassicSeekerSubmenu(winEl, parent){
+        const layer=winEl?.querySelector('.b98-seeker-popup-layer'),submenu=parent?.querySelector(':scope > .menu-sub');
+        if(!layer||!submenu||parent.dataset.subDismissed==='true')return;
+        parent.classList.add('is-open');parent.setAttribute('aria-expanded','true');submenu.style.removeProperty('display');
+        const area=layer.getBoundingClientRect(),row=parent.getBoundingClientRect(),pad=4;
+        submenu.style.position='absolute';submenu.style.maxHeight=Math.max(72,window.innerHeight-pad*2)+'px';
+        submenu.style.left='calc(100% - 1px)';submenu.style.right='auto';
+        let rect=submenu.getBoundingClientRect();
+        if(rect.right>window.innerWidth-pad){submenu.style.left='auto';submenu.style.right='calc(100% - 1px)';rect=submenu.getBoundingClientRect();}
+        if(rect.left<pad){submenu.style.left='calc(100% - 1px)';submenu.style.right='auto';rect=submenu.getBoundingClientRect();}
+        const top=Math.min(Math.max(row.top,pad),window.innerHeight-rect.height-pad);
+        submenu.style.top=Math.round(top-row.top)+'px';
+      }
+      window.__bliss98PositionClassicSeekerSubmenu = positionClassicSeekerSubmenu;
+
+      function bindClassicSeekerPopupGeometry(winEl){
+        if(!winEl||winEl.dataset.seekerPopupGeometryBound==='1')return;
+        winEl.dataset.seekerPopupGeometryBound='1';
+        winEl.addEventListener('pointerover',event=>{
+          if(document.body.dataset.theme!=='bliss98')return;
+          const drop=winEl.querySelector('.menu-drop');
+          if(!drop||drop.classList.contains('hidden'))return;
+          const parent=event.target.closest?.('.menu-drop .has-sub');
+          drop.querySelectorAll('.has-sub.is-open').forEach(openParent=>{
+            if(openParent===parent)return;
+            openParent.classList.remove('is-open');
+            openParent.setAttribute('aria-expanded','false');
+          });
+          if(parent&&winEl.contains(parent)){
+            delete parent.dataset.subDismissed;
+            parent.classList.add('is-open');
+            parent.setAttribute('aria-expanded','true');
+            positionClassicSeekerSubmenu(winEl,parent);
+          }
+        });
+        const reposition=()=>{
+          if(state.menuOpen?.winId!=='seeker'||!state.menuOpen.menuKey)return;
+          const anchor=winEl.querySelector('.b98-seeker-menubar span[data-menu="'+state.menuOpen.menuKey+'"]'),drop=winEl.querySelector('.menu-drop');
+          if(anchor&&drop&&!drop.classList.contains('hidden'))positionClassicSeekerMenu(winEl,drop,anchor);
+          const parent=drop?.querySelector('.has-sub.is-open');if(parent)positionClassicSeekerSubmenu(winEl,parent);
+        };
+        window.addEventListener('resize',reposition,{passive:true});
+        if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(reposition);observer.observe(winEl);winEl._seekerMenuResizeObserver=observer;}
+      }
+
+      function openWindowMenu(winEl, menuKey, anchorEl, { openedByHover = false } = {}){
         const blissos = state.settings.theme === 'blissos';
         const isTop = blissos && anchorEl && anchorEl.closest && anchorEl.closest('#blissosMenubar');
         const appId = isTop ? getActiveAppId() : getWindowId(winEl);
         if(!appId) return;
         const drop = isTop ? $('#blissosMenuDrop') : (winEl ? winEl.querySelector('.menu-drop') : null);
         if(!drop) return;
+        const classicSeeker = appId === 'seeker' && document.body.dataset.theme === 'bliss98';
+        if(classicSeeker) bindClassicSeekerPopupGeometry(winEl);
         // OLD CRT transforms #app, which makes fixed descendants use #app as
         // their containing block. Keep the global menu in viewport coordinates.
         if(isTop && drop.parentElement !== document.body){
           document.body.appendChild(drop);
         }
 
-        if(state.menuOpen && state.menuOpen.winId !== appId){
+        if(state.menuOpen){
           closeWindowMenu();
         }
         const items = getMenuItems(appId, menuKey);
@@ -2298,7 +2575,7 @@ const I18N = {
           closeWindowMenu();
           return;
         }
-        drop.innerHTML = renderMenuItems(items);
+        drop.innerHTML = renderMenuItems(items,appId === 'seeker' && document.body.dataset.theme === 'bliss98');
         drop.classList.remove('hidden');
 
         const anchorRect = anchorEl.getBoundingClientRect();
@@ -2310,6 +2587,8 @@ const I18N = {
             drop.style.top = menubarRect.bottom + 'px';
             drop.style.left = anchorRect.left + 'px';
           }
+        } else if(classicSeeker){
+          positionClassicSeekerMenu(winEl,drop,anchorEl);
         } else {
           const winRect = winEl.getBoundingClientRect();
           const top = Math.max(0, anchorRect.bottom - winRect.top);
@@ -2321,13 +2600,15 @@ const I18N = {
         if(winEl){
           winEl.querySelectorAll('.menubar span').forEach(span => {
             span.classList.toggle('active', span.dataset.menu === menuKey);
+            if(appId === 'seeker' && document.body.dataset.theme === 'bliss98') span.setAttribute('aria-expanded', String(span.dataset.menu === menuKey));
           });
         }
         document.querySelectorAll('.blissos-menu-item').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.blissosMenu === menuKey);
         });
 
-        state.menuOpen = { winId: appId, menuKey, isTop };
+        state.menuOpen = { winId: appId, menuKey, isTop, openedByHover:Boolean(openedByHover) };
+        if(classicSeeker) drop.querySelector('.menu-item:not(:disabled)')?.focus({ preventScroll:true });
       }
 
       function closeWindowMenu(){
@@ -2342,8 +2623,8 @@ const I18N = {
           const winEl = document.getElementById(`win_${state.menuOpen.winId}`);
           if(winEl){
             const drop = winEl.querySelector('.menu-drop');
-            if(drop) drop.classList.add('hidden');
-            winEl.querySelectorAll('.menubar span').forEach(span => span.classList.remove('active'));
+            if(drop){drop.classList.add('hidden');drop.querySelectorAll('.has-sub').forEach(item=>{item.classList.remove('is-open');item.setAttribute('aria-expanded','false');delete item.dataset.subDismissed;});}
+            winEl.querySelectorAll('.menubar span').forEach(span => { span.classList.remove('active'); if(winEl.id === 'win_seeker' && document.body.dataset.theme === 'bliss98') span.setAttribute('aria-expanded','false'); });
           }
         }
         document.querySelectorAll('.blissos-menu-item').forEach(btn => btn.classList.remove('active'));
@@ -2539,6 +2820,12 @@ const I18N = {
         if(shouldPlayFileOpenForMenuAction(action)){
           playSfx('fileOpen');
         }
+        if(action.startsWith('seeker:')){
+          const win = document.getElementById('win_seeker');
+          const shell = win?.querySelector('[data-seeker-shell="1"]');
+          if(win && shell) runSeekerCommand(action.slice('seeker:'.length),win,shell);
+          return;
+        }
 
         if(action === 'global:newWindow'){
           const options = APPS.filter(a => a.showInStart !== false && isAppAvailableInCurrentTheme(a)).map(a => ({ value: a.id, label: t(a.titleKey) }));
@@ -2560,7 +2847,7 @@ const I18N = {
           return;
         }
         if(action === 'global:emptyTrash'){
-          emptyTrash();
+          requestEmptyTrashConfirmation(document.getElementById('win_'+winId));
           return;
         }
         if(action === 'global:eject'){
@@ -3029,6 +3316,9 @@ const I18N = {
             if(titleEl) titleEl.textContent = title;
 
             const c = winEl.querySelector('.content');
+            const currentSettingsTab = id === 'settings'
+              ? winEl.querySelector('.settings-panel.active')?.dataset.tab || state.settings.tab
+              : '';
             if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer' && id !== 'videos') {
               c.innerHTML = CONTENT[id]();
             }
@@ -3038,11 +3328,14 @@ const I18N = {
             const minCtl = winEl.querySelector('[data-action="min"]');
             const maxCtl = winEl.querySelector('[data-action="max"]');
             const closeCtl = winEl.querySelector('[data-action="close"]');
+            const shadeCtl = winEl.querySelector('[data-action="shade"]');
             const resizeCtl = winEl.querySelector('.resize');
             if(minCtl) minCtl.title = t('win.minimize');
             if(maxCtl) maxCtl.title = t('win.maximize');
             if(closeCtl) closeCtl.title = t('win.close');
+            if(shadeCtl) shadeCtl.title = t(state.windows.get(id)?.shaded ? 'win.restoreShade' : 'win.shade');
             if(resizeCtl) resizeCtl.title = t('win.resize');
+            window.syncPlatinumWindowControls?.(winEl);
             const status = winEl.querySelector('.statusbar');
             if(status){
               let center = status.querySelector('.status-center');
@@ -3071,7 +3364,7 @@ const I18N = {
             initClothesWindow(winEl);
           }
           if(id === 'settings'){
-            initSettingsTabs(winEl);
+            initSettingsTabs(winEl, { preserveCurrentTab:true, currentTab:currentSettingsTab });
             applySettingsIcons(winEl);
           }
           if(id === 'seeker'){

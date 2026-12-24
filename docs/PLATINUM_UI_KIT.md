@@ -1,6 +1,6 @@
 # Platinum UI Kit
 
-**Estado:** integração U.4-P1-R2 implementada em 14/12/2026; suíte focada aprovada em 7/7. Os valores criativos do Visual Lab v1.6 foram aprovados por DIEV e Jony; a revisão visual final da implementação continua pendente de DIEV.
+**Estado:** U.4-P1 — **APPROVED & CLOSED** por DIEV, conforme DEC-072. O aceite visual final cobre o Platinum UI Kit, incluindo v1.6, navegação, checkbox, abas, scrollbars, Resize Handle, Navigation Toolbar e apresentação Platinum dos Universal Dialogs. Esse encerramento é individual ao kit; a U.4 geral continua aberta para o Bliss98 Kit, integração cross-system e validação final U.3/U.4. Os registros de revisão pendente abaixo são históricos e não substituem o aceite posterior.
 
 ## Fontes e adoção
 
@@ -100,11 +100,22 @@ O checkbox marcado usa um SVG com traço de 1,75 px e dois braços próximos de 
 
 DIEV aprovou a implementação final do Platinum UI Kit, incluindo as abas, os botões Back / Forward / Home, o checkbox, os componentes v1.6, Scrollbars, Resize Handle e Navigation Toolbar. U.4-P1 está encerrada no escopo do kit. Os tokens históricos permanecem documentados acima. Na R4, os botões continuam em 28 × 28 CSS px com contorno completo de 1 CSS px e ícones em 18 × 18 CSS px. O checkmark mantém traço de 1,75 CSS px em caixa de pintura de 11,5 × 13 CSS px e checkbox externo de 13 × 13 CSS px. As abas da Task E têm 26 CSS px de altura quando inativas e 28 CSS px quando selecionadas, com a face selecionada estendida em 1 CSS px sobre a junção com o painel.
 
-A galeria agora também apresenta as nove famílias de Universal Dialogs em uma seção própria. Os controles internos reutilizam as classes públicas do kit. DIEV aprovou integralmente a apresentação Platinum dos diálogos. Bliss98 e Bliss X permanecem pendentes.
+A galeria agora também apresenta as nove famílias de Universal Dialogs em uma seção própria. Os controles internos reutilizam as classes públicas do kit. DIEV aprovou integralmente a apresentação Platinum dos diálogos. Bliss98 e Bliss X permanecem pendentes; a aprovação Platinum não encerra a U.4 geral.
 
 
 ## U.5 — Control Strip como consumidor do kit
 
 O Bliss Platinum Control Strip utiliza a camada `.platinum-ui`, os tokens R2 de superfície e relevo e os estados de botão/foco já definidos nesta biblioteca. Seu módulo de volume vertical reaproveita a semântica nativa `input[type=range]`; resize permanece no handler do Control Strip, sem alterar a geometria do Window Manager. Os popovers usam itens e tokens de menu existentes. A faixa é um consumidor do kit e não aumenta o inventário de componentes fundamentais nem migra Settings ou outros aplicativos.
 
-As dimensões e o status de revisão estão registrados em `DESIGN_SYSTEM.md` e `ROADMAP.md`. A implementação ainda aguarda validação automatizada completa e revisão visual de DIEV.
+As dimensões e o status de revisão estão registrados em `DESIGN_SYSTEM.md` e `ROADMAP.md`. O Platinum UI Kit foi aprovado e encerrado individualmente por DIEV em DEC-072. A U.4 permanece aberta para os kits Bliss98 e Bliss X/Aqua e sua integração; esta aprovação não declara esses trabalhos concluídos.
+
+## U.4-I-WS1 — WindowShade shell integration
+
+WindowShade é uma ação do shell, não uma nova família do Platinum UI Kit. O Window Manager controla o estado transitório e a capability do shell: janelas convencionais recebem WindowShade; Game Center, jogos com shell próprio, Contacts e iCal conservam minimizar convencional. A apresentação convencional reutiliza o nó de Minimize e o asset original `game-window-minimize.png`. A titlebar recolhida aceita arraste fora dos três controles; handles, bordas e cantos não redimensionam. Restore recupera a geometria e a capacidade de resize. A minimização convencional segue acessível no Platinum por suas rotas existentes, sem Dock. Bliss98 e Bliss X não mudam.
+
+Validação automatizada final em Chromium headless isolado: suíte WS1 8/8, mais dois retestes de compatibilidade 2/2. DIEV aprovou manualmente os seis critérios finais (6/6). O gate global não foi executado; U.4-I-WS1 está encerrada em seu escopo e U.4 permanece aberta.
+
+
+## U.4-I — Settings Appearance consumer
+
+Na segunda fatia de U.4-I, Appearance usa controles Platinum canônicos: bevel buttons, toggles, checkbox, `.pui-tablist`/`.pui-tab` e `.pui-scrollbox` em `.platinum-ui`. `initSettingsTabs()` chama `BlissPlatinumUIKit.refresh(win)` para ativar a scrollbar do painel depois de inserir as classes do kit. A área Light do Settings reserva #DDDDDD para o exterior e #EEEEEE para painel/aba selecionada; as tabs inativas usam #CCCCCC. A largura natural dos rótulos é preservada; quando a lista excede o espaço, ela rola e o foco de teclado torna as tabs restantes acessíveis. Dark usa os tokens existentes. Cards de tema/wallpaper e o carrossel de miniaturas continuam composições próprias. O markup conserva handlers, preferências e geometria. A validação direta Playwright core/Chromium headless passou 6/6 OS×Light/Dark, incluindo scroll, teclado, preferência/reload e viewport estreita. O runner `@playwright/test` não foi executado por ausência do pacote; capturas e aceite visual pendente estão registrados no Roadmap.

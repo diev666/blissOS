@@ -1744,7 +1744,7 @@ test('Aqua Settings Gear reflects registered action contracts', async ({ page, c
   }
 });
 
-test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and R2 colors and controls', async ({ page, context, baseURL }) => {
+test('Platinum skeuomorphic game chrome preserves its frame, stripes, colors and conventional minimize control', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
   await blockExternalTraffic(context, baseURL);
   const layouts = [];
@@ -1842,8 +1842,9 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
           barHeight: rect(bar).height,
           buttons: [close, min, max].map(node => rect(node).width),
           closeInset: rect(close).left - rect(bar).left,
-          rightInset: rect(bar).right - rect(max).right,
-          rightAlignment: rect(content).right - rect(max).right,
+          minRightInset: rect(bar).right - rect(min).right,
+          maxRightInset: rect(bar).right - rect(max).right,
+          maxContentAlignment: rect(content).right - rect(max).right,
           controlGap: rect(max).left - rect(min).right,
           stripeGap: parseFloat(stripes.left) - (rect(close).right - rect(bar).left),
           stripeEnd: parseFloat(stripes.right),
@@ -1877,7 +1878,7 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
       const { colors, stripeGradient, whiteStripeGradient, stripeColors, titleOffset, frameShadow, ...geometry } = chrome;
       expect(geometry).toEqual({
         frame: [1, 3.5, 3.5, 3.5], barHeight: 22, buttons: [16, 16, 16],
-        closeInset: 3.5, rightInset: 2.5, rightAlignment: 0, controlGap: 5,
+        closeInset: 3.5, minRightInset: 16, maxRightInset: 0, maxContentAlignment: -2.5, controlGap: 0,
         stripeGap: 5, stripeEnd: 47, stripeLeft: 24.5, stripeTop: 4, stripeHeight: 14,
         whiteStripeLeft: 23.5, whiteStripeRight: 48, whiteStripeTop: 4, whiteStripeHeight: 14,
         stripeRow: 1, stripePitch: 2.333333, stripeDarkOffset: 1,
@@ -1917,7 +1918,7 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
 
     await focusAppFromBlissOSApplicationMenu(page, 'minesweeper');
     for (const [action, asset, size] of [
-      ['close', 'close', [282, 284]], ['min', 'minimize', [281, 281]], ['max', 'maximize', [279, 276]],
+      ['close', 'close', [282, 284]], ['max', 'maximize', [279, 276]],
     ]) {
       const button = mine.locator(`.title-controls [data-action="${action}"]`);
       await expect(button).toHaveCSS('image-rendering', 'pixelated');
@@ -1930,6 +1931,19 @@ test('Platinum game chrome preserves v1.5 geometry with R5 frame, R4 stripes and
       });
       expect(image).toEqual([`/assets/themes/blissos/icons/game-window-${asset}.png`, ...size]);
     }
+    const min = mine.locator('.title-controls [data-action="min"]');
+    await expect(min).toHaveCount(1);
+    await expect(min).toHaveCSS('image-rendering', 'pixelated');
+    const minimizeIcon = await min.evaluate(async element => {
+      const url = getComputedStyle(element).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+      if (!url) return null;
+      const png = new Image();
+      png.src = url;
+      await png.decode();
+      return new URL(url).pathname;
+    });
+    expect(minimizeIcon).toBe('/assets/themes/blissos/icons/game-window-minimize.png');
+    await expect(mine.locator('.title-controls [data-action="shade"]')).toHaveCount(0);
     const mineToolbar = mine.locator('.frame > .content > .platinum-native-toolbar');
     const difficulty = mineToolbar.locator('[data-mine-setting="difficulty"]');
     await expect(difficulty).toBeVisible();
@@ -2127,7 +2141,7 @@ test('Platinum title icons, shared Media Player and custom app surfaces keep the
   }
 });
 
-test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay', async ({ page, context, baseURL }) => {
+test('Bliss98 D.2 game chrome retains conventional minimization without moving gameplay', async ({ page, context, baseURL }) => {
   test.setTimeout(90_000);
   await blockExternalTraffic(context, baseURL);
   for (const dark of [false, true]) {
@@ -2149,8 +2163,11 @@ test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay
     for (const side of ['top','right','bottom','left']) await expect(frame).toHaveCSS('border-'+side+'-width', '2px');
     await expect(frame.locator(':scope > .menubar')).toBeHidden();
     await expect(frame.locator(':scope > .statusbar')).toBeHidden();
-    const order = await controls.locator('.wctl').evaluateAll(nodes => nodes.map(node => node.dataset.action));
-    expect(order).toEqual(['min','max','close']);
+    const order = await controls.evaluate(element => {
+      const rect = action => element.querySelector(`[data-action="${action}"]`).getBoundingClientRect();
+      return { close:rect('close'), min:rect('min'), max:rect('max') };
+    });
+    await expect(controls.locator('[data-action="shade"]')).toHaveCount(0);
     const activePaint = 'linear-gradient(90deg, rgb(0, 0, 128), rgb(16, 132, 208))';
     const idlePaint = dark
       ? 'linear-gradient(90deg, rgb(68, 74, 84), rgb(115, 124, 134))'
@@ -2165,10 +2182,13 @@ test('Bliss98 D.2 game chrome applies the approved frame without moving gameplay
     expect(await max.evaluate(node => getComputedStyle(node,'::before').maskImage)).not.toBe(symbol);
     await max.click();
     await expect(mine).not.toHaveClass(/\bfit\b/);
-    await controls.locator('[data-action="min"]').click();
+    const min = controls.locator('[data-action="min"]');
+    await min.click();
     await expect(mine).toBeHidden();
+    await expect(mine).not.toHaveClass(/\bpui-window-shaded\b/);
     await tasks.getByText('Minesweeper',{exact:true}).click();
     await expect(mine).toBeVisible();
+    await expect(mine).not.toHaveClass(/\bpui-window-shaded\b/);
     await expect(mine).toHaveAttribute('data-active','1');
 
     await tasks.getByText('Games',{exact:true}).click();
@@ -2501,8 +2521,14 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
     await expect(win).toBeVisible();
     const original = await win.elementHandle();
     expect((await win.boundingBox()).width).toBeGreaterThan(800);
-    await win.locator('[data-action="min"]').first().click();
-    await expect(win).toBeHidden();
+    if (theme === 'Bliss Platinum') {
+      await win.locator('[data-action="shade"]').click();
+      await expect(win).toHaveClass(/\bpui-window-shaded\b/);
+      await expect(win).toBeVisible();
+    } else {
+      await win.locator('[data-action="min"]').first().click();
+      await expect(win).toBeHidden();
+    }
 
     await page.setViewportSize({ width: 800, height: 600 });
     await openSeeker();
@@ -2539,12 +2565,17 @@ for (const theme of ['Bliss98', 'Bliss Platinum', 'Bliss X']) {
     await expect(win).toBeVisible();
     const original = await win.elementHandle();
     const initialStyle = await win.evaluate(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height }));
-    await win.locator('[data-action="min"]').first().click();
-    await expect(win).toBeHidden();
+    if (theme === 'Bliss Platinum') {
+      await win.locator('[data-action="shade"]').click();
+      await expect(win).toHaveClass(/\bpui-window-shaded\b/);
+    } else {
+      await win.locator('[data-action="min"]').first().click();
+      await expect(win).toBeHidden();
+    }
 
     await page.setViewportSize({ width: 800, height: 600 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
-    const minimizedStyle = await win.evaluate(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, hidden: el.classList.contains('hidden') }));
+    const minimizedStyle = await win.evaluate(el => ({ left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, hidden: el.classList.contains('hidden'), shaded:el.classList.contains('pui-window-shaded') }));
     await openSeekerFromSystemMenu();
     await expect(win).toBeVisible();
     const restoredStyle = await win.evaluate(el => {

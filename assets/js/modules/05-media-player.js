@@ -1093,7 +1093,8 @@
         if(menuToggle){
           const winEl = menuToggle.closest('.window');
           const menuKey = menuToggle.dataset.menu;
-          openWindowMenu(winEl, menuKey, menuToggle);
+          const sameMenu = state.menuOpen.winId === getWindowId(winEl) && state.menuOpen.menuKey === menuKey;
+          if(!sameMenu) openWindowMenu(winEl, menuKey, menuToggle, { openedByHover:true });
         }
       });
 

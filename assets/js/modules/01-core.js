@@ -1325,7 +1325,24 @@ function moveIconsToTrash(ids){
   const changed = filtered.some(id => !state.trash.has(id));
   if(!changed) return;
   playSfx('trashMove');
-  filtered.forEach(id => state.trash.add(id));
+  filtered.forEach(id => {
+    if(state.trash.has(id)) return;
+    const fsItem = getFsItem(id) || ensureFsItemForApp(id, { save:false });
+    if(fsItem){
+      const folderId = Object.keys(state.folders || {}).find(key => Array.isArray(state.folders[key]) && state.folders[key].includes(id)) || null;
+      const parentKnown = Object.prototype.hasOwnProperty.call(fsItem, 'parentId');
+      upsertFsItem({
+        id,
+        trashOrigin:{
+          version:1,
+          known:parentKnown || !!folderId,
+          parentId:parentKnown ? (fsItem.parentId || null) : null,
+          folderId,
+        },
+      }, { save:false, syncIconPos:false });
+    }
+    state.trash.add(id);
+  });
   Object.keys(state.folders).forEach(folderId => {
     removeFromFolder(folderId, filtered);
   });
@@ -1339,16 +1356,44 @@ function moveIconsToTrash(ids){
 }
 
 function restoreFromTrash(ids){
-  const filtered = ids.filter(id => id && id !== 'trash');
+  const requested = ids.filter(id => id && id !== 'trash' && state.trash.has(id));
+  const requestedSet = new Set(requested);
+  const filtered = requested.filter(id => {
+    const item = getFsItem(id);
+    if(!item) return !!getAppById(id) || !!getVirtualIconById(id);
+    const origin = item.trashOrigin;
+    const parentId = origin ? origin.parentId : (Object.prototype.hasOwnProperty.call(item, 'parentId') ? item.parentId : null);
+    if(parentId == null) return true;
+    const parent = getFsItem(parentId);
+    return !!parent && parent.type === 'folder' && (!state.trash.has(parentId) || requestedSet.has(parentId));
+  });
   if(filtered.length === 0) return;
-  const changed = filtered.some(id => state.trash.has(id));
-  if(!changed) return;
+  const origins = new Map(filtered.map(id => [id, getFsItem(id)?.trashOrigin || null]));
   playSfx('trashRestore');
   filtered.forEach(id => state.trash.delete(id));
   Object.keys(state.folders).forEach(folderId => {
     removeFromFolder(folderId, filtered);
   });
+  let foldersChanged = false;
+  filtered.forEach(id => {
+    const origin = origins.get(id);
+    const item = getFsItem(id);
+    if(!item) return;
+    if(origin?.parentId){
+      const parent = getFsItem(origin.parentId);
+      if(parent && parent.type === 'folder' && !state.trash.has(origin.parentId)) upsertFsItem({ id, parentId:origin.parentId, trashOrigin:null }, { save:false, syncIconPos:false });
+      else upsertFsItem({ id, trashOrigin:null }, { save:false, syncIconPos:false });
+    } else {
+      upsertFsItem({ id, trashOrigin:null }, { save:false, syncIconPos:false });
+    }
+    const folderId = origin?.folderId;
+    if(folderId && !state.trash.has(folderId) && Array.isArray(state.folders[folderId]) && !state.folders[folderId].includes(id)){
+      state.folders[folderId].push(id);
+      foldersChanged = true;
+    }
+  });
   state.trashSelection = new Set();
+  if(foldersChanged) saveFolders();
   saveTrash();
   saveDesktopFs();
   renderIcons();
@@ -1398,6 +1443,7 @@ function restoreCoreItemToDesktop(id, iconPosCache){
     parentId: null,
     x: placed.x,
     y: placed.y,
+    trashOrigin:null,
   }, { save: false, syncIconPos: true, iconPosCache });
   state.trash.delete(id);
   removeFromFolder('games', [id]);

@@ -658,6 +658,13 @@
       }
       /* BlissOS Accent Swatch Styling (macOS-like) */
       body[data-theme="blissos"] .settings-block#settingsBlissosAccent .accent-swatch {
+        -webkit-appearance:none;
+        appearance:none;
+        font:inherit;
+        color:inherit;
+        text-align:center;
+        background:transparent;
+        box-shadow:none;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -9415,7 +9422,6 @@
       .settings-tab[aria-selected="true"]{
         background:var(--panel-bg);
         position:relative;
-        top:1px;
         z-index:1;
         color:var(--content-text);
       }
@@ -9787,14 +9793,50 @@
         background:linear-gradient(180deg, #dbdde2 0%, #c7cbd3 52%, #bdc2cb 100%);
         box-shadow:inset 0 1px 0 rgba(255,255,255,0.84);
       }
-      .settings-aqua-nav{
+      .settings-navigation-kit{min-width:0;max-width:100%;flex:0 0 auto;}
+      .settings-kit-toolbar-aqua{flex-wrap:wrap;}
+      .settings-kit-toolbar-row-aqua{
+        display:flex;
+        align-items:center;
+        flex:1 1 100%;
+        flex-wrap:wrap;
+        gap:8px;
+        width:100%;
+        min-width:0;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-kit-toolbar-row-aqua .settings-aqua-showall{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        box-sizing:border-box;
+        height:24px;
+        min-height:24px;
+        padding-top:0;
+        padding-bottom:0;
+        white-space:nowrap;
+      }
+      body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-kit-toolbar-row-aqua .settings-kit-search{
+        flex:1 1 180px;
+        width:auto;
+        min-width:100px;
+        max-width:240px;
+        margin-left:auto;
+      }
+      body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .settings-kit-toolbar-platinum .settings-kit-search{
+        flex:1 1 180px;
+        width:auto;
+        min-width:100px;
+        max-width:280px;
+        margin-left:auto;
+      }
+      .settings-aqua-nav:not(.settings-kit-nav){
         display:inline-flex;
         border:1px solid #8f959f;
         border-radius:4px;
         overflow:hidden;
         background:linear-gradient(180deg, #f7f8fa 0%, #d6d9df 100%);
       }
-      .settings-aqua-nav-btn{
+      .settings-aqua-nav-btn:not(.settings-kit-control){
         min-width:34px;
         height:28px;
         border:0 !important;
@@ -9806,21 +9848,21 @@
         font-size:12px;
         justify-content:center;
       }
-      .settings-aqua-nav-btn:last-child{
+      .settings-aqua-nav-btn:not(.settings-kit-control):last-child{
         border-right:0 !important;
       }
-      .settings-aqua-nav-btn:disabled{
+      .settings-aqua-nav-btn:not(.settings-kit-control):disabled{
         opacity:0.42;
         cursor:default;
       }
-      .settings-aqua-showall{
+      .settings-aqua-showall:not(.settings-kit-control){
         height:28px;
         min-width:108px;
         justify-content:center;
         font-weight:700;
         border-radius:6px !important;
       }
-      .settings-aqua-search{
+      .settings-aqua-search:not(.settings-kit-search){
         margin-left:auto;
         height:28px;
         min-width:220px;
@@ -9836,14 +9878,14 @@
           inset 0 1px 0 rgba(255,255,255,0.9),
           0 0 0 1px rgba(159,170,184,0.12);
       }
-      .settings-aqua-search-icon{
+      .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon{
         width:12px;
         height:12px;
         display:inline-block;
         position:relative;
         color:#4a596f;
       }
-      .settings-aqua-search-icon::before{
+      .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon::before{
         content:"";
         position:absolute;
         left:0;
@@ -9853,7 +9895,7 @@
         border:2px solid currentColor;
         border-radius:50%;
       }
-      .settings-aqua-search-icon::after{
+      .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon::after{
         content:"";
         position:absolute;
         right:0;
@@ -9865,7 +9907,7 @@
         transform:rotate(42deg);
         transform-origin:right center;
       }
-      .settings-aqua-search input{
+      .settings-aqua-search:not(.settings-kit-search) input{
         border:0 !important;
         box-shadow:none !important;
         background:transparent !important;
@@ -9983,7 +10025,7 @@
           repeating-linear-gradient(180deg, var(--blissos-titlebar-line-hi) 0 1px, var(--blissos-titlebar-line-lo) 1px 2px),
           var(--blissos-titlebar-active);
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav:not(.settings-kit-nav){
         display:inline-flex;
         border:1px solid var(--panel-border);
         border-radius:0;
@@ -9991,7 +10033,7 @@
         background:var(--panel-bg);
         box-shadow:inset 1px 1px var(--shadow-white), inset -1px -1px var(--shadow-dark);
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn:not(.settings-kit-control){
         min-width:34px;
         height:28px;
         border:0 !important;
@@ -10003,20 +10045,20 @@
         font-size:12px;
         justify-content:center;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn:last-child{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn:not(.settings-kit-control):last-child{
         border-right:0 !important;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn:disabled{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-nav-btn:not(.settings-kit-control):disabled{
         opacity:0.4;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-showall{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-showall:not(.settings-kit-control){
         height:28px;
         min-width:108px;
         border-radius:0 !important;
         font-weight:600;
         justify-content:center;
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search:not(.settings-kit-search){
         margin-left:auto;
         height:28px;
         min-width:220px;
@@ -10030,10 +10072,10 @@
         background:var(--panel-bg);
         box-shadow:inset 1px 1px var(--shadow-dark), inset -1px -1px var(--shadow-white);
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search-icon{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon{
         color:var(--btn-text);
       }
-      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search input{
+      body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-aqua-search:not(.settings-kit-search) input{
         border:0 !important;
         box-shadow:none !important;
         background:transparent !important;
@@ -10178,7 +10220,7 @@
         color:#20384f;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .settings-panel[data-tab="dock"] .settings-dock-check input[type="checkbox"],
-      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]:not(.aqua-ui-checkbox){
         -webkit-appearance:none;
         appearance:none;
         width:20px;
@@ -10195,7 +10237,7 @@
         position:relative;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .settings-panel[data-tab="dock"] .settings-dock-check input[type="checkbox"]::after,
-      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]::after{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]:not(.aqua-ui-checkbox)::after{
         content:"";
         position:absolute;
         left:6px;
@@ -10209,7 +10251,7 @@
         transition:transform .12s ease;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"] .settings-panel[data-tab="dock"] .settings-dock-check input[type="checkbox"]:checked::after,
-      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]:checked::after{
+      body[data-theme="blissos"][data-blissos-style="aqua"] .settings-aqua-check input[type="checkbox"]:not(.aqua-ui-checkbox):checked::after{
         transform:rotate(40deg) scale(1);
       }
       body[data-theme="blissos"]:not([data-blissos-style="aqua"]) .settings-panel[data-tab="dock"] .settings-dock-layout{
@@ -10256,15 +10298,15 @@
         box-shadow:inset 0 -1px 0 rgba(16,21,28,0.52);
         border-top:0;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-nav{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-nav:not(.settings-kit-nav){
         border-color:#6a7380;
         background:linear-gradient(180deg, #616a76 0%, #454d58 100%);
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-nav-btn{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-nav-btn:not(.settings-kit-control){
         color:#edf2f9 !important;
         border-right-color:#6a7380 !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-showall{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-showall:not(.settings-kit-control){
         border-color:#6e7784 !important;
         background:linear-gradient(180deg, #7b8694 0%, #606a78 48%, #545e6c 49%, #616b79 100%) !important;
         box-shadow:
@@ -10272,7 +10314,7 @@
           inset 0 -1px 0 rgba(29,36,45,0.35);
         color:#f5f8fc !important;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-search{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-search:not(.settings-kit-search){
         border-color:#6c7582;
         background:linear-gradient(180deg, #404750 0%, #353b44 100%);
         box-shadow:
@@ -10280,7 +10322,7 @@
           0 0 0 1px rgba(11,14,19,0.36);
         color:#edf2f9;
       }
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-search-icon{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon{
         color:#c8d0dd;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] #win_settings .wallpaper-strip-viewport{
@@ -10421,12 +10463,12 @@
         --dock-default-dot:#e6ebf3;
       }
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-panel[data-tab="dock"] .settings-dock-check input[type="checkbox"],
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-check input[type="checkbox"]{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-check input[type="checkbox"]:not(.aqua-ui-checkbox){
         border-color:#6d7684;
         background:linear-gradient(180deg, #5a6471 0%, #434c58 100%);
       }
       body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-panel[data-tab="dock"] .settings-dock-check input[type="checkbox"]::after,
-      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-check input[type="checkbox"]::after{
+      body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] .settings-aqua-check input[type="checkbox"]:not(.aqua-ui-checkbox)::after{
         border-right-color:#111111;
         border-bottom-color:#111111;
       }
@@ -13149,18 +13191,18 @@
           padding:4px 6px !important;
           gap:5px !important;
         }
-        body[data-theme="blissos"] #win_settings .settings-aqua-nav-btn{
+        body[data-theme="blissos"] #win_settings .settings-aqua-nav-btn:not(.settings-kit-control){
           min-width:26px !important;
           height:22px !important;
           font-size:10px !important;
         }
-        body[data-theme="blissos"] #win_settings .settings-aqua-showall{
+        body[data-theme="blissos"] #win_settings .settings-aqua-showall:not(.settings-kit-control){
           height:22px !important;
           min-width:74px !important;
           padding:0 6px !important;
           font-size:10px !important;
         }
-        body[data-theme="blissos"] #win_settings .settings-aqua-search{
+        body[data-theme="blissos"] #win_settings .settings-aqua-search:not(.settings-kit-search){
           height:22px !important;
           min-width:0 !important;
           max-width:none !important;
@@ -13168,11 +13210,11 @@
           gap:4px !important;
           padding:0 7px !important;
         }
-        body[data-theme="blissos"] #win_settings .settings-aqua-search-icon{
+        body[data-theme="blissos"] #win_settings .settings-aqua-search:not(.settings-kit-search) .settings-aqua-search-icon{
           width:10px !important;
           height:10px !important;
         }
-        body[data-theme="blissos"] #win_settings .settings-aqua-search input{
+        body[data-theme="blissos"] #win_settings .settings-aqua-search:not(.settings-kit-search) input{
           font-size:10px !important;
         }
         body[data-theme="blissos"] #win_settings .settings-aqua-home{
@@ -16209,11 +16251,12 @@
         --bliss98-game-inactive:linear-gradient(90deg, #444a54, #737c86);
       }
 </style>
-    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261213-u4-x1-r2" />
+    <link rel="stylesheet" href="./assets/themes/bliss98/css/bliss98-ui-kit.css?v=20261223-u4-i-settings-appearance-r1" />
+    <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-ui-kit.css?v=20261223-u4-i-settings-appearance-r1" />
     <link rel="stylesheet" href="./assets/themes/aqua/css/aqua-game-window.css?v=20261211-b5-7-alignment-link-contrast-r1" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-window-shell.css?v=20261213-u3-p1-r5" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261213-u3-p1-r3" />
-    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261215-u2-r2-alignment" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-window-shell.css?v=20261223-u4-i-ws1-r1" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-game-window.css?v=20261223-u4-i-ws1-r1" />
+    <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-ui-kit.css?v=20261223-u4-i-settings-appearance-r1" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-control-strip.css?v=20261218-u51-c-r3-final" />
     <link rel="stylesheet" href="./assets/themes/blissos/css/platinum-desktop-icons.css?v=20261218-u51-c-r3-final" />
     <link rel="stylesheet" href="./assets/css/bliss-installer.css?v=20261217-u51-installer-v07-r1" />
@@ -16728,6 +16771,6 @@
         });
       })();
     </script>
- <script defer src="./assets/js/bliss98.bundle.js?v=20261220-u51-e3-r2"></script>
+ <script defer src="./assets/js/bliss98.bundle.js?v=20261223-u4-i-appearance-r1"></script>
   </body>
 </html>

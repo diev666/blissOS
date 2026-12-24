@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#777777">
+  <title>Bliss98 UI Kit Gallery · BLISS</title>
+  <link rel="stylesheet" href="../assets/themes/bliss98/css/bliss98-ui-kit.css?v=20261220-u4-b98-p3">
+  <link rel="stylesheet" href="./bliss98-ui-gallery.css?v=20261220-u4-b98-p3">
+  <script defer src="./bliss98-ui-gallery.js?v=20261220-u4-b98-p3"></script>
+</head>
+<body class="b98-gallery-page" data-theme="bliss98">
+  <main class="bliss98-ui b98-gallery">
+    <header class="b98-gallery-header b98-panel">
+      <div>
+        <p class="b98-gallery-kicker">BLISS · U.4-B98-P3</p>
+        <h1>Bliss98 UI Kit</h1>
+        <p>Canonical, opt-in components · interaction remains with native controls and host applications</p>
+      </div>
+      <div class="b98-gallery-actions">
+        <button class="b98-button" id="mode-toggle" type="button" aria-pressed="false">Dark Mode</button>
+        <button class="b98-button" id="gallery-reset" type="button">Reset Examples</button>
+      </div>
+    </header>
+    <p class="b98-gallery-note b98-panel">All examples use disposable local data. The gallery has no connection to the File Seeker or Window Manager.</p>
+    <p class="b98-gallery-status b98-statusbar" id="gallery-status" role="status" aria-live="polite"><span class="b98-status-cell">Ready</span><span class="b98-status-cell">Light</span></p>
+
+    <section class="b98-gallery-family" aria-labelledby="buttons-title">
+      <h2 id="buttons-title">1. Buttons</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Push, default, and pressed</h3><div class="b98-gallery-stage">
+          <button class="b98-button" type="button" data-demo-action="Push button">Push Button</button>
+          <button class="b98-button b98-button-default" type="button" data-demo-action="Default button">Default Button</button>
+          <button class="b98-button b98-toggle" type="button" aria-pressed="true" data-toggle-label="Grid">Grid: On</button>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Icon and disabled states</h3><div class="b98-gallery-stage">
+          <button class="b98-button b98-icon-button" type="button" aria-label="Add item">+</button>
+          <button class="b98-button" type="button" disabled>Unavailable</button>
+          <span class="b98-gallery-hint">Use Tab, hover, and press an enabled button.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="selection-title">
+      <h2 id="selection-title">2. Selection</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Checkbox, mixed, and radio</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox" checked><span class="b98-choice-mark" aria-hidden="true"></span><span>Show file extensions</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox"><span class="b98-choice-mark" aria-hidden="true"></span><span>Show hidden files</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox" aria-checked="mixed"><span class="b98-choice-mark" aria-hidden="true"></span><span>Mixed selection</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox" disabled><span class="b98-choice-mark" aria-hidden="true"></span><span>Unavailable option</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="radio" name="view-mode" checked><span class="b98-choice-mark b98-radio-mark" aria-hidden="true"></span><span>List view</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="radio" name="view-mode"><span class="b98-choice-mark b98-radio-mark" aria-hidden="true"></span><span>Icon view</span></label>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Selected row and toggle</h3><div class="b98-gallery-stage">
+          <span class="b98-selected b98-gallery-selection-sample">Selected item</span>
+          <button class="b98-button b98-toggle" type="button" aria-pressed="false" data-toggle-label="Details">Details: Off</button>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="navigation-title">
+      <h2 id="navigation-title">3. Navigation</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Tabs</h3><div class="b98-gallery-stage b98-gallery-column">
+          <div class="b98-tabs" role="tablist" aria-label="Sample settings">
+            <button class="b98-tab" id="tab-general" type="button" role="tab" aria-selected="true" aria-controls="panel-general" tabindex="0">General</button>
+            <button class="b98-tab" id="tab-view" type="button" role="tab" aria-selected="false" aria-controls="panel-view" tabindex="-1">View</button>
+            <button class="b98-tab" id="tab-files" type="button" role="tab" aria-selected="false" aria-controls="panel-files" tabindex="-1">Files</button>
+          </div>
+          <div class="b98-tab-panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general">General sample panel.</div>
+          <div class="b98-tab-panel" id="panel-view" role="tabpanel" aria-labelledby="tab-view" hidden>View sample panel.</div>
+          <div class="b98-tab-panel" id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden>Files sample panel.</div>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Disclosure and stepper</h3><div class="b98-gallery-stage b98-gallery-column">
+          <details class="b98-disclosure"><summary>Advanced options</summary><p>Disclosure content stays in the document and follows the native details element.</p></details>
+          <div class="b98-stepper" aria-label="Sample quantity">
+            <button class="b98-button" type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+            <output class="b98-step-value" id="step-value" aria-live="polite">3</output>
+            <button class="b98-button" type="button" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="input-title">
+      <h2 id="input-title">4. Input</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Text and search fields</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-gallery-field">Name <input class="b98-input" type="text" value="Bliss98"></label>
+          <label class="b98-gallery-field">Search <input class="b98-input" type="search" placeholder="Find a file"></label>
+          <label class="b98-gallery-field">Notes <textarea class="b98-textarea">Sample text</textarea></label>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Native pop-up</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-gallery-field">Sort by <span class="b98-popup"><select class="b98-select"><option>Name</option><option>Date modified</option><option>Kind</option></select></span></label>
+          <span class="b98-gallery-hint">The select element remains the value and keyboard source.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="menus-title">
+      <h2 id="menus-title">5. Menus</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Menu and command states</h3><div class="b98-gallery-stage">
+          <details class="b98-menu"><summary>File</summary><div class="b98-menu-list" role="menu" aria-label="File actions">
+            <button class="b98-menu-item" type="button" role="menuitem" data-menu-choice="New Window">New Window</button>
+            <button class="b98-menu-item" type="button" role="menuitem" data-menu-choice="Open">Open…</button>
+            <hr class="b98-menu-separator">
+            <button class="b98-menu-item" type="button" role="menuitem" disabled>Unavailable</button>
+            <button class="b98-menu-item" type="button" role="menuitem" data-menu-choice="Close">Close</button>
+          </div></details>
+          <span class="b98-gallery-hint">Native disclosure; host applications own command behavior.</span>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Keyboard-accessible choices</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox" checked><span class="b98-choice-mark" aria-hidden="true"></span><span>Show toolbar</span></label>
+          <label class="b98-choice"><input class="b98-choice-input" type="checkbox"><span class="b98-choice-mark" aria-hidden="true"></span><span>Show status bar</span></label>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="adjustment-title">
+      <h2 id="adjustment-title">6. Adjustment</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Range and ticks</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-gallery-field" for="sample-range">Volume <output id="range-value">40</output></label>
+          <input class="b98-range" id="sample-range" type="range" min="0" max="100" value="40" list="sample-ticks">
+          <datalist id="sample-ticks"><option value="0"><option value="25"><option value="50"><option value="75"><option value="100"></datalist>
+          <span class="b98-gallery-hint">Native range: arrows change the value.</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="scrolling-title">
+      <h2 id="scrolling-title">7. Scrolling</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Native overflow with classic scrollbar</h3><div class="b98-gallery-stage">
+          <div class="b98-scroll-region" tabindex="0" role="region" aria-label="Scrollable sample list">
+            <p>Use wheel, arrows, Page Up/Down, or drag the scrollbar thumb.</p>
+            <ol><li>Desktop</li><li>Documents</li><li>Games</li><li>Music</li><li>Pictures</li><li>Settings</li><li>System</li><li>Trash</li><li>Utilities</li><li>Windows</li><li>More sample content</li></ol>
+          </div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="containers-title">
+      <h2 id="containers-title">8. Containers</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Panel, group, well, and status bar</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <fieldset class="b98-group"><legend>Display options</legend><label class="b98-choice"><input class="b98-choice-input" type="checkbox" checked><span class="b98-choice-mark" aria-hidden="true"></span><span>Show icons</span></label></fieldset>
+          <div class="b98-well">Inset well</div>
+          <div class="b98-panel">Panel surface</div>
+          <div class="b98-statusbar"><span class="b98-status-cell">3 items</span><span class="b98-status-cell">Ready</span></div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="collections-title">
+      <h2 id="collections-title">9. Collections</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Listbox</h3><div class="b98-gallery-stage">
+          <div class="b98-listbox" role="listbox" aria-label="Sample files" tabindex="0">
+            <button type="button" role="option" aria-selected="true">Read Me.txt</button>
+            <button type="button" role="option" aria-selected="false">Schedule.txt</button>
+            <button type="button" role="option" aria-selected="false">Welcome.txt</button>
+          </div>
+        </div></article>
+        <article class="b98-gallery-card"><h3>Table</h3><div class="b98-gallery-stage b98-gallery-column">
+          <div class="b98-table-wrap"><table class="b98-table"><thead><tr><th>Name</th><th>Kind</th></tr></thead><tbody>
+            <tr aria-selected="true"><td>Desktop</td><td>Folder</td></tr><tr aria-selected="false"><td>Read Me</td><td>Text</td></tr><tr aria-selected="false"><td>System</td><td>Folder</td></tr>
+          </tbody></table></div>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="indicators-title">
+      <h2 id="indicators-title">10. Indicators</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Progress and status</h3><div class="b98-gallery-stage b98-gallery-stack">
+          <label class="b98-gallery-field">Copying files <progress class="b98-progress" value="62" max="100">62%</progress></label>
+          <span class="b98-indicator" data-state="on">Ready</span>
+          <span class="b98-indicator">Unavailable</span>
+        </div></article>
+      </div>
+    </section>
+
+    <section class="b98-gallery-family" aria-labelledby="window-controls-title">
+      <h2 id="window-controls-title">11. Window Controls</h2>
+      <div class="b98-gallery-grid">
+        <article class="b98-gallery-card"><h3>Minimize, maximize, restore, and close</h3><div class="b98-gallery-stage b98-gallery-window-stage">
+          <div class="b98-window-controls" aria-label="Window control appearance sample">
+            <button class="b98-window-control" type="button" data-action="min" aria-label="Minimize"></button>
+            <button class="b98-window-control" type="button" data-action="max" aria-label="Maximize"></button>
+            <button class="b98-window-control" type="button" data-action="restore" aria-label="Restore"></button>
+            <button class="b98-window-control" type="button" data-action="close" aria-label="Close"></button>
+          </div>
+          <span class="b98-gallery-hint">Visual sample only; no Window Manager action is connected.</span>
+        </div></article>
+      </div>
+    </section>
+    <footer class="b98-gallery-footer">Bliss98 UI Kit · Implementation review pending · File Seeker integration not started</footer>
+  </main>
+</body>
+</html>

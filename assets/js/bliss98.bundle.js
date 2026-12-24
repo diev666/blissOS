@@ -1329,7 +1329,24 @@ function moveIconsToTrash(ids){
   const changed = filtered.some(id => !state.trash.has(id));
   if(!changed) return;
   playSfx('trashMove');
-  filtered.forEach(id => state.trash.add(id));
+  filtered.forEach(id => {
+    if(state.trash.has(id)) return;
+    const fsItem = getFsItem(id) || ensureFsItemForApp(id, { save:false });
+    if(fsItem){
+      const folderId = Object.keys(state.folders || {}).find(key => Array.isArray(state.folders[key]) && state.folders[key].includes(id)) || null;
+      const parentKnown = Object.prototype.hasOwnProperty.call(fsItem, 'parentId');
+      upsertFsItem({
+        id,
+        trashOrigin:{
+          version:1,
+          known:parentKnown || !!folderId,
+          parentId:parentKnown ? (fsItem.parentId || null) : null,
+          folderId,
+        },
+      }, { save:false, syncIconPos:false });
+    }
+    state.trash.add(id);
+  });
   Object.keys(state.folders).forEach(folderId => {
     removeFromFolder(folderId, filtered);
   });
@@ -1343,16 +1360,44 @@ function moveIconsToTrash(ids){
 }
 
 function restoreFromTrash(ids){
-  const filtered = ids.filter(id => id && id !== 'trash');
+  const requested = ids.filter(id => id && id !== 'trash' && state.trash.has(id));
+  const requestedSet = new Set(requested);
+  const filtered = requested.filter(id => {
+    const item = getFsItem(id);
+    if(!item) return !!getAppById(id) || !!getVirtualIconById(id);
+    const origin = item.trashOrigin;
+    const parentId = origin ? origin.parentId : (Object.prototype.hasOwnProperty.call(item, 'parentId') ? item.parentId : null);
+    if(parentId == null) return true;
+    const parent = getFsItem(parentId);
+    return !!parent && parent.type === 'folder' && (!state.trash.has(parentId) || requestedSet.has(parentId));
+  });
   if(filtered.length === 0) return;
-  const changed = filtered.some(id => state.trash.has(id));
-  if(!changed) return;
+  const origins = new Map(filtered.map(id => [id, getFsItem(id)?.trashOrigin || null]));
   playSfx('trashRestore');
   filtered.forEach(id => state.trash.delete(id));
   Object.keys(state.folders).forEach(folderId => {
     removeFromFolder(folderId, filtered);
   });
+  let foldersChanged = false;
+  filtered.forEach(id => {
+    const origin = origins.get(id);
+    const item = getFsItem(id);
+    if(!item) return;
+    if(origin?.parentId){
+      const parent = getFsItem(origin.parentId);
+      if(parent && parent.type === 'folder' && !state.trash.has(origin.parentId)) upsertFsItem({ id, parentId:origin.parentId, trashOrigin:null }, { save:false, syncIconPos:false });
+      else upsertFsItem({ id, trashOrigin:null }, { save:false, syncIconPos:false });
+    } else {
+      upsertFsItem({ id, trashOrigin:null }, { save:false, syncIconPos:false });
+    }
+    const folderId = origin?.folderId;
+    if(folderId && !state.trash.has(folderId) && Array.isArray(state.folders[folderId]) && !state.folders[folderId].includes(id)){
+      state.folders[folderId].push(id);
+      foldersChanged = true;
+    }
+  });
   state.trashSelection = new Set();
+  if(foldersChanged) saveFolders();
   saveTrash();
   saveDesktopFs();
   renderIcons();
@@ -1402,6 +1447,7 @@ function restoreCoreItemToDesktop(id, iconPosCache){
     parentId: null,
     x: placed.x,
     y: placed.y,
+    trashOrigin:null,
   }, { save: false, syncIconPos: true, iconPosCache });
   state.trash.delete(id);
   removeFromFolder('games', [id]);
@@ -9991,34 +10037,64 @@ function initClothesWindow(winEl){
   });
 }
 
-      function initSettingsTabs(winEl){
+      function initSettingsTabs(winEl, initOptions = {}){
   const win = winEl || document.getElementById('win_settings');
   if(!win) return;
   const shell = win.querySelector('.settings-shell');
+  const isBliss98Settings = state.settings.theme === 'bliss98';
+  const isBlissOsPrefs = state.settings.theme === 'blissos';
+  const isAquaPrefs = isBlissOsPrefs && !!state.settings.blissosAqua;
+  const isPlatinumPrefs = isBlissOsPrefs && !isAquaPrefs;
+  const usesAquaPrefsShell = isAquaPrefs;
+  const tabsEl = shell?.querySelector('.settings-tabs');
+  const panelsEl = shell?.querySelector('.settings-panels');
+  if(shell && (isBliss98Settings || isPlatinumPrefs) && tabsEl && panelsEl){
+    let kitRoot = shell.querySelector('.settings-navigation-kit');
+    if(!kitRoot){
+      kitRoot = document.createElement('div');
+      shell.insertBefore(kitRoot, tabsEl);
+    }
+    kitRoot.className = `settings-navigation-kit ${isBliss98Settings ? 'bliss98-ui' : 'platinum-ui pui-settings'}`;
+    if(!kitRoot.contains(tabsEl)) kitRoot.appendChild(tabsEl);
+    if(!kitRoot.contains(panelsEl)) kitRoot.appendChild(panelsEl);
+  }
   const tabs = Array.from(win.querySelectorAll('.settings-tab'));
   const panels = Array.from(win.querySelectorAll('.settings-panel'));
   if(!tabs.length || !panels.length) return;
   const panelMap = new Map(panels.map(p => [p.dataset.tab, p]));
-  const isBlissOsPrefs = state.settings.theme === 'blissos';
-  const isAquaPrefs = isBlissOsPrefs && !!state.settings.blissosAqua;
-  const usesBlissOsPrefsShell = isBlissOsPrefs;
-  let fitRunToken = 0;
-  const aquaHistory = { stack:['home'], index:0 };
-
-  function ensureSettingsNoHorizontalOverflow(tabId, token, pass = 0){
-    if(state.isMobile) return;
-    if(token !== fitRunToken) return;
-    const content = win.querySelector('.content');
-    if(!content) return;
-    const overflowX = Math.max(0, Math.ceil(content.scrollWidth - content.clientWidth));
-    if(overflowX <= 1 || pass >= 3) return;
-    const baseMinW = parseInt(content.dataset.fitMinW || '0', 10) || 0;
-    const nextMinW = baseMinW + overflowX + 12;
-    content.dataset.fitMinW = String(nextMinW);
-    smartFitWindow(win, 'tabChange').then(()=>{
-      ensureSettingsNoHorizontalOverflow(tabId, token, pass + 1);
-    });
+  if(tabsEl){
+    tabsEl.classList.toggle('b98-tabs', isBliss98Settings);
+    tabsEl.classList.toggle('pui-tablist', isPlatinumPrefs);
   }
+  tabs.forEach(tab=>{
+    tab.classList.toggle('b98-tab', isBliss98Settings);
+    tab.classList.toggle('pui-tab', isPlatinumPrefs);
+  });
+  if(panelsEl){
+    panelsEl.classList.toggle('b98-scroll-region', isBliss98Settings);
+    panelsEl.classList.toggle('pui-scrollbox', isPlatinumPrefs);
+    panelsEl.classList.toggle('aqua-ui-scroll-vertical', isAquaPrefs);
+    panelsEl.classList.toggle('aqua-ui-settings-scroll', isAquaPrefs);
+    panelsEl.setAttribute('aria-label', t('app.settings'));
+    panelsEl.setAttribute('tabindex', '0');
+    if(isPlatinumPrefs) panelsEl.setAttribute('data-pui-scrollbars', 'vertical');
+    else panelsEl.removeAttribute('data-pui-scrollbars');
+  }
+  panels.forEach(panel=>{
+    panel.classList.toggle('b98-tab-panel', isBliss98Settings);
+    panel.classList.toggle('pui-tabpanel', isPlatinumPrefs);
+  });
+  const canonicalButtonClass = isBliss98Settings ? 'b98-button' : isAquaPrefs ? 'aqua-ui-bevel' : 'pui-button pui-bevel-button';
+  const canonicalRangeClass = isBliss98Settings ? 'b98-range' : isAquaPrefs ? 'aqua-ui-slider-horizontal' : 'pui-range-input';
+  const appearancePanel = panelMap.get('appearance');
+  if(appearancePanel){
+    appearancePanel.querySelectorAll('button.btn.bevel:not(.theme-thumb):not(.wallpaper-card):not(.wallpaper-nav)').forEach(button=>{
+      canonicalButtonClass.split(/\s+/).forEach(className=>button.classList.add(className));
+    });
+    appearancePanel.querySelectorAll('input.retro-slider').forEach(input=>input.classList.add(canonicalRangeClass));
+  }
+  if(isPlatinumPrefs) window.BlissPlatinumUIKit?.refresh(win);
+  const aquaHistory = { stack:['home'], index:0 };
 
   const getTabLabel = (tabId)=>{
     const tabBtn = tabs.find(tab => tab.dataset.tab === tabId);
@@ -10043,7 +10119,7 @@ function initClothesWindow(winEl){
   ];
 
   const ensureAquaLayout = ()=>{
-    if(!usesBlissOsPrefsShell || !shell) return null;
+    if(!usesAquaPrefsShell || !shell) return null;
     if(shell.dataset.settingsAquaEnhanced === '1'){
       shell.dataset.settingsMode = isAquaPrefs ? 'aqua' : 'classic';
       return {
@@ -10062,18 +10138,26 @@ function initClothesWindow(winEl){
     if(tabsEl) tabsEl.classList.add('settings-tabs-aqua-hidden');
 
     const toolbar = document.createElement('div');
-    toolbar.className = 'settings-aqua-toolbar';
+    toolbar.className = `settings-aqua-toolbar ${isAquaPrefs ? 'settings-kit-toolbar-aqua' : 'settings-kit-toolbar-platinum platinum-ui'}`;
     toolbar.dataset.settingsAquaToolbar = '1';
     toolbar.innerHTML = `
-      <div class="settings-aqua-nav" role="group" aria-label="${escapeHTML(t('settings.aqua.nav'))}">
-        <button class="btn bevel settings-aqua-nav-btn" type="button" data-settings-nav="back" aria-label="${escapeHTML(t('settings.aqua.back'))}">&#9664;</button>
-        <button class="btn bevel settings-aqua-nav-btn" type="button" data-settings-nav="forward" aria-label="${escapeHTML(t('settings.aqua.forward'))}">&#9654;</button>
+      <div class="settings-kit-toolbar-row ${isAquaPrefs ? 'settings-kit-toolbar-row-aqua' : 'pui-navigation-toolbar'}">
+        <div class="settings-aqua-nav settings-kit-nav ${isAquaPrefs ? 'aqua-ui-back-forward' : ''}" role="group" aria-label="${escapeHTML(t('settings.aqua.nav'))}">
+          <button class="settings-aqua-nav-btn settings-kit-control ${isAquaPrefs ? '' : 'pui-icon-button pui-nav-button'}" type="button" data-settings-nav="back" aria-label="${escapeHTML(t('settings.aqua.back'))}">${isAquaPrefs ? '&#9664;' : '<span class="pui-nav-icon pui-nav-icon--back" aria-hidden="true"></span>'}</button>
+          <button class="settings-aqua-nav-btn settings-kit-control ${isAquaPrefs ? '' : 'pui-icon-button pui-nav-button'}" type="button" data-settings-nav="forward" aria-label="${escapeHTML(t('settings.aqua.forward'))}">${isAquaPrefs ? '&#9654;' : '<span class="pui-nav-icon pui-nav-icon--forward" aria-hidden="true"></span>'}</button>
+        </div>
+        ${isAquaPrefs ? `
+        <button class="settings-aqua-showall settings-kit-control aqua-ui-bevel" type="button" data-settings-show-all="1">${escapeHTML(t('settings.aqua.showAll'))}</button>
+        <label class="settings-aqua-search settings-kit-search aqua-ui-search-field" aria-label="${escapeHTML(t('settings.aqua.searchAria'))}">
+          <svg class="search-glyph" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="5.5" r="4"/><path d="M7 8.5 2.5 13"/></svg>
+          <input type="search" name="settings-search" data-settings-search="1" placeholder="${escapeHTML(t('settings.aqua.searchPlaceholder'))}" />
+        </label>` : `
+        <button class="settings-aqua-home settings-kit-control pui-icon-button pui-nav-button" type="button" data-settings-show-all="1" aria-label="${escapeHTML(t('settings.aqua.home'))}" title="${escapeHTML(t('settings.aqua.home'))}"><span class="pui-nav-icon pui-nav-icon--home" aria-hidden="true"></span></button>
+        <label class="settings-aqua-search settings-kit-search">
+          <input type="search" class="pui-input pui-search-field" name="settings-search" data-settings-search="1" aria-label="${escapeHTML(t('settings.aqua.searchAria'))}" />
+        </label>
+        <button class="settings-aqua-search-submit settings-kit-control pui-button pui-bevel-button pui-button-default" type="button" data-settings-search-submit="1" data-i18n="settings.aqua.searchButton" data-i18n-aria="settings.aqua.searchButton" data-i18n-title="settings.aqua.searchButton" aria-label="${escapeHTML(t('settings.aqua.searchButton'))}" title="${escapeHTML(t('settings.aqua.searchButton'))}">${escapeHTML(t('settings.aqua.searchButton'))}</button>`}
       </div>
-      <button class="btn bevel settings-aqua-showall" type="button" data-settings-show-all="1">${escapeHTML(t('settings.aqua.showAll'))}</button>
-      <label class="settings-aqua-search" aria-label="${escapeHTML(t('settings.aqua.searchAria'))}">
-        <span class="settings-aqua-search-icon" aria-hidden="true"></span>
-        <input type="search" class="bevel-in" name="settings-search" data-settings-search="1" placeholder="${escapeHTML(t('settings.aqua.searchPlaceholder'))}" />
-      </label>
     `;
 
     const home = document.createElement('div');
@@ -10112,6 +10196,7 @@ function initClothesWindow(winEl){
   const aquaForwardBtn = aquaToolbar ? aquaToolbar.querySelector('[data-settings-nav="forward"]') : null;
   const aquaShowAllBtn = aquaToolbar ? aquaToolbar.querySelector('[data-settings-show-all]') : null;
   const aquaSearchInput = aquaToolbar ? aquaToolbar.querySelector('[data-settings-search]') : null;
+  const aquaSearchSubmitBtn = aquaToolbar ? aquaToolbar.querySelector('[data-settings-search-submit]') : null;
   const aquaTiles = aquaHome ? Array.from(aquaHome.querySelectorAll('[data-settings-open]')) : [];
   const aquaGroupsEls = aquaHome ? Array.from(aquaHome.querySelectorAll('[data-settings-group]')) : [];
 
@@ -10127,13 +10212,13 @@ function initClothesWindow(winEl){
   }
 
   function updateAquaNavButtons(){
-    if(!usesBlissOsPrefsShell) return;
+    if(!usesAquaPrefsShell) return;
     if(aquaBackBtn) aquaBackBtn.disabled = aquaHistory.index <= 0;
     if(aquaForwardBtn) aquaForwardBtn.disabled = aquaHistory.index >= (aquaHistory.stack.length - 1);
   }
 
   function pushAquaHistory(token){
-    if(!usesBlissOsPrefsShell) return;
+    if(!usesAquaPrefsShell) return;
     const currentToken = aquaHistory.stack[aquaHistory.index];
     if(currentToken === token) return;
     aquaHistory.stack = aquaHistory.stack.slice(0, aquaHistory.index + 1);
@@ -10143,7 +10228,7 @@ function initClothesWindow(winEl){
   }
 
   function setAquaView(view, opts = {}){
-    if(!usesBlissOsPrefsShell || !shell) return;
+    if(!usesAquaPrefsShell || !shell) return;
     shell.dataset.settingsView = view;
     if(opts.silent) return;
     if(view === 'home'){
@@ -10156,7 +10241,6 @@ function initClothesWindow(winEl){
   const activate = (tabId, opts = {})=>{
     if(!panelMap.has(tabId)) return;
     const previousTab = state.settings.tab;
-    const token = ++fitRunToken;
     state.settings.tab = tabId;
     tabs.forEach(tab => {
       const active = tab.dataset.tab === tabId;
@@ -10180,37 +10264,17 @@ function initClothesWindow(winEl){
     updateOldCrtButtons(win);
     updateSoundUI(win);
     updateDockSettingsUI(win);
-    const content = win.querySelector('.content');
-    if(content){
-      content.dataset.fitKey = `settings:${tabId}`;
-      const isBlissOsDesktop = !state.isMobile && state.settings.theme === 'blissos';
-      if(usesBlissOsPrefsShell && isBlissOsDesktop){
-        content.dataset.fitMinW = (tabId === 'appearance')
-          ? (isAquaPrefs ? '760' : '700')
-          : (isAquaPrefs ? '700' : '620');
-      } else if(tabId === 'appearance'){
-        content.dataset.fitMinW = isBlissOsDesktop ? '620' : '560';
-      } else if(isBlissOsDesktop){
-        content.dataset.fitMinW = '600';
-      } else {
-        delete content.dataset.fitMinW;
-      }
-    }
-    if(usesBlissOsPrefsShell){
+    if(usesAquaPrefsShell){
       setAquaView('panel', opts);
       if(!opts.fromHistory) pushAquaHistory(`panel:${tabId}`);
     }
-    smartFitWindow(win, 'tabChange').then(()=>{
-      ensureSettingsNoHorizontalOverflow(tabId, token);
-    });
     if(!opts.silent && previousTab !== tabId){
       playSfx('tabChange');
     }
   };
 
   const showAquaHome = (opts = {})=>{
-    if(!usesBlissOsPrefsShell) return;
-    const token = ++fitRunToken;
+    if(!usesAquaPrefsShell) return;
     tabs.forEach(tab => {
       tab.setAttribute('aria-selected', 'false');
       tab.tabIndex = -1;
@@ -10218,14 +10282,6 @@ function initClothesWindow(winEl){
     panels.forEach(panel => panel.classList.remove('active'));
     setAquaView('home', opts);
     if(!opts.fromHistory) pushAquaHistory('home');
-    const content = win.querySelector('.content');
-    if(content){
-      content.dataset.fitKey = 'settings:home';
-      if(!state.isMobile) content.dataset.fitMinW = '760';
-    }
-    smartFitWindow(win, 'tabChange').then(()=>{
-      ensureSettingsNoHorizontalOverflow('home', token);
-    });
     updateAquaNavButtons();
     if(!opts.silent){
       playSfx('tabChange');
@@ -10233,7 +10289,7 @@ function initClothesWindow(winEl){
   };
 
   function openAquaHistoryToken(token, direction){
-    if(!usesBlissOsPrefsShell || !token) return;
+    if(!usesAquaPrefsShell || !token) return;
     if(token === 'home'){
       showAquaHome({ fromHistory:true, direction, silent:false });
       return;
@@ -10450,9 +10506,13 @@ function initClothesWindow(winEl){
     });
   });
 
-  if(usesBlissOsPrefsShell){
+  if(usesAquaPrefsShell){
     if(aquaShowAllBtn){
       aquaShowAllBtn.addEventListener('click', ()=>{
+        if(!isAquaPrefs && aquaSearchInput){
+          aquaSearchInput.value = '';
+          filterAquaTiles();
+        }
         showAquaHome({ direction:'back' });
       });
     }
@@ -10497,7 +10557,12 @@ function initClothesWindow(winEl){
       return firstVisible;
     };
 
-    if(aquaSearchInput){
+    const openFirstSearchResult = ()=>{
+      const firstVisible = filterAquaTiles();
+      if(firstVisible) firstVisible.click();
+    };
+
+    if(isAquaPrefs && aquaSearchInput){
       aquaSearchInput.addEventListener('input', ()=>{
         if(shell && shell.dataset.settingsView !== 'home'){
           showAquaHome({ silent:true, fromHistory:true });
@@ -10506,16 +10571,18 @@ function initClothesWindow(winEl){
       });
       aquaSearchInput.addEventListener('keydown', (e)=>{
         if(e.key !== 'Enter') return;
-        const firstVisible = filterAquaTiles();
-        if(!firstVisible) return;
         e.preventDefault();
-        firstVisible.click();
+        openFirstSearchResult();
       });
     }
+    aquaSearchSubmitBtn?.addEventListener('click', openFirstSearchResult);
 
+    const preservedTab = initOptions.preserveCurrentTab && panelMap.has(initOptions.currentTab)
+      ? initOptions.currentTab
+      : (initOptions.preserveCurrentTab && panelMap.has(state.settings.tab) ? state.settings.tab : '');
     const requestedTab = (state.settings.pendingOpenTab && panelMap.has(state.settings.pendingOpenTab))
       ? state.settings.pendingOpenTab
-      : '';
+      : preservedTab;
     state.settings.pendingOpenTab = '';
     if(requestedTab){
       activate(requestedTab, { silent:true, direction:'forward' });
@@ -10928,6 +10995,7 @@ function updateDarkModeButtons(root=document){
   $$('[data-set-darkmode]', root).forEach(btn => {
     const on = btn.dataset.setDarkmode === 'on';
     btn.classList.toggle('pressed', on === state.settings.darkMode);
+    btn.setAttribute('aria-pressed', on === state.settings.darkMode ? 'true' : 'false');
   });
   if(typeof syncLoginOsButtons === 'function') syncLoginOsButtons();
   else if(typeof updateLoginDarkModeButton === 'function') updateLoginDarkModeButton();
@@ -10993,7 +11061,9 @@ function updateBlissOSAquaButtons(root=document){
 
 function updateBlissosAccentButtons(root=document){
   $$('[data-set-blissos-accent]', root).forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.setBlissosAccent === state.settings.blissosAccent);
+    const active = btn.dataset.setBlissosAccent === state.settings.blissosAccent;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     // Remove 'pressed' class which might have been used by old button styling
     btn.classList.remove('pressed');
   });
@@ -11001,7 +11071,9 @@ function updateBlissosAccentButtons(root=document){
 
 function updateBliss98AccentButtons(root=document){
   $$('[data-set-bliss98-accent]', root).forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.setBliss98Accent === state.settings.bliss98Accent);
+    const active = btn.dataset.setBliss98Accent === state.settings.bliss98Accent;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     btn.classList.remove('pressed');
   });
 }
@@ -12149,7 +12221,9 @@ function saveRetroGlow(){
 
 function updateTitlebarButtons(root=document){
   $$('[data-set-titlebar]', root).forEach(btn => {
-    btn.classList.toggle('pressed', btn.dataset.setTitlebar === state.theme.titlebar);
+    const selected = btn.dataset.setTitlebar === state.theme.titlebar;
+    btn.classList.toggle('pressed', selected);
+    btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
   });
 }
 
@@ -12393,12 +12467,16 @@ function saveCustomTheme(data){
 
 function updateThemeThumbs(root=document){
   $$('[data-theme-thumb]', root).forEach(btn => {
-    btn.classList.toggle('selected', btn.dataset.themeThumb === state.theme.preset);
+    const selected = btn.dataset.themeThumb === state.theme.preset;
+    btn.classList.toggle('selected', selected);
+    btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
   });
   const customBtn = root.querySelector('[data-theme-custom="load"]');
   if(customBtn){
     const hasCustom = !!loadCustomTheme();
     customBtn.classList.toggle('disabled', !hasCustom);
+    customBtn.setAttribute('aria-disabled', hasCustom ? 'false' : 'true');
+    customBtn.setAttribute('aria-pressed', state.theme.preset === 'custom' ? 'true' : 'false');
     const label = customBtn.querySelector('[data-theme-custom-label]');
     if(label) label.textContent = hasCustom ? t('theme.custom') : t('theme.customEmpty');
   }
@@ -13638,7 +13716,16 @@ function ensureSeekerState(){
   if(typeof state.seeker.historyIndex !== 'number') state.seeker.historyIndex = 0;
   if(!state.seeker.history[state.seeker.historyIndex]) state.seeker.history = ['desktop'];
   if(typeof state.seeker.section !== 'string') state.seeker.section = state.seeker.history[state.seeker.historyIndex] || 'desktop';
-  if(state.seeker.view !== 'list' && state.seeker.view !== 'icons') state.seeker.view = 'icons';
+  const viewModes=['large-icons','small-icons','list','details'];
+  if(state.seeker.viewModeVersion !== 2){
+    if(state.seeker.view === 'list') state.seeker.view = 'details';
+    else if(state.seeker.view === 'icons' || !viewModes.includes(state.seeker.view)) state.seeker.view = 'large-icons';
+    state.seeker.viewModeVersion = 2;
+  }else if(!viewModes.includes(state.seeker.view)){
+    state.seeker.view = 'large-icons';
+  }
+  if(!['name','location','size','type'].includes(state.seeker.sortKey)) state.seeker.sortKey='name';
+  if(state.seeker.sortDirection!=='descending') state.seeker.sortDirection='ascending';
   if(typeof state.seeker.search !== 'string') state.seeker.search = '';
   if(!Array.isArray(state.seeker.recent)) state.seeker.recent = [];
   if(!Array.isArray(state.seeker.selectedKeys)) state.seeker.selectedKeys = [];
@@ -13713,7 +13800,7 @@ function getSeekerSectionMeta(sectionId){
     return { id:SEEKER_COMPUTER_SECTION, title:getSeekerComputerLabel(), icon:'./assets/themes/bliss98/icons/computer.png' };
   }
   if(section === SEEKER_COMPUTER_HD_SECTION){
-    return { id:SEEKER_COMPUTER_HD_SECTION, title:'HD', icon:'./assets/themes/bliss98/icons/hd.png' };
+    return { id:SEEKER_COMPUTER_HD_SECTION, title:t('seeker.section.hd'), icon:'./assets/themes/bliss98/icons/hd.png' };
   }
   if(section === 'applications'){
     return { id:'applications', title:t('seeker.section.applications'), icon:'./assets/themes/bliss98/icons/applications.png' };
@@ -13916,28 +14003,26 @@ function getSeekerDocumentsItems(){
   return docs.concat(poems).sort((a, b) => a.label.localeCompare(b.label));
 }
 
+function buildSeekerVirtualSectionItem(section, label, iconFile){
+  const iconSize = getSeekerContentIconSize();
+  return {
+    key: `virtual:${section}`,
+    kind: 'virtual',
+    id: section,
+    label,
+    subtitle: '',
+    openSection: section,
+    iconHtml: getThemedIconHtml({ id:`seeker-location-${section}`, icon:'folder', iconFile }, label, iconSize),
+  };
+}
+
 function getSeekerComputerHdItems(){
-  const apps = APPS
-    .filter(app => app && app.id !== 'trash' && app.category !== 'game' && isAppAvailableInCurrentTheme(app))
-    .map(buildSeekerAppItem)
-    .filter(Boolean);
-  const fsItems = Object.values(state.fs.items || {})
-    .filter(item => item && !state.trash.has(item.id) && (
-      item.type === 'folder' ||
-      item.type === 'txt' ||
-      (item.type === 'virtual' && getAppById(item.appId || item.id)?.category !== 'game')
-    ))
-    .map(buildSeekerFsItem)
-    .filter(Boolean);
-  const poems = POEMS.map(buildSeekerPoemItem).filter(Boolean);
-  const merged = [];
-  const seen = new Set();
-  apps.concat(fsItems, poems).forEach(item => {
-    if(!item || !item.key || seen.has(item.key)) return;
-    seen.add(item.key);
-    merged.push(item);
-  });
-  return merged.sort((a, b) => a.label.localeCompare(b.label));
+  return [
+    buildSeekerVirtualSectionItem('applications', t('seeker.section.applications'), './assets/themes/bliss98/icons/applications.png'),
+    buildSeekerVirtualSectionItem('documents', t('seeker.section.documents'), './assets/themes/bliss98/icons/documents.png'),
+    buildSeekerVirtualSectionItem('recent', t('seeker.section.recent'), './assets/themes/bliss98/icons/recents.png'),
+    buildSeekerVirtualSectionItem('desktop', t('seeker.section.desktop'), './assets/themes/bliss98/icons/desktop.png'),
+  ];
 }
 
 function getSeekerTrashItems(){
@@ -14095,10 +14180,27 @@ function updateSeekerHistory(sectionId, opts = {}){
 
 function setSeekerView(mode){
   const seeker = ensureSeekerState();
-  if(mode !== 'icons' && mode !== 'list') return;
+  if(mode==='icons') mode='large-icons';
+  if(!['details','large-icons','small-icons','list'].includes(mode))return;
   if(seeker.view === mode) return;
   seeker.view = mode;
   refreshOpenSeekerWindows();
+}
+
+function getSeekerViewForTheme(){
+  const view=ensureSeekerState().view;
+  if(document.body.dataset.theme==='bliss98')return view;
+  return view==='small-icons'||view==='large-icons'?'icons':'list';
+}
+
+function setSeekerSort(column){
+  if(!['name','location','size','type'].includes(column))return;
+  const seeker=ensureSeekerState();
+  const restoreFocus=document.activeElement?.matches?.('[data-seeker-sort]')?column:null;
+  if(seeker.sortKey===column)seeker.sortDirection=seeker.sortDirection==='ascending'?'descending':'ascending';
+  else{seeker.sortKey=column;seeker.sortDirection='ascending';}
+  refreshOpenSeekerWindows();
+  if(restoreFocus)document.querySelector('#win_seeker [data-seeker-sort="'+restoreFocus+'"]')?.focus({preventScroll:true});
 }
 
 function moveSeekerHistory(delta){
@@ -14155,6 +14257,7 @@ function installRubberbandSelection(container, selector, getCurrentSelection, se
   const onPointerDown = e=>{
     if(e.pointerType === 'mouse' && e.button !== 0) return;
     if(e.target.closest && e.target.closest(selector)) return;
+    if(e.target.closest && e.target.closest('button, a[href], input, select, textarea, [role="button"], [role="menuitem"], [data-seeker-sort]')) return;
     down = true;
     active = false;
     pointerId = e.pointerId;
@@ -14355,8 +14458,8 @@ function makeSeekerItemDraggable(itemEl, shell){
 
 function openSeekerSection(sectionId, opts = {}){
   const openOpts = sectionId === 'trash'
-    ? { ...opts, hideSeekerControlsUntilOpen:true }
-    : opts;
+    ? { ...opts, seekerSection:sectionId, hideSeekerControlsUntilOpen:true }
+    : { ...opts, seekerSection:sectionId };
   const winEl = openApp('seeker', openOpts);
   updateSeekerHistory(sectionId);
   renderSeekerWindow(winEl);
@@ -14409,233 +14512,633 @@ function openSeekerItem(item){
   }
 }
 
-function renderSeekerWindow(winEl){
-  const win = winEl || document.getElementById('win_seeker');
-  if(!win) return;
-  const shell = win.querySelector('[data-seeker-shell="1"]');
-  if(!shell) return;
-  const seeker = ensureSeekerState();
 
-  const section = normalizeSeekerSection(seeker.section);
-  seeker.section = section;
-  const meta = getSeekerSectionMeta(section);
-  const query = (seeker.search || '').trim().toLowerCase();
-  const allItems = getSeekerItemsBySection(section);
-  const filtered = !query
-    ? allItems
-    : allItems.filter(item => {
-      const hay = `${item.label} ${item.subtitle || ''}`.toLowerCase();
-      return hay.includes(query);
-    });
-  shell._seekerItems = filtered;
-
-  const locationIcon = shell.querySelector('[data-seeker-location-icon="1"]');
-  const locationName = shell.querySelector('[data-seeker-location-name="1"]');
-  const mainTitle = shell.querySelector('[data-seeker-main-title="1"]');
-  const itemsHost = shell.querySelector('[data-seeker-items="1"]');
-  const searchInput = shell.querySelector('[data-seeker-search="1"]');
-  const statusEl = shell.querySelector('[data-seeker-status="1"]');
-  const backBtn = shell.querySelector('[data-seeker-nav="back"]');
-  const forwardBtn = shell.querySelector('[data-seeker-nav="forward"]');
-  const trashEmptyBtn = shell.querySelector('[data-seeker-trash-empty="1"]');
-
-  if(searchInput && searchInput.value !== seeker.search){
-    searchInput.value = seeker.search;
+function getSeekerSectionPath(sectionId){
+  const section=normalizeSeekerSection(sectionId);
+  const computer={section:SEEKER_COMPUTER_SECTION,label:getSeekerComputerLabel()};
+  const hd={section:SEEKER_COMPUTER_HD_SECTION,label:t('seeker.section.hd')};
+  const desktop={section:'desktop',label:t('seeker.section.desktop')};
+  const folderId=getSeekerFolderIdFromSection(section);
+  if(folderId){
+    const folders=[];let current=getFsItem(folderId);const seen=new Set();
+    while(current&&current.type==='folder'&&!seen.has(current.id)){seen.add(current.id);folders.unshift(current);current=current.parentId?getFsItem(current.parentId):null;}
+    return [computer,hd,desktop].concat(folders.map(folder=>({section:getSeekerSectionForFolderId(folder.id),label:getFsItemLabel(folder)})));
   }
-  if(locationName) locationName.textContent = meta.title;
-  if(mainTitle) mainTitle.textContent = meta.title;
-  if(locationIcon){
-    locationIcon.innerHTML = getThemedIconHtml({ id:`seeker-loc-${meta.id}`, icon:'folder', iconFile:meta.icon }, meta.title, 16);
+  if(section===SEEKER_COMPUTER_SECTION)return [computer];
+  if(section===SEEKER_COMPUTER_HD_SECTION)return [computer,hd];
+  if(section==='applications'||section==='documents'||section==='recent')return [computer,hd,{section,label:getSeekerSectionMeta(section).title}];
+  if(section==='desktop')return [computer,hd,desktop];
+  return [{section,label:getSeekerSectionMeta(section).title}];
+}
+
+function getSeekerParentSection(sectionId){
+  const section=normalizeSeekerSection(sectionId);
+  const folderId=getSeekerFolderIdFromSection(section);
+  if(folderId){const folder=getFsItem(folderId);return folder&&folder.parentId?getSeekerSectionForFolderId(folder.parentId):'desktop';}
+  if(section===SEEKER_COMPUTER_HD_SECTION)return SEEKER_COMPUTER_SECTION;
+  if(section==='desktop'||section==='applications'||section==='documents'||section==='recent')return SEEKER_COMPUTER_HD_SECTION;
+  return null;
+}
+
+function getSeekerEntryByteSize(entry){
+  if(!entry)return null;
+  const item=getFsItem(entry.id);
+  if(entry.kind==='txt'&&item&&typeof item.content==='string')return new TextEncoder().encode(item.content).byteLength;
+  return item&&Number.isSafeInteger(item.sizeBytes)&&item.sizeBytes>=0?item.sizeBytes:null;
+}
+
+function formatSeekerBytes(bytes){
+  return bytes===null?t('seeker.size.unknown'):bytes.toLocaleString(state.lang==='pt'?'pt-BR':'en-US')+' '+t('seeker.bytes');
+}
+
+function getSeekerEntriesSizeLabel(entries){
+  if(!entries.length)return t('seeker.size.unknown');
+  const sizes=entries.map(getSeekerEntryByteSize),known=sizes.filter(size=>size!==null);
+  if(!known.length)return t('seeker.size.unknown');
+  const total=known.reduce((sum,size)=>sum+size,0),unknownCount=sizes.length-known.length;
+  const formatted=formatSeekerBytes(total);
+  return unknownCount?t('seeker.size.atLeast').replace('{size}',formatted):formatted;
+}
+
+function getSeekerEntriesSizeDetail(entries){
+  const sizes=entries.map(getSeekerEntryByteSize),known=sizes.filter(size=>size!==null),unknownCount=sizes.length-known.length;
+  if(!unknownCount)return '';
+  if(!known.length)return t('seeker.size.partialUnknown').replace('{count}',String(unknownCount));
+  const formatted=formatSeekerBytes(known.reduce((sum,size)=>sum+size,0));
+  return t('seeker.size.partialDetail').replace('{size}',formatted).replace('{count}',String(unknownCount));
+}
+
+function getSeekerEntryTypeLabel(entry){
+  if(!entry)return '—';
+  if(entry.kind==='folder')return t('seeker.kind.folder');
+  if(entry.kind==='txt')return t('seeker.kind.text');
+  if(entry.kind==='app')return t('seeker.kind.application');
+  if(entry.kind==='game')return t('seeker.kind.game');
+  if(entry.kind==='poem')return t('seeker.kind.document');
+  if(entry.kind==='virtual')return t('seeker.kind.folder');
+  return '—';
+}
+
+function getSeekerLocationFromParent(parentId){
+  if(parentId==null)return t('seeker.section.desktop');
+  const folders=[],seen=new Set();let current=getFsItem(parentId);
+  while(current&&current.type==='folder'&&!seen.has(current.id)){
+    seen.add(current.id);folders.unshift(current);
+    if(current.parentId==null){current=null;break;}
+    current=getFsItem(current.parentId);
   }
-  shell.querySelectorAll('.seeker-side-item[data-seeker-open]').forEach(btn => {
-    const token = normalizeSeekerSection((btn.dataset && btn.dataset.seekerOpen) || 'desktop');
-    const spec = getSeekerSidebarIconSpec(token);
-    if(!spec) return;
-    const iconHost = btn.querySelector('.seeker-side-icon');
-    if(iconHost){
-      iconHost.innerHTML = getThemedIconHtml(
-        { id: spec.id, icon: spec.icon, iconFile: spec.iconFile },
-        spec.label,
-        16
-      );
+  if(!folders.length||!folders.some(folder=>folder.id===parentId)||current)return t('seeker.originalLocation.unknown');
+  return [t('seeker.section.desktop'),...folders.map(folder=>getFsItemLabel(folder))].join(' › ');
+}
+
+function getSeekerOriginalLocationLabel(entry){
+  const item=entry&&getFsItem(entry.id),origin=item&&item.trashOrigin;
+  if(origin)return origin.known===true?getSeekerLocationFromParent(origin.parentId):t('seeker.originalLocation.unknown');
+  if(item&&Object.prototype.hasOwnProperty.call(item,'parentId'))return getSeekerLocationFromParent(item.parentId);
+  return t('seeker.originalLocation.unknown');
+}
+
+function getSeekerEntrySortValue(entry,column){
+  if(column==='location')return getSeekerOriginalLocationLabel(entry);
+  if(column==='size')return getSeekerEntryByteSize(entry);
+  if(column==='type')return getSeekerEntryTypeLabel(entry);
+  return entry&&entry.label||'';
+}
+
+function sortSeekerEntries(entries,section){
+  const seeker=ensureSeekerState(),column=seeker.sortKey||'name',direction=seeker.sortDirection==='descending'?-1:1;
+  const collator=new Intl.Collator(state.lang==='pt'?'pt-BR':'en-US',{numeric:true,sensitivity:'base'});
+  return entries.map((entry,index)=>({entry,index})).sort((left,right)=>{
+    const a=getSeekerEntrySortValue(left.entry,column),b=getSeekerEntrySortValue(right.entry,column);
+    if(column==='size'){
+      if(a===null&&b!==null)return 1;
+      if(a!==null&&b===null)return -1;
     }
-    const computerLabel = btn.querySelector('[data-seeker-device-mac-label="1"]');
-    if(computerLabel && token === SEEKER_COMPUTER_SECTION){
-      computerLabel.textContent = spec.label;
+    let result=column==='size'?(a===b?0:(a<b?-1:1))*direction:collator.compare(String(a),String(b))*direction;
+    if(result===0)result=collator.compare(left.entry.label||'',right.entry.label||'');
+    if(result===0)result=left.index-right.index;
+    return result;
+  }).map(record=>record.entry);
+}
+
+function updateSeekerListColumns(itemsHost){
+  if(!itemsHost)return;
+  if(!itemsHost.classList.contains('seeker-items-list')||itemsHost.classList.contains('seeker-items-details')){
+    itemsHost.style.removeProperty('grid-template-rows');
+    return;
+  }
+  const rowHeight=24,usable=Math.max(0,itemsHost.clientHeight-10),rows=Math.max(1,Math.floor(usable/rowHeight));
+  itemsHost.style.gridTemplateRows=`repeat(${rows}, minmax(20px, 1fr))`;
+}
+
+function renderSeekerDetailsTable(entries,section){
+  const inTrash=section==='trash';
+  const columns=inTrash?[
+    {key:'name',label:t('seeker.column.name'),className:'b98-seeker-col-name'},
+    {key:'location',label:t('seeker.column.originalLocation'),className:'b98-seeker-col-location'},
+    {key:'size',label:t('seeker.column.size'),className:'b98-seeker-col-size'},
+    {key:'type',label:t('seeker.column.type'),className:'b98-seeker-col-type'},
+  ]:[
+    {key:'name',label:t('seeker.column.name'),className:'b98-seeker-col-name'},
+    {key:'size',label:t('seeker.column.size'),className:'b98-seeker-col-size'},
+    {key:'type',label:t('seeker.column.type'),className:'b98-seeker-col-type'},
+  ];
+  const seeker=ensureSeekerState(),sortKey=seeker.sortKey||'name',direction=seeker.sortDirection||'ascending';
+  const heads=columns.map(column=>{
+    const active=sortKey===column.key,sort=active?direction:'none',marker=active?(direction==='ascending'?'▲':'▼'):'';
+    return '<th class="'+column.className+'" scope="col" aria-sort="'+sort+'"><button class="b98-seeker-sort" type="button" data-seeker-sort="'+column.key+'" aria-label="'+escapeHTML(column.label)+'">'+escapeHTML(column.label)+'<span class="b98-seeker-sort-marker" aria-hidden="true">'+marker+'</span></button></th>';
+  }).join('');
+  const rows=entries.map(entry=>{
+    const selected=seeker.selectedKeys.includes(entry.key),size=getSeekerEntryByteSize(entry),name='<span class="b98-seeker-name-content"><span class="seeker-item-icon pixel" aria-hidden="true">'+(entry.iconHtml||'')+'</span><span class="seeker-item-label b98-file-label">'+escapeHTML(entry.label)+'</span></span>';
+    const cells=columns.map(column=>{
+      if(column.key==='name')return '<td class="b98-seeker-name-cell">'+name+'</td>';
+      if(column.key==='location'){const location=getSeekerOriginalLocationLabel(entry);return '<td class="b98-seeker-location-cell"><span class="b98-seeker-cell-text">'+escapeHTML(location)+'</span></td>';}
+      if(column.key==='size')return '<td class="b98-seeker-size-cell">'+escapeHTML(formatSeekerBytes(size))+'</td>';
+      return '<td class="b98-seeker-type-cell">'+escapeHTML(getSeekerEntryTypeLabel(entry))+'</td>';
+    }).join('');
+    return '<tr class="seeker-item b98-seeker-detail-row'+(selected?' selected':'')+'" role="row" tabindex="0" data-seeker-item="'+escapeHTML(entry.key)+'" aria-selected="'+selected+'">'+cells+'</tr>';
+  }).join('');
+  return '<div class="b98-table-wrap b98-seeker-table-wrap"><table class="b98-table b98-seeker-table'+(inTrash?' b98-seeker-trash-table':'')+'" role="grid" aria-label="'+escapeHTML(t('seeker.view.details'))+'"><colgroup>'+columns.map(column=>'<col class="'+column.className+'">').join('')+'</colgroup><thead><tr role="row">'+heads+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+const seekerTrashConfirmations=new WeakMap();
+
+function requestEmptyTrashConfirmation(ownerWindow){
+  if(!state.trash||state.trash.size===0)return false;
+  const win=typeof ownerWindow==='string'?document.getElementById(ownerWindow):ownerWindow;
+  if(document.body.dataset.theme!=='bliss98'){
+    emptyTrash();
+    if(win?.id==='win_seeker')renderSeekerWindow(win);
+    return true;
+  }
+  let owner=win&&win.classList?win:(document.getElementById('win_seeker')||document.getElementById('win_trash'));
+  if(!owner&&typeof openApp==='function')owner=openApp('trash');
+  if(!owner)return false;
+  const existing=seekerTrashConfirmations.get(owner);
+  if(existing?.element?.isConnected){existing.element.querySelector('[data-dialog-action="cancel"]')?.focus({preventScroll:true});return true;}
+  if(typeof window.BlissDialogs?.open!=='function')return false;
+  const dialog=window.BlissDialogs.open({
+    type:'destructive',
+    title:t('seeker.confirm.title'),
+    message:t('seeker.confirm.body'),
+    icon:'./assets/shared/ui/alert.png',
+    owner,
+    modal:false,
+    presentation:'bliss98',
+    actions:['delete','cancel'],
+    defaultAction:'cancel',
+    cancelAction:'cancel',
+    translate:key=>key==='dialogs.delete'?t('seeker.confirm.yes'):(key==='dialogs.close'?t('seeker.confirm.close'):t('seeker.confirm.no')),
+  });
+  seekerTrashConfirmations.set(owner,dialog);
+  dialog.result.then(result=>{
+    if(seekerTrashConfirmations.get(owner)===dialog)seekerTrashConfirmations.delete(owner);
+    if(result.action==='delete'&&state.trash&&state.trash.size>0){
+      emptyTrash();
+      const seekerWin=document.getElementById('win_seeker');
+      if(seekerWin)renderSeekerWindow(seekerWin);
     }
   });
+  return true;
+}
+
+function renderSeekerBreadcrumbs(shell,section){
+  const host=shell.querySelector('[data-seeker-breadcrumbs="1"]');if(!host)return;
+  const parts=getSeekerSectionPath(section);
+  host.innerHTML=parts.map((part,index)=>'<button class="b98-seeker-crumb" type="button" data-seeker-open="'+escapeHTML(part.section)+'"'+(index===parts.length-1?' aria-current="location"':'')+'>'+escapeHTML(part.label)+'</button>').join('<span class="b98-seeker-crumb-separator" aria-hidden="true">›</span>');
+}
+
+function renderSeekerAddressMenu(shell,section){
+  const menu=shell.querySelector('[data-seeker-address-menu="1"]');if(!menu)return;
+  const items=[
+    {section:SEEKER_COMPUTER_SECTION,label:getSeekerComputerLabel(),depth:0},
+    {section:SEEKER_COMPUTER_HD_SECTION,label:t('seeker.section.hd'),depth:1},
+    {section:'applications',label:t('seeker.section.applications'),depth:2},
+    {section:'documents',label:t('seeker.section.documents'),depth:2},
+    {section:'recent',label:t('seeker.section.recent'),depth:2},
+    {section:'desktop',label:t('seeker.section.desktop'),depth:2},
+    {section:'trash',label:t('seeker.section.trash'),depth:0},
+  ];
+  menu.innerHTML=items.map(item=>{
+    const current=normalizeSeekerSection(item.section)===section;
+    const meta=getSeekerSectionMeta(item.section);
+    const icon=getThemedIconHtml({id:`seeker-address-option-${item.section}`,icon:'folder',iconFile:meta.icon},item.label,16);
+    return '<button class="menu-item b98-seeker-address-option" type="button" role="option" tabindex="'+(current?'0':'-1')+'" aria-selected="'+current+'" data-seeker-open="'+escapeHTML(item.section)+'" style="--seeker-address-depth:'+item.depth+'"><span class="b98-seeker-address-option-icon" aria-hidden="true">'+icon+'</span><span class="b98-seeker-address-option-label">'+escapeHTML(item.label)+'</span></button>';
+  }).join('');
+}
+
+function getSeekerCountLabel(count){
+  return count+' '+t(count===1?'seeker.itemSingular':'seeker.itemLabel');
+}
+
+function getSeekerSelectedItems(shell){
+  const selected=new Set(ensureSeekerState().selectedKeys);
+  return (shell&&shell._seekerItems||[]).filter(item=>selected.has(item.key));
+}
+
+function isSeekerCommandEnabled(command,shell,section){
+  const selected=getSeekerSelectedItems(shell),inTrash=section==='trash',seeker=ensureSeekerState();
+  if(command==='select-all'||command==='invert-selection')return !!shell?._seekerItems?.length;
+  if(command==='new-folder'||command==='new-text')return !inTrash&&(section==='desktop'||!!getSeekerFolderIdFromSection(section));
+  if(command==='open')return selected.length===1;
+  if(command==='rename')return selected.length===1&&['folder','txt'].includes(selected[0].kind);
+  if(command==='delete')return !inTrash&&selected.length>0&&selected.every(item=>item.kind==='folder'||item.kind==='txt');
+  if(command==='properties')return false;
+  if(command==='restore-selected')return inTrash&&selected.length>0&&selected.every(item=>isSeekerEntryRestorable(item,selected));
+  if(command==='empty-trash')return inTrash&&state.trash.size>0;
+  if(command==='back')return seeker.historyIndex>0;
+  if(command==='forward')return seeker.historyIndex<seeker.history.length-1;
+  if(command==='up')return !!getSeekerParentSection(section);
+  return !['cut','copy','paste','undo','properties'].includes(command);
+}
+
+function isSeekerEntryRestorable(entry,selectedEntries=[]){
+  if(!entry||!state.trash.has(entry.id))return false;
+  const item=getFsItem(entry.id);
+  if(!item)return !!getAppById(entry.id)||!!getVirtualIconById(entry.id);
+  const parentId=item.trashOrigin?item.trashOrigin.parentId:(Object.prototype.hasOwnProperty.call(item,'parentId')?item.parentId:null);
+  if(parentId==null)return true;
+  const parent=getFsItem(parentId);
+  return !!parent&&parent.type==='folder'&&(!state.trash.has(parentId)||selectedEntries.some(selected=>selected.id===parentId));
+}
+
+function updateSeekerSelectionPresentation(shell){
+  const selected=getSeekerSelectedItems(shell),selectedKeys=new Set(selected.map(item=>item.key));
+  shell.querySelectorAll('[data-seeker-item]').forEach(el=>{const active=selectedKeys.has(el.dataset.seekerItem);el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active));if(el.tagName==='BUTTON')el.setAttribute('aria-pressed',String(active));});
+  const section=normalizeSeekerSection(ensureSeekerState().section);
+  const meta=getSeekerSectionMeta(section),path=getSeekerSectionPath(section).map(part=>part.label).join(' › ');
+  const title=shell.querySelector('[data-seeker-info-title="1"]'),icon=shell.querySelector('[data-seeker-info-icon="1"]');
+  const selectedName=shell.querySelector('[data-seeker-info-selected-name="1"]'),object=shell.querySelector('[data-seeker-info-object="1"]'),objectIcon=shell.querySelector('[data-seeker-info-object-icon="1"]'),list=shell.querySelector('[data-seeker-info-list="1"]');
+  const type=shell.querySelector('[data-seeker-info-type="1"]'),size=shell.querySelector('[data-seeker-info-size="1"]');
+  const note=shell.querySelector('[data-seeker-info-note="1"]');
+  if(title)title.textContent=meta.title;
+  if(icon)icon.innerHTML=getThemedIconHtml({id:'seeker-info-'+meta.id,icon:'folder',iconFile:meta.icon},meta.title,32);
+  if(selected.length===1){
+    const entry=selected[0],entrySize=getSeekerEntryByteSize(entry);if(selectedName)selectedName.textContent=entry.label;
+    if(objectIcon)objectIcon.innerHTML=entry.iconHtml||'';
+    if(type)type.textContent=getSeekerEntryTypeLabel(entry);if(size){size.textContent=formatSeekerBytes(entrySize);size.title=entrySize===null?t('seeker.size.unknown'):'';}
+    if(note)note.textContent=entry.subtitle||'';
+  }else if(selected.length>1){
+    if(selectedName)selectedName.textContent=selected.length+' '+t('seeker.selected');
+    if(objectIcon)objectIcon.innerHTML='';
+    if(type)type.textContent=selected.length+' '+t('seeker.itemLabel');if(size){size.textContent=getSeekerEntriesSizeLabel(selected);size.title=getSeekerEntriesSizeDetail(selected);}
+    if(note)note.textContent=t('seeker.info.multiple');
+  }else{
+    if(selectedName)selectedName.textContent='';if(type)type.textContent='';
+    if(objectIcon)objectIcon.innerHTML='';
+    const detail=getSeekerEntriesSizeDetail(shell._seekerItems||[]);if(size){size.textContent='';size.title=detail;}
+    if(note)note.textContent=t('seeker.info.empty');
+  }
+  if(object)object.classList.toggle('hidden',selected.length!==1);
+  if(list)list.classList.toggle('hidden',selected.length===0);
+  if(list)list.classList.toggle('b98-seeker-info-list-multiple',selected.length>1);
+  const count=shell._seekerItems?shell._seekerItems.length:0;
+  const countEl=shell.querySelector('[data-seeker-status-count="1"]'),sizeEl=shell.querySelector('[data-seeker-status-size="1"]');
+  const locationNameEl=shell.querySelector('[data-seeker-status-location-name="1"]'),locationIconEl=shell.querySelector('[data-seeker-status-location-icon="1"]');
+  if(countEl)countEl.textContent=selected.length?selected.length+' '+t('seeker.selected'):getSeekerCountLabel(count);
+  if(sizeEl){const measured=selected.length?selected:(shell._seekerItems||[]);sizeEl.textContent=getSeekerEntriesSizeLabel(measured);sizeEl.title=getSeekerEntriesSizeDetail(measured);}
+  if(locationNameEl)locationNameEl.textContent=path;
+  if(locationIconEl){const meta=getSeekerSectionMeta(section);locationIconEl.innerHTML=getThemedIconHtml({id:'seeker-status-'+meta.id,icon:'folder',iconFile:meta.icon},meta.title,16);}
+  shell.querySelectorAll('[data-seeker-command]').forEach(button=>{const enabled=isSeekerCommandEnabled(button.dataset.seekerCommand,shell,section);button.disabled=!enabled;button.setAttribute('aria-disabled',String(!enabled));});
+  const back=shell.querySelector('[data-seeker-nav="back"]'),forward=shell.querySelector('[data-seeker-nav="forward"]');
+  if(back)back.disabled=!isSeekerCommandEnabled('back',shell,section);if(forward)forward.disabled=!isSeekerCommandEnabled('forward',shell,section);
+}
+
+function ensureSeekerPopupLayer(win,shell){
+  if(!win||!shell)return null;
+  let layer=shell.querySelector('[data-seeker-popup-layer="1"]');
+  if(!layer){layer=document.createElement('div');layer.className='b98-seeker-popup-layer';layer.dataset.seekerPopupLayer='1';shell.appendChild(layer);}
+  const menu=win.querySelector('.menu-drop');
+  if(menu&&menu.parentElement!==layer)layer.appendChild(menu);
+  [shell.querySelector('.b98-seeker-view-menu'),shell.querySelector('[data-seeker-address-menu="1"]')].forEach(popup=>{if(popup&&popup.parentElement!==layer)layer.appendChild(popup);});
+  return layer;
+}
+
+function positionSeekerPopup(shell,popup,anchor,align='left'){
+  if(!shell||!popup||!anchor)return;
+  const layer=shell.querySelector('[data-seeker-popup-layer="1"]');if(!layer)return;
+  popup.style.position='absolute';popup.style.right='auto';popup.style.bottom='auto';popup.style.left='0px';popup.style.top='0px';
+  if(popup.dataset.seekerAddressMenu==='1'){popup.style.width=Math.round(anchor.getBoundingClientRect().width)+'px';popup.style.minWidth='0px';}
+  popup.classList.remove('hidden');
+  const area=layer.getBoundingClientRect(),anchorRect=anchor.getBoundingClientRect(),popupRect=popup.getBoundingClientRect(),pad=4;
+  const maxLeft=Math.max(pad,window.innerWidth-popupRect.width-pad),maxTop=Math.max(pad,window.innerHeight-popupRect.height-pad);
+  let left=align==='right'?anchorRect.right-popupRect.width:anchorRect.left;
+  let top=anchorRect.bottom+2;
+  if(top+popupRect.height>window.innerHeight-pad)top=anchorRect.top-popupRect.height-2;
+  popup.style.left=Math.round(clamp(left,pad,maxLeft)-area.left)+'px';
+  popup.style.top=Math.round(clamp(top,pad,maxTop)-area.top)+'px';
+}
+
+function repositionOpenSeekerPopups(win,shell){
+  if(!win||!shell)return;
+  const address=shell.querySelector('[data-seeker-address-menu="1"]'),addressAnchor=shell.querySelector('.b98-seeker-address-well');
+  const views=shell.querySelector('.b98-seeker-view-menu'),viewsAnchor=shell.querySelector('[data-seeker-views-toggle]');
+  if(address&&!address.classList.contains('hidden'))positionSeekerPopup(shell,address,addressAnchor,'left');
+  if(views&&!views.classList.contains('hidden'))positionSeekerPopup(shell,views,viewsAnchor,'left');
+}
+
+function beginSeekerRename(win,shell){
+  const selected=getSeekerSelectedItems(shell);if(selected.length!==1||!['folder','txt'].includes(selected[0].kind))return;
+  const entry=selected[0],fsItem=getFsItem(entry.id),item=Array.from(shell.querySelectorAll('[data-seeker-item]')).find(node=>node.dataset.seekerItem===entry.key),label=item?.querySelector('.seeker-item-label');
+  if(!fsItem||!label)return;
+  const input=document.createElement('input');input.className='b98-input b98-seeker-rename';input.type='text';input.value=entry.label;input.setAttribute('aria-label',t('dialog.rename.title'));
+  label.replaceWith(input);input.focus();input.select();let finished=false;
+  const finish=commit=>{if(finished)return;finished=true;if(commit)commitDesktopFsRename(fsItem,input.value,null);renderSeekerWindow(win);};
+  input.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();finish(true);}else if(event.key==='Escape'){event.preventDefault();finish(false);}});
+  input.addEventListener('blur',()=>finish(true));
+}
+
+function selectSeekerItem(shell,key,toggle=false){
+  const seeker=ensureSeekerState();
+  if(toggle&&seeker.selectedKeys.includes(key))seeker.selectedKeys=seeker.selectedKeys.filter(current=>current!==key);
+  else seeker.selectedKeys=toggle?seeker.selectedKeys.concat(key):[key];
+  seeker.selectedKey=key||'';
+  if(normalizeSeekerSection(seeker.section)==='trash')state.trashSelection=new Set((shell._seekerItems||[]).filter(item=>seeker.selectedKeys.includes(item.key)).map(item=>item.id));
+  updateSeekerSelectionPresentation(shell);
+}
+
+function runSeekerCommand(command,win,shell){
+  const seeker=ensureSeekerState(),section=normalizeSeekerSection(seeker.section),selected=getSeekerSelectedItems(shell);
+  shell.querySelectorAll('.b98-menu[open]').forEach(menu=>menu.removeAttribute('open'));
+  shell.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');shell.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');
+  shell.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');shell.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+  if(command==='back'){moveSeekerHistory(-1);return;}
+  if(command==='forward'){moveSeekerHistory(1);return;}
+  if(command==='up'){const parent=getSeekerParentSection(section);if(parent)openSeekerSection(parent);return;}
+  if(command==='select-all'){
+    seeker.selectedKeys=(shell._seekerItems||[]).map(item=>item.key);seeker.selectedKey=seeker.selectedKeys[seeker.selectedKeys.length-1]||'';
+    if(section==='trash')state.trashSelection=new Set((shell._seekerItems||[]).map(item=>item.id));
+    updateSeekerSelectionPresentation(shell);return;
+  }
+  if(command==='invert-selection'){
+    const current=new Set(seeker.selectedKeys),visible=shell._seekerItems||[];
+    seeker.selectedKeys=visible.filter(item=>!current.has(item.key)).map(item=>item.key);seeker.selectedKey=seeker.selectedKeys[seeker.selectedKeys.length-1]||'';
+    if(section==='trash')state.trashSelection=new Set(visible.filter(item=>seeker.selectedKeys.includes(item.key)).map(item=>item.id));
+    updateSeekerSelectionPresentation(shell);return;
+  }
+  const places={'place-computer':SEEKER_COMPUTER_SECTION,'place-hd':SEEKER_COMPUTER_HD_SECTION,'place-applications':'applications','place-documents':'documents','place-recent':'recent','place-desktop':'desktop','place-trash':'trash'};
+  if(places[command]){openSeekerSection(places[command]);return;}
+  if(command==='view-icons'||command==='view-large-icons'){setSeekerView('large-icons');return;}
+  if(command==='view-small-icons'){setSeekerView('small-icons');return;}
+  if(command==='view-list'){setSeekerView('list');return;}
+  if(command==='view-details'){setSeekerView('details');return;}
+  if(command.startsWith('view-')){setSeekerView(command.slice('view-'.length));return;}
+  if(command==='refresh'){renderSeekerWindow(win);return;}
+  if(command==='new-folder'||command==='new-text'){
+    const parentId=getSeekerFolderIdFromSection(section),containerEl=parentId?shell.querySelector('[data-seeker-items="1"]'):null;
+    const created=command==='new-folder'?createFolder({parentId:parentId,containerEl:containerEl}):createTxtFile({parentId:parentId,containerEl:containerEl});
+    if(created){seeker.selectedKeys=['fs:'+created.id];seeker.selectedKey='fs:'+created.id;renderSeekerWindow(win);}return;
+  }
+  if(command==='open'){if(selected.length===1)openSeekerItem(selected[0]);return;}
+  if(command==='rename'){beginSeekerRename(win,shell);return;}
+  if(command==='delete'){
+    const ids=selected.filter(item=>item.kind==='folder'||item.kind==='txt').map(item=>item.id);
+    seeker.selectedKeys=[];seeker.selectedKey='';moveIconsToTrash(ids);renderSeekerWindow(win);return;
+  }
+  if(command==='restore-selected'){
+    const restorable=selected.filter(item=>isSeekerEntryRestorable(item,selected)),ids=restorable.map(item=>item.id);
+    restoreFromTrash(ids);
+    seeker.selectedKeys=selected.filter(item=>state.trash.has(item.id)).map(item=>item.key);
+    seeker.selectedKey=seeker.selectedKeys[seeker.selectedKeys.length-1]||'';
+    state.trashSelection=new Set(selected.filter(item=>state.trash.has(item.id)).map(item=>item.id));
+    renderSeekerWindow(win);return;
+  }
+  if(command==='empty-trash'){requestEmptyTrashConfirmation(win);return;}
+  if(command==='close'){win.querySelector('.title-controls [data-action="close"]')?.click();return;}
+  if(command==='about'){openApp('about');return;}
+}
+
+function renderSeekerWindow(winEl){
+  const win=winEl||document.getElementById('win_seeker');if(!win)return;
+  const shell=win.querySelector('[data-seeker-shell="1"]');if(!shell)return;
+  const seeker=ensureSeekerState(),isBliss98=document.body.dataset.theme==='bliss98';
+  let section=normalizeSeekerSection(seeker.section);
+  if(!isBliss98&&(section===SEEKER_COMPUTER_SECTION||section===SEEKER_COMPUTER_HD_SECTION||seeker.history.some(item=>item===SEEKER_COMPUTER_SECTION||item===SEEKER_COMPUTER_HD_SECTION))){
+    const previousIndex=clamp(seeker.historyIndex,0,Math.max(0,seeker.history.length-1));
+    const mappedHistory=[];let mappedIndex=0;
+    seeker.history.forEach((item,index)=>{
+      const mapped=item===SEEKER_COMPUTER_SECTION||item===SEEKER_COMPUTER_HD_SECTION?'desktop':item;
+      if(mappedHistory[mappedHistory.length-1]!==mapped)mappedHistory.push(mapped);
+      if(index<=previousIndex)mappedIndex=mappedHistory.length-1;
+    });
+    const mappedSection=section===SEEKER_COMPUTER_SECTION||section===SEEKER_COMPUTER_HD_SECTION?'desktop':section;
+    if(mappedHistory[mappedIndex]!==mappedSection){
+      if(mappedHistory[mappedHistory.length-1]!==mappedSection)mappedHistory.push(mappedSection);
+      mappedIndex=mappedHistory.length-1;
+    }
+    seeker.history=mappedHistory.length?mappedHistory:['desktop'];
+    seeker.historyIndex=clamp(mappedIndex,0,seeker.history.length-1);
+    section=mappedSection;
+  }
+  seeker.section=section;
+  const meta=getSeekerSectionMeta(section),query=(seeker.search||'').trim().toLowerCase(),allItems=getSeekerItemsBySection(section);
+  let filtered=query?allItems.filter(item=>(item.label+' '+(item.subtitle||'')).toLowerCase().includes(query)):allItems;
+  const displayView=getSeekerViewForTheme(),isTableView=displayView==='details'||(displayView==='list'&&!isBliss98);
+  if(isTableView||displayView==='list')filtered=sortSeekerEntries(filtered,section);
+  shell._seekerItems=filtered;
+  win.classList.toggle('b98-seeker-window',isBliss98);
+  win.classList.toggle('bliss98-ui',isBliss98);
+  win.querySelectorAll('.title-controls .wctl').forEach(control=>control.classList.toggle('b98-window-control',isBliss98));
+  const windowTitle=win.querySelector('.title-left strong');if(windowTitle)windowTitle.textContent=isBliss98?meta.title+' — '+t('app.seeker'):t('app.seeker');
+  const titleIcon=win.querySelector('[data-win-title-icon="1"]');if(titleIcon&&isBliss98)titleIcon.innerHTML=getThemedIconHtml({id:'seeker-title-'+meta.id,icon:'folder',iconFile:meta.icon},meta.title,16);
+  const locationName=shell.querySelector('[data-seeker-location-name="1"]'),mainTitle=shell.querySelector('[data-seeker-main-title="1"]');
+  const itemsHost=shell.querySelector('[data-seeker-items="1"]'),search=shell.querySelector('[data-seeker-search="1"]'),empty=shell.querySelector('[data-seeker-trash-empty="1"]');
+  if(search&&search.value!==seeker.search)search.value=seeker.search;
+  if(locationName)locationName.textContent=meta.title;if(mainTitle)mainTitle.textContent=meta.title;
+  renderSeekerBreadcrumbs(shell,section);
+  renderSeekerAddressMenu(shell,section);
+  const addressIcon=shell.querySelector('[data-seeker-address-icon="1"]');
+  if(addressIcon)addressIcon.innerHTML=getThemedIconHtml({id:'seeker-address-'+meta.id,icon:'app',iconFile:meta.icon},meta.title,16);
 
   if(itemsHost){
-    itemsHost.classList.toggle('seeker-items-list', seeker.view === 'list');
-    itemsHost.classList.toggle('seeker-items-icons', seeker.view !== 'list');
-    if(itemsHost.dataset.trashContextBound !== '1'){
-      itemsHost.dataset.trashContextBound = '1';
-      itemsHost.addEventListener('contextmenu', e=>{
-        if(normalizeSeekerSection(ensureSeekerState().section) !== 'trash') return;
-        e.preventDefault();
-        e.stopPropagation();
-        const itemEl = e.target.closest && e.target.closest('[data-seeker-item]');
-        if(itemEl){
-          const key = itemEl.dataset.seekerItem;
-          const item = (shell._seekerItems || []).find(entry=>entry.key === key);
-          if(item && !state.trashSelection.has(item.id)){
-            state.trashSelection = new Set([item.id]);
-            seeker.selectedKeys = [key];
-          }
-        }
-        openCtxMenu(e.clientX, e.clientY, 'trash', null, { selectedIds:Array.from(state.trashSelection) });
+    itemsHost.classList.toggle('seeker-items-list',displayView==='list');
+    itemsHost.classList.toggle('seeker-items-icons',displayView==='icons'||displayView==='large-icons');
+    itemsHost.classList.toggle('seeker-items-large-icons',displayView==='large-icons'||displayView==='icons');
+    itemsHost.classList.toggle('seeker-items-small-icons',displayView==='small-icons');
+    itemsHost.classList.toggle('seeker-items-details',isTableView);
+    if(itemsHost.dataset.trashContextBound!=='1'){
+      itemsHost.dataset.trashContextBound='1';
+      itemsHost.addEventListener('contextmenu',e=>{
+        if(normalizeSeekerSection(ensureSeekerState().section)!=='trash')return;
+        e.preventDefault();e.stopPropagation();
+        const targetItem=e.target.closest?.('[data-seeker-item]');
+        if(targetItem){const entry=(shell._seekerItems||[]).find(item=>item.key===targetItem.dataset.seekerItem);if(entry&&!state.trashSelection.has(entry.id)){state.trashSelection=new Set([entry.id]);seeker.selectedKeys=[entry.key];updateSeekerSelectionPresentation(shell);}}
+        openCtxMenu(e.clientX,e.clientY,'trash',null,{selectedIds:Array.from(state.trashSelection)});
       });
     }
-    if(filtered.length === 0){
-      itemsHost.innerHTML = `<div class="seeker-empty tiny">${t('seeker.empty')}</div>`;
-    } else if(seeker.view === 'list'){
-      itemsHost.innerHTML = filtered.map(item => `
-        <button class="seeker-item seeker-item-row${seeker.selectedKeys.includes(item.key) ? ' selected' : ''}" type="button" data-seeker-item="${item.key}">
-          <span class="seeker-item-icon pixel">${item.iconHtml}</span>
-          <span class="seeker-item-copy">
-            <span class="seeker-item-label">${escapeHTML(item.label)}</span>
-            <span class="seeker-item-subtitle">${escapeHTML(item.subtitle || '')}</span>
-          </span>
-        </button>
-      `).join('');
-    } else {
-      itemsHost.innerHTML = filtered.map(item => `
-        <button class="seeker-item seeker-item-card${seeker.selectedKeys.includes(item.key) ? ' selected' : ''}" type="button" data-seeker-item="${item.key}">
-          <span class="seeker-item-icon pixel">${item.iconHtml}</span>
-          <span class="seeker-item-label">${escapeHTML(item.label)}</span>
-        </button>
-      `).join('');
+    if(!filtered.length)itemsHost.innerHTML='<div class="seeker-empty b98-seeker-empty" data-i18n="'+(section==='trash'?'seeker.trash.emptyState':'seeker.empty')+'">'+escapeHTML(section==='trash'?t('seeker.trash.emptyState'):t('seeker.empty'))+'</div>';
+    else if(isTableView)itemsHost.innerHTML=renderSeekerDetailsTable(filtered,section);
+    else itemsHost.innerHTML=filtered.map(item=>'<button class="seeker-item seeker-item-card b98-seeker-item" type="button" data-seeker-item="'+escapeHTML(item.key)+'" aria-pressed="'+seeker.selectedKeys.includes(item.key)+'" aria-selected="'+seeker.selectedKeys.includes(item.key)+'"><span class="seeker-item-icon pixel">'+(item.iconHtml||'')+'</span><span class="seeker-item-label b98-file-label" title="'+escapeHTML(item.label)+'">'+escapeHTML(item.label)+'</span></button>').join('');
+    updateSeekerListColumns(itemsHost);
+    if(!itemsHost._seekerListResizeObserver&&typeof ResizeObserver==='function'){
+      itemsHost._seekerListResizeObserver=new ResizeObserver(()=>updateSeekerListColumns(itemsHost));
+      itemsHost._seekerListResizeObserver.observe(itemsHost);
     }
-    itemsHost.querySelectorAll('[data-seeker-item]').forEach(itemEl => {
-      makeSeekerItemDraggable(itemEl, shell);
+    itemsHost.querySelectorAll('[data-seeker-item]').forEach(itemEl=>makeSeekerItemDraggable(itemEl,shell));
+    installRubberbandSelection(itemsHost,'[data-seeker-item]',()=>ensureSeekerState().selectedKeys,keys=>{
+      seeker.selectedKeys=keys;
+      if(section==='trash')state.trashSelection=new Set((shell._seekerItems||[]).filter(item=>keys.includes(item.key)).map(item=>item.id));
+      updateSeekerSelectionPresentation(shell);
     });
-    installRubberbandSelection(itemsHost, '[data-seeker-item]',
-      ()=>ensureSeekerState().selectedKeys,
-      keys=>{
-        seeker.selectedKeys = keys;
-        itemsHost.querySelectorAll('[data-seeker-item]').forEach(el=>el.classList.toggle('selected', keys.includes(el.dataset.seekerItem)));
-        if(section === 'trash'){
-          const selectedIds = filtered.filter(item=>keys.includes(item.key)).map(item=>item.id);
-          state.trashSelection = new Set(selectedIds);
-        }
-      }
-    );
   }
-
-  if(statusEl){
-    statusEl.textContent = `${filtered.length} ${t('seeker.itemLabel')}`;
+  if(empty){empty.classList.toggle('hidden',section!=='trash');empty.disabled=section!=='trash'||state.trash.size===0;}
+  const trashGuidance=shell.querySelector('[data-seeker-trash-guidance="1"]');
+  if(trashGuidance){
+    trashGuidance.classList.toggle('hidden',section!=='trash');
+    const emptyPrompt=trashGuidance.querySelector('[data-seeker-trash-empty-prompt]'),emptyState=trashGuidance.querySelector('[data-seeker-trash-empty-state]'),restorePrompt=trashGuidance.querySelector('[data-seeker-trash-restore-prompt]');
+    if(emptyPrompt)emptyPrompt.classList.toggle('hidden',state.trash.size===0);
+    if(emptyState)emptyState.classList.toggle('hidden',state.trash.size>0);
+    if(restorePrompt)restorePrompt.classList.toggle('hidden',!isSeekerCommandEnabled('restore-selected',shell,section));
   }
-  if(trashEmptyBtn){
-    const inTrashSection = section === 'trash';
-    trashEmptyBtn.classList.toggle('hidden', !inTrashSection);
-    trashEmptyBtn.disabled = !inTrashSection || state.trash.size === 0;
-  }
-  if(backBtn) backBtn.disabled = seeker.historyIndex <= 0;
-  if(forwardBtn) forwardBtn.disabled = seeker.historyIndex >= seeker.history.length - 1;
-
-  shell.querySelectorAll('[data-seeker-view]').forEach(btn => {
-    btn.classList.toggle('pressed', btn.dataset.seekerView === seeker.view);
+  shell.querySelectorAll('[data-seeker-view]').forEach(button=>{
+    const buttonView=button.dataset.seekerView==='icons'?'large-icons':button.dataset.seekerView;
+    const active=isBliss98?buttonView===seeker.view:(buttonView==='small-icons'||buttonView==='large-icons'?displayView==='icons':displayView==='list');
+    button.classList.toggle('pressed',active);button.setAttribute('aria-pressed',String(active));button.setAttribute('aria-checked',String(active));
   });
-  shell.querySelectorAll('[data-seeker-open]').forEach(btn => {
-    const token = normalizeSeekerSection(btn.dataset.seekerOpen || 'desktop');
-    btn.classList.toggle('active', token === section);
-  });
+  shell.querySelectorAll('[data-seeker-open]').forEach(button=>button.classList.toggle('active',normalizeSeekerSection(button.dataset.seekerOpen||'desktop')===section));
+  updateSeekerSelectionPresentation(shell);
 }
 
 function initSeekerWindow(winEl){
-  const win = winEl || document.getElementById('win_seeker');
-  if(!win) return;
-  const shell = win.querySelector('[data-seeker-shell="1"]');
-  if(!shell) return;
-  ensureSeekerState();
-
+  const win=winEl||document.getElementById('win_seeker');if(!win)return;
+  const shell=win.querySelector('[data-seeker-shell="1"]');if(!shell)return;ensureSeekerState();ensureSeekerPopupLayer(win,shell);
   if(!shell.dataset.seekerBound){
-    shell.dataset.seekerBound = '1';
-
-    shell.addEventListener('click', (e)=>{
-      const target = getEventTargetEl(e);
-      if(!target || !target.closest) return;
-      const sectionBtn = target.closest('[data-seeker-open]');
-      if(sectionBtn && sectionBtn.dataset){
-        updateSeekerHistory(sectionBtn.dataset.seekerOpen || 'desktop');
-        renderSeekerWindow(win);
+    shell.dataset.seekerBound='1';
+    shell.addEventListener('click',e=>{
+      const target=getEventTargetEl(e);if(!target?.closest)return;
+      const addressToggle=target.closest('[data-seeker-address-toggle]');
+      if(addressToggle){
+        const menu=shell.querySelector('[data-seeker-address-menu="1"]'),open=menu?.classList.contains('hidden');
+        if(open&&menu)positionSeekerPopup(shell,menu,shell.querySelector('.b98-seeker-address-well'),'left');else menu?.classList.add('hidden');addressToggle.setAttribute('aria-expanded',String(!!open));
+        shell.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');shell.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+        if(open)menu?.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});return;
+      }
+      const viewsToggle=target.closest('[data-seeker-views-toggle]');
+      if(viewsToggle){
+        const menu=shell.querySelector('.b98-seeker-view-menu'),open=menu?.classList.contains('hidden');
+        if(open&&menu)positionSeekerPopup(shell,menu,viewsToggle,'left');else menu?.classList.add('hidden');viewsToggle.setAttribute('aria-expanded',String(!!open));
+        shell.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');shell.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');
+        if(open)menu?.querySelector('.menu-item')?.focus({preventScroll:true});return;
+      }
+      const sort=target.closest('[data-seeker-sort]');
+      if(sort){setSeekerSort(sort.dataset.seekerSort);return;}
+      const command=target.closest('[data-seeker-command]');
+      if(command){if(command.disabled)return;runSeekerCommand(command.dataset.seekerCommand,win,shell);return;}
+      const place=target.closest('[data-seeker-open]');if(place?.dataset){if(place.closest('.b98-seeker-address-menu')){shell.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');shell.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');}openSeekerSection(place.dataset.seekerOpen||'desktop');return;}
+      const empty=target.closest('[data-seeker-trash-empty]');if(empty){runSeekerCommand('empty-trash',win,shell);return;}
+      const nav=target.closest('[data-seeker-nav]');if(nav?.dataset){moveSeekerHistory(nav.dataset.seekerNav==='back'?-1:1);return;}
+      const view=target.closest('[data-seeker-view]');if(view?.dataset){const keyboardActivation=Number(e.detail||0)===0,trigger=shell.querySelector('[data-seeker-views-toggle]');setSeekerView(view.dataset.seekerView);shell.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');trigger?.setAttribute('aria-expanded','false');if(keyboardActivation)trigger?.focus({preventScroll:true});return;}
+      const element=target.closest('[data-seeker-item]');
+      if(!element){
+        if(target.closest('[data-seeker-items="1"]')){const seeker=ensureSeekerState();seeker.selectedKeys=[];seeker.selectedKey='';if(normalizeSeekerSection(seeker.section)==='trash')state.trashSelection=new Set();updateSeekerSelectionPresentation(shell);}
         return;
       }
-
-      const emptyBtn = target.closest('[data-seeker-trash-empty]');
-      if(emptyBtn){
-        emptyTrash();
-        return;
-      }
-
-      const navBtn = target.closest('[data-seeker-nav]');
-      if(navBtn && navBtn.dataset){
-        const dir = navBtn.dataset.seekerNav === 'back' ? -1 : 1;
-        moveSeekerHistory(dir);
-        return;
-      }
-
-      const viewBtn = target.closest('[data-seeker-view]');
-      if(viewBtn && viewBtn.dataset){
-        setSeekerView(viewBtn.dataset.seekerView);
-        return;
-      }
-
-      const itemBtn = target.closest('[data-seeker-item]');
-      if(itemBtn && itemBtn.dataset){
-        if(itemBtn.dataset.dragged === '1'){
-          itemBtn.dataset.dragged = '0';
-          return;
-        }
-        const key = itemBtn.dataset.seekerItem;
-        const items = Array.isArray(shell._seekerItems) ? shell._seekerItems : [];
-        const item = items.find(it => it.key === key);
-        const seeker = ensureSeekerState();
-        seeker.selectedKey = key || '';
-        if(e.ctrlKey || e.metaKey){
-          if(seeker.selectedKeys.includes(key)) seeker.selectedKeys = seeker.selectedKeys.filter(selected => selected !== key);
-          else seeker.selectedKeys = seeker.selectedKeys.concat(key);
-        } else {
-          seeker.selectedKeys = [key];
-        }
-        shell.querySelectorAll('[data-seeker-item]').forEach(el => {
-          el.classList.toggle('selected', seeker.selectedKeys.includes(el.dataset.seekerItem));
-        });
-        if(normalizeSeekerSection(seeker.section) === 'trash'){
-          state.trashSelection = new Set(filtered.filter(entry=>seeker.selectedKeys.includes(entry.key)).map(entry=>entry.id));
-        }
-        if(!item) return;
-
-        // Keyboard activation should keep single-activate behavior for accessibility.
-        const clickDetail = Number(e.detail || 0);
-        if(clickDetail === 0){
-          openSeekerItem(item);
-          seeker.lastClickKey = '';
-          seeker.lastClickTs = 0;
-          return;
-        }
-
-        const nowTs = Date.now();
-        const isDoubleActivate = seeker.lastClickKey === key && (nowTs - seeker.lastClickTs) <= 420;
-        seeker.lastClickKey = key || '';
-        seeker.lastClickTs = nowTs;
-        if(isDoubleActivate){
-          openSeekerItem(item);
-          seeker.lastClickKey = '';
-          seeker.lastClickTs = 0;
-        }
-      }
+      if(element.dataset.dragged==='1'){element.dataset.dragged='0';return;}
+      const key=element.dataset.seekerItem,entry=(shell._seekerItems||[]).find(item=>item.key===key);if(!entry)return;
+      const seeker=ensureSeekerState();selectSeekerItem(shell,key,e.ctrlKey||e.metaKey);
+      if(Number(e.detail||0)===0){openSeekerItem(entry);seeker.lastClickKey='';seeker.lastClickTs=0;return;}
+      const now=Date.now(),isDouble=seeker.lastClickKey===key&&now-seeker.lastClickTs<=420;
+      seeker.lastClickKey=key;seeker.lastClickTs=now;
+      if(isDouble){openSeekerItem(entry);seeker.lastClickKey='';seeker.lastClickTs=0;}
     });
-
-    const searchInput = shell.querySelector('[data-seeker-search="1"]');
-    if(searchInput){
-      searchInput.addEventListener('input', ()=>{
-        ensureSeekerState().search = searchInput.value || '';
-        renderSeekerWindow(win);
+    shell.addEventListener('keydown',e=>{
+      const addressMenu=shell.querySelector('[data-seeker-address-menu="1"]'),viewMenu=shell.querySelector('.b98-seeker-view-menu');
+      const activePopover=addressMenu&&!addressMenu.classList.contains('hidden')?addressMenu:(viewMenu&&!viewMenu.classList.contains('hidden')?viewMenu:null);
+      if(e.key==='Escape'&&activePopover){
+        activePopover.classList.add('hidden');shell.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');shell.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+        (activePopover===addressMenu?shell.querySelector('[data-seeker-address-toggle]'):shell.querySelector('[data-seeker-views-toggle]'))?.focus();e.preventDefault();return;
+      }
+      if(activePopover===addressMenu&&e.target.closest?.('[data-seeker-address-menu="1"]')){
+        const options=Array.from(addressMenu.querySelectorAll('[role="option"]')).filter(option=>!option.disabled);
+        const current=options.indexOf(document.activeElement);let next=current;
+        if(e.key==='ArrowDown')next=(current+1+options.length)%options.length;
+        else if(e.key==='ArrowUp')next=(current-1+options.length)%options.length;
+        else if(e.key==='Home')next=0;
+        else if(e.key==='End')next=options.length-1;
+        else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement?.click();return;}
+        else next=-1;
+        if(next>=0&&options[next]){e.preventDefault();options[next].focus({preventScroll:true});options[next].scrollIntoView({block:'nearest'});return;}
+      }
+      if(activePopover===viewMenu&&e.target.closest?.('.b98-seeker-view-menu')){
+        const options=Array.from(viewMenu.querySelectorAll('[data-seeker-view]')).filter(option=>!option.disabled),current=options.indexOf(document.activeElement);let next=current;
+        if(e.key==='ArrowDown')next=(current+1+options.length)%options.length;
+        else if(e.key==='ArrowUp')next=(current-1+options.length)%options.length;
+        else if(e.key==='Home')next=0;
+        else if(e.key==='End')next=options.length-1;
+        else if(e.key==='Enter'||e.key===' '){e.preventDefault();document.activeElement?.click();return;}
+        else next=-1;
+        if(next>=0&&options[next]){e.preventDefault();options[next].focus({preventScroll:true});return;}
+      }
+      const element=e.target.closest?.('[data-seeker-item]');
+      if(!element)return;
+      if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+        const items=Array.from(shell.querySelectorAll('[data-seeker-item]')).filter(item=>item.getClientRects().length),current=element.getBoundingClientRect();
+        const originX=current.left+current.width/2,originY=current.top+current.height/2,vector={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+        const next=items.map(item=>{const rect=item.getBoundingClientRect(),dx=rect.left+rect.width/2-originX,dy=rect.top+rect.height/2-originY,primary=dx*vector[0]+dy*vector[1],secondary=Math.abs(dx*vector[1]-dy*vector[0]);return{item,primary,secondary};}).filter(candidate=>candidate.primary>0).sort((a,b)=>a.primary-b.primary||a.secondary-b.secondary)[0]?.item;
+        if(next){e.preventDefault();next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest'});selectSeekerItem(shell,next.dataset.seekerItem,false);}return;
+      }
+      if(e.key===' '){e.preventDefault();selectSeekerItem(shell,element.dataset.seekerItem,false);return;}
+      if(e.key!=='Enter')return;
+      e.preventDefault();
+      const entry=(shell._seekerItems||[]).find(item=>item.key===element.dataset.seekerItem);
+      if(entry){selectSeekerItem(shell,entry.key,false);openSeekerItem(entry);}
+    });
+    if(!win.dataset.seekerKeyboardBound){
+      win.dataset.seekerKeyboardBound='1';
+      win.addEventListener('keydown',e=>{
+        if(document.body.dataset.theme!=='bliss98')return;
+        const keyTarget=e.target;
+        const editingTarget=keyTarget?.matches?.('input, textarea, select, [contenteditable="true"]');
+        if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='a'&&!editingTarget){e.preventDefault();runSeekerCommand('select-all',win,shell);return;}
+        const trigger=e.target.closest?.('.b98-seeker-menubar span[data-menu]');
+        if(trigger&&['Enter',' ','ArrowDown'].includes(e.key)){e.preventDefault();openWindowMenu(win,trigger.dataset.menu,trigger);return;}
+        const drop=win.querySelector('.menu-drop');
+        if(!drop||drop.classList.contains('hidden')||state.menuOpen?.winId!=='seeker')return;
+        const triggerForMenu=win.querySelector('.b98-seeker-menubar span[data-menu="'+state.menuOpen.menuKey+'"]');
+        const active=document.activeElement;
+        if(e.key==='Escape'){
+          const parent=active.closest?.('.menu-sub')?.parentElement||drop.querySelector('.has-sub.is-open');
+          if(parent?.classList.contains('has-sub')){
+            e.preventDefault();e.stopPropagation();parent.dataset.subDismissed='true';parent.classList.remove('is-open');parent.setAttribute('aria-expanded','false');parent.querySelector(':scope > .menu-sub')?.style.setProperty('display','none');parent.focus({preventScroll:true});return;
+          }
+          e.preventDefault();e.stopPropagation();closeWindowMenu();triggerForMenu?.focus();return;
+        }
+        if(active.classList?.contains('has-sub')&&['Enter',' ','ArrowRight'].includes(e.key)){
+          e.preventDefault();delete active.dataset.subDismissed;active.classList.add('is-open');active.setAttribute('aria-expanded','true');active.querySelector(':scope > .menu-sub')?.style.removeProperty('display');window.__bliss98PositionClassicSeekerSubmenu?.(win,active);active.querySelector('.menu-item:not(:disabled)')?.focus({preventScroll:true});return;
+        }
+        const visibleItems=()=>Array.from(drop.querySelectorAll('.menu-item')).filter(item=>!item.disabled&&item.getClientRects().length);
+        const items=visibleItems(),index=items.indexOf(active);let next=null;
+        if(e.key==='ArrowDown')next=items[(index+1+items.length)%items.length];
+        if(e.key==='ArrowUp')next=items[(index-1+items.length)%items.length];
+        if(e.key==='Home')next=items[0];if(e.key==='End')next=items[items.length-1];
+        if(e.key==='ArrowLeft'&&active.closest('.menu-sub')){
+          const parent=active.closest('.has-sub');if(parent){parent.dataset.subDismissed='true';parent.classList.remove('is-open');parent.setAttribute('aria-expanded','false');parent.querySelector(':scope > .menu-sub')?.style.setProperty('display','none');}next=parent;
+        }else if(['ArrowLeft','ArrowRight'].includes(e.key)&&index>=0&&!active.closest('.menu-sub')){
+          const triggers=Array.from(win.querySelectorAll('.b98-seeker-menubar span[data-menu]')),current=triggers.indexOf(triggerForMenu);
+          const nextTrigger=triggers[(current+(e.key==='ArrowRight'?1:triggers.length-1))%triggers.length];if(nextTrigger){openWindowMenu(win,nextTrigger.dataset.menu,nextTrigger);e.preventDefault();return;}
+        }
+        if(next){e.preventDefault();next.focus({preventScroll:true});next.scrollIntoView?.({block:'nearest'});return;}
+        if((e.key==='Enter'||e.key===' ')&&active.matches?.('.menu-item:not(:disabled)')){e.preventDefault();active.click();}
       });
     }
+    if(!win.dataset.seekerPopupResizeBound){
+      win.dataset.seekerPopupResizeBound='1';
+      const reposition=()=>repositionOpenSeekerPopups(win,shell);
+      window.addEventListener('resize',reposition,{passive:true});
+      if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(reposition);observer.observe(shell);shell._seekerPopupResizeObserver=observer;}
+    }
+    if(!window.__bliss98SeekerPopoverCloserBound){
+      window.__bliss98SeekerPopoverCloserBound=true;
+      document.addEventListener('click',event=>{
+        const currentShell=document.querySelector('#win_seeker [data-seeker-shell="1"]');if(!currentShell)return;
+        if(event.target.closest?.('.b98-seeker-address-well, .b98-seeker-views, .b98-seeker-address-menu, .b98-seeker-view-menu, .menu-drop'))return;
+        currentShell.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');currentShell.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');
+        currentShell.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');currentShell.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+      });
+    }
+    const search=shell.querySelector('[data-seeker-search="1"]');
+    if(search)search.addEventListener('input',()=>{ensureSeekerState().search=search.value||'';renderSeekerWindow(win);});
   }
-
   renderSeekerWindow(win);
 }
 
@@ -15005,7 +15508,8 @@ function handleCtxAction(action){
     (ctxState.target === 'icon' && ctxState.appId === 'trash') ||
     (ctxState.target === 'dock' && (ctxState.itemType === 'trash' || ctxState.appId === 'trash'))
   )){
-    emptyTrash();
+    const owner=document.getElementById('win_trash')||document.getElementById('win_seeker')||document.getElementById('win_'+state.activeAppId);
+    requestEmptyTrashConfirmation(owner);
   }
   if(action === 'duplicateTxt' && ctxState.target === 'icon' && ctxState.appId){
     const dup = duplicateTxtFile(ctxState.appId);
@@ -15258,6 +15762,8 @@ const I18N = {
           'status.ready': 'Ready',
 
           'win.minimize': 'Minimize',
+          'win.shade': 'WindowShade',
+          'win.restoreShade': 'Restore window',
           'win.maximize': 'Fit to content',
           'win.close': 'Close',
           'win.resize': 'Resize',
@@ -15505,9 +16011,11 @@ const I18N = {
           'seeker.nav': 'Seeker navigation',
           'seeker.back': 'Back',
           'seeker.forward': 'Forward',
-          'seeker.view': 'View mode',
-          'seeker.view.icons': 'Icons',
+          'seeker.view': 'Views',
+          'seeker.view.icons': 'Large Icons',
+          'seeker.view.smallIcons': 'Small Icons',
           'seeker.view.list': 'List',
+          'seeker.view.details': 'Details',
           'seeker.search': 'Search in Seeker',
           'seeker.search.placeholder': 'Search',
           'seeker.group.devices': 'Devices',
@@ -15520,7 +16028,76 @@ const I18N = {
           'seeker.section.trash': 'Trash',
           'seeker.section.recent': 'Recent Opened',
           'seeker.empty': 'No items found.',
+          'seeker.trash.guidance': 'Deleted files and folders stay here until you restore or permanently remove them.',
+          'seeker.trash.emptyPrompt': 'To permanently remove all items, choose:',
+          'seeker.trash.restorePrompt': 'To recover an item, select it and choose Restore from the File menu.',
+          'seeker.trash.emptyState': 'Trash is empty.',
+          'seeker.originalLocation.unknown': 'Unknown',
+          'seeker.column.originalLocation': 'Original Location',
+          'seeker.confirm.title': 'Empty Trash?',
+          'seeker.confirm.body': 'Are you sure you want to permanently delete all items in the Trash?',
+          'seeker.confirm.yes': 'Yes',
+          'seeker.confirm.no': 'No',
+          'seeker.confirm.close': 'Cancel Empty Trash',
           'seeker.itemLabel': 'items',
+          'seeker.itemSingular': 'item',
+          'seeker.section.hd': 'HD',
+          'seeker.menuBar': 'File Seeker menus',
+          'seeker.editTools': 'File editing commands',
+          'seeker.fileTools': 'File commands',
+          'seeker.undoTools': 'Undo command',
+          'seeker.menu.file': 'File',
+          'seeker.menu.edit': 'Edit',
+          'seeker.menu.view': 'View',
+          'seeker.menu.go': 'Go',
+          'seeker.menu.places': 'Places',
+          'seeker.menu.tools': 'Tools',
+          'seeker.menu.help': 'Help',
+          'seeker.action.new': 'New',
+          'seeker.action.newFolder': 'New Folder',
+          'seeker.action.newText': 'New Text File',
+          'seeker.action.rename': 'Rename',
+          'seeker.action.open': 'Open',
+          'seeker.action.close': 'Close Window',
+          'seeker.action.cut': 'Cut',
+          'seeker.action.copy': 'Copy',
+          'seeker.action.paste': 'Paste',
+          'seeker.action.undo': 'Undo',
+          'seeker.action.selectAll': 'Select All',
+          'seeker.action.invertSelection': 'Invert Selection',
+          'seeker.action.delete': 'Delete',
+          'seeker.action.properties': 'Properties',
+          'seeker.action.up': 'Up',
+          'seeker.action.refresh': 'Refresh',
+          'seeker.action.restore': 'Restore Selected',
+          'seeker.action.restoreFile': 'Restore',
+          'seeker.action.emptyTrash': 'Empty Trash',
+          'seeker.action.about': 'About BLISS',
+          'seeker.place.computer': 'Computer',
+          'seeker.address': 'Address',
+          'seeker.info': 'Information',
+          'seeker.info.empty': 'Select an item to see its details.',
+          'seeker.detail.type': 'Kind',
+          'seeker.detail.size': 'Size',
+          'seeker.detail.location': 'Location',
+          'seeker.size.unknown': 'Unknown',
+          'seeker.size.partial': '{count} item sizes are unavailable.',
+          'seeker.size.atLeast': '≥ {size}',
+          'seeker.size.partialDetail': 'Known subtotal: {size}; {count} item sizes are unavailable.',
+          'seeker.size.partialUnknown': '{count} item sizes are unavailable.',
+          'seeker.bytes': 'bytes',
+          'seeker.kind.folder': 'Folder',
+          'seeker.kind.text': 'Text document',
+          'seeker.kind.application': 'Application',
+          'seeker.kind.game': 'Game',
+          'seeker.kind.document': 'Document',
+          'seeker.items': 'Items',
+          'seeker.status': 'File Seeker status',
+          'seeker.selected': 'selected',
+          'seeker.info.multiple': 'Multiple items selected.',
+          'seeker.column.name': 'Name',
+          'seeker.column.type': 'Type',
+          'seeker.column.size': 'Size',
 
           'ctx.open': 'Open',
           'ctx.rename': 'Rename',
@@ -15672,6 +16249,7 @@ const I18N = {
           'settings.aqua.back': 'Back',
           'settings.aqua.forward': 'Forward',
           'settings.aqua.showAll': 'Show All',
+          'settings.aqua.searchButton': 'Search',
           'settings.aqua.searchAria': 'Search settings',
           'settings.aqua.searchPlaceholder': 'Search',
           'settings.aqua.category.personal': 'Personal',
@@ -16137,6 +16715,8 @@ const I18N = {
           'status.ready': 'Pronto',
 
           'win.minimize': 'Minimizar',
+          'win.shade': 'Recolher janela',
+          'win.restoreShade': 'Restaurar janela',
           'win.maximize': 'Ajustar ao conteúdo',
           'win.close': 'Fechar',
           'win.resize': 'Redimensionar',
@@ -16380,9 +16960,11 @@ const I18N = {
           'seeker.nav': 'Navegacao do Seeker',
           'seeker.back': 'Voltar',
           'seeker.forward': 'Avancar',
-          'seeker.view': 'Modo de visualizacao',
-          'seeker.view.icons': 'Icones',
+          'seeker.view': 'Visualizações',
+          'seeker.view.icons': 'Ícones grandes',
+          'seeker.view.smallIcons': 'Ícones pequenos',
           'seeker.view.list': 'Lista',
+          'seeker.view.details': 'Detalhes',
           'seeker.search': 'Buscar no Seeker',
           'seeker.search.placeholder': 'Buscar',
           'seeker.group.devices': 'Dispositivos',
@@ -16395,7 +16977,76 @@ const I18N = {
           'seeker.section.trash': 'Lixeira',
           'seeker.section.recent': 'Abertos recentes',
           'seeker.empty': 'Nenhum item encontrado.',
+          'seeker.trash.guidance': 'Arquivos e pastas excluídos permanecem aqui até serem restaurados ou removidos permanentemente.',
+          'seeker.trash.emptyPrompt': 'Para remover todos os itens permanentemente, escolha:',
+          'seeker.trash.restorePrompt': 'Para recuperar um item, selecione-o e escolha Restaurar no menu Arquivo.',
+          'seeker.trash.emptyState': 'A Lixeira está vazia.',
+          'seeker.originalLocation.unknown': 'Desconhecido',
+          'seeker.column.originalLocation': 'Localização original',
+          'seeker.confirm.title': 'Esvaziar a Lixeira?',
+          'seeker.confirm.body': 'Tem certeza de que deseja excluir permanentemente todos os itens da Lixeira?',
+          'seeker.confirm.yes': 'Sim',
+          'seeker.confirm.no': 'Não',
+          'seeker.confirm.close': 'Cancelar esvaziamento da Lixeira',
           'seeker.itemLabel': 'itens',
+          'seeker.itemSingular': 'item',
+          'seeker.section.hd': 'HD',
+          'seeker.menuBar': 'Menus do File Seeker',
+          'seeker.editTools': 'Comandos de edição',
+          'seeker.fileTools': 'Comandos de arquivo',
+          'seeker.undoTools': 'Comando de desfazer',
+          'seeker.menu.file': 'Arquivo',
+          'seeker.menu.edit': 'Editar',
+          'seeker.menu.view': 'Exibir',
+          'seeker.menu.go': 'Ir',
+          'seeker.menu.places': 'Locais',
+          'seeker.menu.tools': 'Ferramentas',
+          'seeker.menu.help': 'Ajuda',
+          'seeker.action.new': 'Novo',
+          'seeker.action.newFolder': 'Nova pasta',
+          'seeker.action.newText': 'Novo arquivo de texto',
+          'seeker.action.rename': 'Renomear',
+          'seeker.action.open': 'Abrir',
+          'seeker.action.close': 'Fechar janela',
+          'seeker.action.cut': 'Recortar',
+          'seeker.action.copy': 'Copiar',
+          'seeker.action.paste': 'Colar',
+          'seeker.action.undo': 'Desfazer',
+          'seeker.action.selectAll': 'Selecionar tudo',
+          'seeker.action.invertSelection': 'Inverter seleção',
+          'seeker.action.delete': 'Excluir',
+          'seeker.action.properties': 'Propriedades',
+          'seeker.action.up': 'Acima',
+          'seeker.action.refresh': 'Atualizar',
+          'seeker.action.restore': 'Restaurar selecionados',
+          'seeker.action.restoreFile': 'Restaurar',
+          'seeker.action.emptyTrash': 'Esvaziar Lixeira',
+          'seeker.action.about': 'Sobre o BLISS',
+          'seeker.place.computer': 'Computador',
+          'seeker.address': 'Localização',
+          'seeker.info': 'Informações',
+          'seeker.info.empty': 'Selecione um item para ver seus detalhes.',
+          'seeker.detail.type': 'Tipo',
+          'seeker.detail.size': 'Tamanho',
+          'seeker.detail.location': 'Localização',
+          'seeker.size.unknown': 'Desconhecido',
+          'seeker.size.partial': 'O tamanho de {count} itens não está disponível.',
+          'seeker.size.atLeast': '≥ {size}',
+          'seeker.size.partialDetail': 'Subtotal conhecido: {size}; o tamanho de {count} itens não está disponível.',
+          'seeker.size.partialUnknown': 'O tamanho de {count} itens não está disponível.',
+          'seeker.bytes': 'bytes',
+          'seeker.kind.folder': 'Pasta',
+          'seeker.kind.text': 'Documento de texto',
+          'seeker.kind.application': 'Aplicativo',
+          'seeker.kind.game': 'Jogo',
+          'seeker.kind.document': 'Documento',
+          'seeker.items': 'Itens',
+          'seeker.status': 'Estado do File Seeker',
+          'seeker.selected': 'selecionados',
+          'seeker.info.multiple': 'Vários itens selecionados.',
+          'seeker.column.name': 'Nome',
+          'seeker.column.type': 'Tipo',
+          'seeker.column.size': 'Tamanho',
 
           'ctx.open': 'Abrir',
           'ctx.rename': 'Renomear',
@@ -16547,6 +17198,7 @@ const I18N = {
           'settings.aqua.back': 'Voltar',
           'settings.aqua.forward': 'Avançar',
           'settings.aqua.showAll': 'Mostrar tudo',
+          'settings.aqua.searchButton': 'Buscar',
           'settings.aqua.searchAria': 'Buscar configurações',
           'settings.aqua.searchPlaceholder': 'Buscar',
           'settings.aqua.category.personal': 'Pessoal',
@@ -17148,7 +17800,7 @@ const I18N = {
         return winEl.id.replace('win_', '');
       }
 
-      function renderMenuItems(items){
+      function renderMenuItems(items, classicSeeker=false){
         return items.map(item => {
           if(item.type === 'sep') return '<div class="menu-sep"></div>';
           const label = t(item.labelKey);
@@ -17157,19 +17809,22 @@ const I18N = {
           const left = `<span class="menu-left"><span class="menu-check">${check}</span><span>${label}</span></span>`;
           if(item.type === 'submenu'){
             return `
-              <div class="menu-item has-sub" tabindex="0">
+              <div class="menu-item has-sub"${classicSeeker ? ' role="menuitem" aria-haspopup="menu" aria-expanded="false"' : ''} tabindex="0">
                 ${left}
                 <span class="menu-right">▶</span>
-                <div class="menu-sub">
-                  ${renderMenuItems(item.items)}
+                <div class="menu-sub"${classicSeeker ? ' role="menu"' : ''}>
+                  ${renderMenuItems(item.items,classicSeeker)}
                 </div>
               </div>
             `;
           }
           const actionAttr = item.action ? `data-menu-action="${item.action}"` : '';
+          const disabledAttr = classicSeeker && item.disabled ? ' disabled aria-disabled="true"' : '';
+          const role = classicSeeker ? (item.type === 'radio' ? 'menuitemradio' : 'menuitem') : '';
+          const checkedAttr = classicSeeker && item.type === 'radio' ? ` aria-checked="${item.checked ? 'true' : 'false'}"` : '';
           const right = item.right ? `<span class="menu-right">${item.right}</span>` : '<span class="menu-right"></span>';
           return `
-            <button class="menu-item" type="button" ${actionAttr}>
+            <button class="menu-item" type="button"${role ? ` role="${role}"` : ''} ${actionAttr}${disabledAttr}${checkedAttr}>
               ${left}
               ${right}
             </button>
@@ -17181,6 +17836,71 @@ const I18N = {
         const items = [];
         const addSep = () => { if(items.length && items[items.length-1].type !== 'sep') items.push({ type:'sep' }); };
         const isTxtWin = isTxtWindowId(appId);
+
+        if(appId === 'seeker' && document.body.dataset.theme === 'bliss98'){
+          const shell = document.querySelector('#win_seeker [data-seeker-shell="1"]');
+          const section = normalizeSeekerSection(ensureSeekerState().section);
+          const command = (id, labelKey, disabled=false) => ({ labelKey, action:`seeker:${id}`, disabled:disabled || !isSeekerCommandEnabled(id, shell, section) });
+          if(menuKey === 'file'){
+            items.push(command('open','seeker.action.open'));
+            if(section==='trash')items.push(command('restore-selected','seeker.action.restoreFile'));
+            items.push({ type:'submenu', labelKey:'seeker.action.new', items:[
+              command('new-folder','seeker.action.newFolder'),
+              command('new-text','seeker.action.newText'),
+            ] });
+            items.push(command('rename','seeker.action.rename'));
+            items.push(command('delete','seeker.action.delete'));
+            items.push(command('properties','seeker.action.properties'));
+            addSep();
+            items.push({ labelKey:'menu.file.newWindow', action:'global:newWindow', disabled:true });
+            items.push({ labelKey:'seeker.action.close', action:'global:close' });
+            return items;
+          }
+          if(menuKey === 'edit'){
+            items.push(command('cut','seeker.action.cut',true));
+            items.push(command('copy','seeker.action.copy',true));
+            items.push(command('paste','seeker.action.paste',true));
+            addSep();
+            items.push(command('undo','seeker.action.undo',true));
+            addSep();
+            items.push({ labelKey:'seeker.action.selectAll', action:'seeker:select-all', right:'⌘A', disabled:!isSeekerCommandEnabled('select-all',shell,section) });
+            items.push({ labelKey:'seeker.action.invertSelection', action:'seeker:invert-selection', disabled:!isSeekerCommandEnabled('invert-selection',shell,section) });
+            return items;
+          }
+          if(menuKey === 'view'){
+            const view=ensureSeekerState().view;
+            items.push({ type:'radio', labelKey:'seeker.view.icons', action:'seeker:view-large-icons', checked:view==='large-icons' });
+            items.push({ type:'radio', labelKey:'seeker.view.smallIcons', action:'seeker:view-small-icons', checked:view==='small-icons' });
+            items.push({ type:'radio', labelKey:'seeker.view.list', action:'seeker:view-list', checked:view==='list' });
+            items.push({ type:'radio', labelKey:'seeker.view.details', action:'seeker:view-details', checked:view==='details' });
+            addSep();
+            items.push({ labelKey:'seeker.action.refresh', action:'seeker:refresh' });
+            return items;
+          }
+          if(menuKey === 'go'){
+            items.push(command('back','seeker.back'));
+            items.push(command('forward','seeker.forward'));
+            items.push(command('up','seeker.action.up'));
+            return items;
+          }
+          if(menuKey === 'places'){
+            items.push({ labelKey:'seeker.place.computer', action:'seeker:place-computer' });
+            items.push({ labelKey:'seeker.section.hd', action:'seeker:place-hd' });
+            items.push({ labelKey:'seeker.section.applications', action:'seeker:place-applications' });
+            items.push({ labelKey:'seeker.section.documents', action:'seeker:place-documents' });
+            items.push({ labelKey:'seeker.section.recent', action:'seeker:place-recent' });
+            items.push({ labelKey:'seeker.section.desktop', action:'seeker:place-desktop' });
+            items.push({ labelKey:'seeker.section.trash', action:'seeker:place-trash' });
+            return items;
+          }
+          if(menuKey === 'tools'){
+            items.push(command('restore-selected','seeker.action.restore'));
+            items.push(command('empty-trash','seeker.action.emptyTrash'));
+            return items;
+          }
+          if(menuKey === 'help') return [{ labelKey:'seeker.action.about', action:'global:about' }];
+          return items;
+        }
 
         if(menuKey === 'file'){
           if(isTxtWin){
@@ -17394,20 +18114,81 @@ const I18N = {
         return items;
       }
 
-      function openWindowMenu(winEl, menuKey, anchorEl){
+      function positionClassicSeekerMenu(winEl, drop, anchorEl){
+        const layer=winEl?.querySelector('.b98-seeker-popup-layer');
+        if(!layer||!drop||!anchorEl)return;
+        if(drop.parentElement!==layer)layer.appendChild(drop);
+        drop.style.position='absolute';drop.style.right='auto';drop.style.bottom='auto';drop.style.left='0px';drop.style.top='0px';
+        const area=layer.getBoundingClientRect(),anchor=anchorEl.getBoundingClientRect(),rect=drop.getBoundingClientRect(),pad=4;
+        let left=anchor.left,top=anchor.bottom;
+        if(top+rect.height>window.innerHeight-pad)top=anchor.top-rect.height;
+        if(left+rect.width>window.innerWidth-pad)left=anchor.right-rect.width;
+        const maxLeft=Math.max(pad,window.innerWidth-rect.width-pad),maxTop=Math.max(pad,window.innerHeight-rect.height-pad);
+        drop.style.left=Math.round(Math.min(maxLeft,Math.max(pad,left))-area.left)+'px';
+        drop.style.top=Math.round(Math.min(maxTop,Math.max(pad,top))-area.top)+'px';
+      }
+
+      function positionClassicSeekerSubmenu(winEl, parent){
+        const layer=winEl?.querySelector('.b98-seeker-popup-layer'),submenu=parent?.querySelector(':scope > .menu-sub');
+        if(!layer||!submenu||parent.dataset.subDismissed==='true')return;
+        parent.classList.add('is-open');parent.setAttribute('aria-expanded','true');submenu.style.removeProperty('display');
+        const area=layer.getBoundingClientRect(),row=parent.getBoundingClientRect(),pad=4;
+        submenu.style.position='absolute';submenu.style.maxHeight=Math.max(72,window.innerHeight-pad*2)+'px';
+        submenu.style.left='calc(100% - 1px)';submenu.style.right='auto';
+        let rect=submenu.getBoundingClientRect();
+        if(rect.right>window.innerWidth-pad){submenu.style.left='auto';submenu.style.right='calc(100% - 1px)';rect=submenu.getBoundingClientRect();}
+        if(rect.left<pad){submenu.style.left='calc(100% - 1px)';submenu.style.right='auto';rect=submenu.getBoundingClientRect();}
+        const top=Math.min(Math.max(row.top,pad),window.innerHeight-rect.height-pad);
+        submenu.style.top=Math.round(top-row.top)+'px';
+      }
+      window.__bliss98PositionClassicSeekerSubmenu = positionClassicSeekerSubmenu;
+
+      function bindClassicSeekerPopupGeometry(winEl){
+        if(!winEl||winEl.dataset.seekerPopupGeometryBound==='1')return;
+        winEl.dataset.seekerPopupGeometryBound='1';
+        winEl.addEventListener('pointerover',event=>{
+          if(document.body.dataset.theme!=='bliss98')return;
+          const drop=winEl.querySelector('.menu-drop');
+          if(!drop||drop.classList.contains('hidden'))return;
+          const parent=event.target.closest?.('.menu-drop .has-sub');
+          drop.querySelectorAll('.has-sub.is-open').forEach(openParent=>{
+            if(openParent===parent)return;
+            openParent.classList.remove('is-open');
+            openParent.setAttribute('aria-expanded','false');
+          });
+          if(parent&&winEl.contains(parent)){
+            delete parent.dataset.subDismissed;
+            parent.classList.add('is-open');
+            parent.setAttribute('aria-expanded','true');
+            positionClassicSeekerSubmenu(winEl,parent);
+          }
+        });
+        const reposition=()=>{
+          if(state.menuOpen?.winId!=='seeker'||!state.menuOpen.menuKey)return;
+          const anchor=winEl.querySelector('.b98-seeker-menubar span[data-menu="'+state.menuOpen.menuKey+'"]'),drop=winEl.querySelector('.menu-drop');
+          if(anchor&&drop&&!drop.classList.contains('hidden'))positionClassicSeekerMenu(winEl,drop,anchor);
+          const parent=drop?.querySelector('.has-sub.is-open');if(parent)positionClassicSeekerSubmenu(winEl,parent);
+        };
+        window.addEventListener('resize',reposition,{passive:true});
+        if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(reposition);observer.observe(winEl);winEl._seekerMenuResizeObserver=observer;}
+      }
+
+      function openWindowMenu(winEl, menuKey, anchorEl, { openedByHover = false } = {}){
         const blissos = state.settings.theme === 'blissos';
         const isTop = blissos && anchorEl && anchorEl.closest && anchorEl.closest('#blissosMenubar');
         const appId = isTop ? getActiveAppId() : getWindowId(winEl);
         if(!appId) return;
         const drop = isTop ? $('#blissosMenuDrop') : (winEl ? winEl.querySelector('.menu-drop') : null);
         if(!drop) return;
+        const classicSeeker = appId === 'seeker' && document.body.dataset.theme === 'bliss98';
+        if(classicSeeker) bindClassicSeekerPopupGeometry(winEl);
         // OLD CRT transforms #app, which makes fixed descendants use #app as
         // their containing block. Keep the global menu in viewport coordinates.
         if(isTop && drop.parentElement !== document.body){
           document.body.appendChild(drop);
         }
 
-        if(state.menuOpen && state.menuOpen.winId !== appId){
+        if(state.menuOpen){
           closeWindowMenu();
         }
         const items = getMenuItems(appId, menuKey);
@@ -17415,7 +18196,7 @@ const I18N = {
           closeWindowMenu();
           return;
         }
-        drop.innerHTML = renderMenuItems(items);
+        drop.innerHTML = renderMenuItems(items,appId === 'seeker' && document.body.dataset.theme === 'bliss98');
         drop.classList.remove('hidden');
 
         const anchorRect = anchorEl.getBoundingClientRect();
@@ -17427,6 +18208,8 @@ const I18N = {
             drop.style.top = menubarRect.bottom + 'px';
             drop.style.left = anchorRect.left + 'px';
           }
+        } else if(classicSeeker){
+          positionClassicSeekerMenu(winEl,drop,anchorEl);
         } else {
           const winRect = winEl.getBoundingClientRect();
           const top = Math.max(0, anchorRect.bottom - winRect.top);
@@ -17438,13 +18221,15 @@ const I18N = {
         if(winEl){
           winEl.querySelectorAll('.menubar span').forEach(span => {
             span.classList.toggle('active', span.dataset.menu === menuKey);
+            if(appId === 'seeker' && document.body.dataset.theme === 'bliss98') span.setAttribute('aria-expanded', String(span.dataset.menu === menuKey));
           });
         }
         document.querySelectorAll('.blissos-menu-item').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.blissosMenu === menuKey);
         });
 
-        state.menuOpen = { winId: appId, menuKey, isTop };
+        state.menuOpen = { winId: appId, menuKey, isTop, openedByHover:Boolean(openedByHover) };
+        if(classicSeeker) drop.querySelector('.menu-item:not(:disabled)')?.focus({ preventScroll:true });
       }
 
       function closeWindowMenu(){
@@ -17459,8 +18244,8 @@ const I18N = {
           const winEl = document.getElementById(`win_${state.menuOpen.winId}`);
           if(winEl){
             const drop = winEl.querySelector('.menu-drop');
-            if(drop) drop.classList.add('hidden');
-            winEl.querySelectorAll('.menubar span').forEach(span => span.classList.remove('active'));
+            if(drop){drop.classList.add('hidden');drop.querySelectorAll('.has-sub').forEach(item=>{item.classList.remove('is-open');item.setAttribute('aria-expanded','false');delete item.dataset.subDismissed;});}
+            winEl.querySelectorAll('.menubar span').forEach(span => { span.classList.remove('active'); if(winEl.id === 'win_seeker' && document.body.dataset.theme === 'bliss98') span.setAttribute('aria-expanded','false'); });
           }
         }
         document.querySelectorAll('.blissos-menu-item').forEach(btn => btn.classList.remove('active'));
@@ -17656,6 +18441,12 @@ const I18N = {
         if(shouldPlayFileOpenForMenuAction(action)){
           playSfx('fileOpen');
         }
+        if(action.startsWith('seeker:')){
+          const win = document.getElementById('win_seeker');
+          const shell = win?.querySelector('[data-seeker-shell="1"]');
+          if(win && shell) runSeekerCommand(action.slice('seeker:'.length),win,shell);
+          return;
+        }
 
         if(action === 'global:newWindow'){
           const options = APPS.filter(a => a.showInStart !== false && isAppAvailableInCurrentTheme(a)).map(a => ({ value: a.id, label: t(a.titleKey) }));
@@ -17677,7 +18468,7 @@ const I18N = {
           return;
         }
         if(action === 'global:emptyTrash'){
-          emptyTrash();
+          requestEmptyTrashConfirmation(document.getElementById('win_'+winId));
           return;
         }
         if(action === 'global:eject'){
@@ -18146,6 +18937,9 @@ const I18N = {
             if(titleEl) titleEl.textContent = title;
 
             const c = winEl.querySelector('.content');
+            const currentSettingsTab = id === 'settings'
+              ? winEl.querySelector('.settings-panel.active')?.dataset.tab || state.settings.tab
+              : '';
             if(c && CONTENT[id] && id !== 'ical' && id !== 'mediaplayer' && id !== 'videos') {
               c.innerHTML = CONTENT[id]();
             }
@@ -18155,11 +18949,14 @@ const I18N = {
             const minCtl = winEl.querySelector('[data-action="min"]');
             const maxCtl = winEl.querySelector('[data-action="max"]');
             const closeCtl = winEl.querySelector('[data-action="close"]');
+            const shadeCtl = winEl.querySelector('[data-action="shade"]');
             const resizeCtl = winEl.querySelector('.resize');
             if(minCtl) minCtl.title = t('win.minimize');
             if(maxCtl) maxCtl.title = t('win.maximize');
             if(closeCtl) closeCtl.title = t('win.close');
+            if(shadeCtl) shadeCtl.title = t(state.windows.get(id)?.shaded ? 'win.restoreShade' : 'win.shade');
             if(resizeCtl) resizeCtl.title = t('win.resize');
+            window.syncPlatinumWindowControls?.(winEl);
             const status = winEl.querySelector('.statusbar');
             if(status){
               let center = status.querySelector('.status-center');
@@ -18188,7 +18985,7 @@ const I18N = {
             initClothesWindow(winEl);
           }
           if(id === 'settings'){
-            initSettingsTabs(winEl);
+            initSettingsTabs(winEl, { preserveCurrentTab:true, currentTab:currentSettingsTab });
             applySettingsIcons(winEl);
           }
           if(id === 'seeker'){
@@ -18469,7 +19266,7 @@ const I18N = {
         { id:'music', titleKey:'app.music', icon:'music', iconFile:'./assets/shared/icons/music.png' },
         { id:'mediaplayer', titleKey:'app.mediaplayer', icon:'music', iconFile:'./assets/themes/bliss98/icons/bliss-mediaplayer.png' },
         { id:'art', titleKey:'app.art', icon:'art', iconFile:'./assets/themes/bliss98/icons/art.png' },
-        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/shared/icons/games.png', windowControls:'transparent' },
+        { id:'games', titleKey:'app.games', icon:'game', iconFile:'./assets/shared/icons/games.png', windowControls:'transparent', windowShellCapability:'skeuomorphic' },
         { id:'dope-skate', titleKey:'games.dopeSkate', icon:'game', iconFile:()=>getRegisteredGameIconFile('dope-skate'), category:'game', game:{ icons:{ default:'./assets/shared/icons/dope-skate.png' }, runtime:{ type:'custom', renderer:'dope-skate', windowShell:true, renderMarkup:renderDopeSkateMarkup, mount:mountDopeSkateRuntime, capabilities:{ pause:true, audio:true, fullscreen:true, mobileControls:true }, toolbarActions:['audio','fullscreen',{ id:'menu', labelKey:'skate.action.menu' }], minWidth:1360, minHeight:820, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'dope-skate', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'snake', titleKey:'games.snake', icon:'game', iconFile:()=>getRegisteredGameIconFile('snake'), category:'game', game:{ icons:{ default:'./assets/shared/icons/snake.png', blissos:'./assets/shared/icons/snake.png' }, runtime:{ type:'custom', renderer:'snake', windowShell:true, renderMarkup:renderSnakeMarkup, mount:mountSnakeRuntime, capabilities:{ pause:true, mobileControls:true, fullscreen:true }, minWidth:500, minHeight:620, mobileMinWidth:280, mobileMinHeight:280, mobileFullscreen:true, mobileDock:'snake', fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'minesweeper', titleKey:'games.minesweeper', icon:'game', iconFile:()=>getRegisteredGameIconFile('minesweeper'), category:'game', game:{ icons:{ default:'./assets/shared/icons/minesweeper.png', blissos:'./assets/shared/icons/minesweeper.png', blissaqua:'./assets/themes/aqua/icons/minesaqua.png' }, runtime:{ type:'custom', renderer:'minesweeper', windowShell:true, renderMarkup:renderMinesweeperMarkup, mount:mountMinesweeperRuntime, minWidth:930, minHeight:780, mobileMinWidth:300, mobileMinHeight:340, mobileFullscreen:true, fitOnOpen:true } }, showOnDesktop:false, showInStart:false, launchpad:false },
@@ -18507,12 +19304,12 @@ const I18N = {
         { id:'line-rider-beta-2', titleKey:'games.lineRiderBeta2', icon:'game', iconFile:()=>getRegisteredGameIconFile('line-rider-beta-2'), category:'game', game:{ icons:{ default:'./assets/games/flashgames/line-rider-beta-2/Line Rider Beta 2.png' }, runtime:{ type:'flash', renderer:'ruffle', windowShell:true, renderMarkup:renderRuffleGameMarkup, mount:mountRuffleGameRuntime, asset:'./assets/games/flashgames/line-rider-beta-2/content/www.andkon.com/arcade/racing/lineriderbeta2/lineriderbeta2.swf', nativeWidth:800, nativeHeight:600, aspectRatio:4/3, minWidth:640, minHeight:480, mobileMinWidth:320, mobileMinHeight:240, readyTimeoutMs:45000, capabilities:{ audio:true, fullscreen:true } } }, showOnDesktop:false, showInStart:false, launchpad:false },
         { id:'videos', titleKey:'app.videos', icon:'video', iconFile:'./assets/themes/bliss98/icons/videos.png' },
         { id:'about', titleKey:'app.about', icon:'info', iconFile:'./assets/themes/bliss98/icons/about.png' },
-        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', iconFile:()=>{
+        { id:'ical', titleKey:'app.ical', icon:'ical', windowControls:'transparent', windowShellCapability:'skeuomorphic', iconFile:()=>{
           const osTheme = getCurrentOsThemeChoice();
           if(osTheme === 'blissaqua') return './assets/apps/ical/icons/ical-icon.png';
           return osTheme === 'blissos' ? './assets/themes/blissos/icons/ical.png' : './assets/themes/bliss98/icons/ical.png';
         } },
-        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/themes/bliss98/icons/contact.png', windowControls:'transparent' },
+        { id:'contact', titleKey:'app.contact', icon:'mail', iconFile:'./assets/themes/bliss98/icons/contact.png', windowControls:'transparent', windowShellCapability:'skeuomorphic' },
         { id:'diev', titleKey:'app.diev', icon:'user', iconFile:'./assets/themes/bliss98/icons/diev.png' },
         { id:'settings', titleKey:'app.settings', icon:'settings', iconFile:'./assets/themes/bliss98/icons/settings.png' },
       ];
@@ -19062,8 +19859,106 @@ Eu sou o buffalo branco extinto`
         return `<img class="${className}" src="${escapeHTML(picture.asset)}" alt="" style="${style}" />`;
       }
 
-      const CONTENT = {
-        seeker: () => `
+
+      const B98_SEEKER_TOOLBAR_ICON_REGISTRY = Object.freeze({
+        back:'arrow-big-left', forward:'arrow-big-right', up:'folder-up', cut:'scissors', copy:'files', paste:'clipboard-list', undo:'undo-2', delete:'x', properties:'file-check-2'
+      });
+
+      function renderBliss98SeekerContent(){
+        const icon = (id, file, label, size=16) => getThemedIconHtml({ id, icon:'app', iconFile:file }, label, size);
+        const toolbarGlyph = (name) => {
+          const asset = B98_SEEKER_TOOLBAR_ICON_REGISTRY[name];
+          return asset ? `<svg class="b98-seeker-toolbar-glyph" data-b98-toolbar-icon="${asset}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><use href="./assets/themes/bliss98/icons/seeker-toolbar/${asset}.svg#icon"></use></svg>` : '';
+        };
+        const glyph = (name) => {
+          const paths = {
+            'mode-large':'<path d="M1 1H7V7H1Z M9 1H15V7H9Z M1 9H7V15H1Z M9 9H15V15H9Z"/>', 'mode-small':'<path d="M1 1H4V4H1Z M6 1H9V4H6Z M11 1H14V4H11Z M1 6H4V9H1Z M6 6H9V9H6Z M11 6H14V9H11Z M1 11H4V14H1Z M6 11H9V14H6Z M11 11H14V14H11Z"/>', 'mode-list':'<path d="M1 1H3V3H1Z M5 2H15M1 6H3V8H1Z M5 7H15M1 11H3V13H1Z M5 12H15"/>', 'mode-details':'<path d="M1 1H15V15H1Z M1 5H15M6 1V15M11 5V15M1 10H15"/>', chevron:'<path d="M3 5H5V7H7V9H9V7H11V5H13"/>', search:'<path d="M3 3H9V4H10V10H9V11H8V12H11V13H13V14H11V13H10V12H8V11H4V10H3Z M5 5V9H8V5Z"/>', location:'<path d="M8 14H7V13H6V12H5V10H4V8H3V5H4V3H5V2H11V3H12V5H13V8H12V10H11V12H10V13H9V14Z M6 5H10V8H6Z"/>'
+          };
+          return `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${paths[name] || ''}</g></svg>`;
+        };
+        const tool = (command, labelKey, iconName, disabled=false) => `<button class="b98-toolbar-button" type="button" data-seeker-command="${command}" aria-label="${escapeHTML(t(labelKey))}" title="${escapeHTML(t(labelKey))}"${disabled ? ' disabled aria-disabled="true"' : ''}><span class="b98-toolbar-icon">${toolbarGlyph(iconName)}</span><span class="b98-toolbar-label">${escapeHTML(t(labelKey))}</span></button>`;
+        return `
+          <div class="seeker-shell b98-seeker" data-seeker-shell="1">
+            <div class="b98-seeker-toolbar" data-seeker-toolbar="1">
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.nav'))}">
+                ${tool('back','seeker.back','back',true)}${tool('forward','seeker.forward','forward',true)}${tool('up','seeker.action.up','up',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.editTools'))}">
+                ${tool('cut','seeker.action.cut','cut',true)}${tool('copy','seeker.action.copy','copy',true)}${tool('paste','seeker.action.paste','paste',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.undoTools'))}">
+                ${tool('undo','seeker.action.undo','undo',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-tool-group" role="group" aria-label="${escapeHTML(t('seeker.fileTools'))}">
+                ${tool('delete','seeker.action.delete','delete',true)}${tool('properties','seeker.action.properties','properties',true)}
+              </div>
+              <span class="b98-seeker-toolbar-separator" aria-hidden="true"></span>
+              <div class="b98-seeker-views" data-seeker-views-picker="1">
+                <button class="b98-toolbar-button b98-toolbar-views" type="button" data-seeker-views-toggle aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHTML(t('seeker.view'))}" title="${escapeHTML(t('seeker.view'))}"><span class="b98-toolbar-icon" aria-hidden="true"><span class="b98-toolbar-view-grid"><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span><span class="b98-toolbar-view-tile"></span></span>${glyph('chevron')}</span><span class="b98-toolbar-label">${escapeHTML(t('seeker.view'))}</span></button>
+                <div class="b98-seeker-view-menu hidden" role="menu" aria-label="${escapeHTML(t('seeker.view'))}">
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="large-icons" aria-checked="true"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-large')}<span>${escapeHTML(t('seeker.view.icons'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="small-icons" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-small')}<span>${escapeHTML(t('seeker.view.smallIcons'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="list" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-list')}<span>${escapeHTML(t('seeker.view.list'))}</span></button>
+                  <button class="menu-item" type="button" role="menuitemradio" data-seeker-view="details" aria-checked="false"><span class="b98-seeker-view-marker" aria-hidden="true"></span>${glyph('mode-details')}<span>${escapeHTML(t('seeker.view.details'))}</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="b98-seeker-address">
+              <span class="b98-seeker-address-label" data-i18n="seeker.address">${escapeHTML(t('seeker.address'))}</span>
+              <div class="b98-seeker-address-well">
+                <span class="b98-seeker-address-icon" data-seeker-address-icon="1">${glyph('location')}</span>
+                <nav class="b98-seeker-breadcrumbs" data-seeker-breadcrumbs="1" aria-label="${escapeHTML(t('seeker.address'))}"></nav>
+                <button class="b98-address-dropdown" type="button" data-seeker-address-toggle aria-label="${escapeHTML(t('seeker.address'))}" aria-haspopup="listbox" aria-expanded="false"><span class="b98-address-dropdown-triangle" aria-hidden="true"></span></button>
+                <div class="b98-seeker-address-menu hidden" role="listbox" aria-label="${escapeHTML(t('seeker.address'))}" data-seeker-address-menu="1"></div>
+              </div>
+              <label class="b98-seeker-search" aria-label="${escapeHTML(t('seeker.search'))}">
+                <span aria-hidden="true"><svg class="b98-seeker-search-icon" viewBox="0 0 24 24" focusable="false" shape-rendering="crispEdges"><use href="./assets/themes/bliss98/icons/seeker-toolbar/search.svg#icon"></use></svg></span>
+                <input class="b98-input" type="search" name="seeker-search" data-seeker-search="1" data-i18n-placeholder="seeker.search.placeholder" placeholder="${escapeHTML(t('seeker.search.placeholder'))}" />
+              </label>
+            </div>
+
+            <div class="b98-seeker-workspace">
+              <aside class="b98-seeker-info" data-seeker-info-panel="1" aria-live="polite" tabindex="-1">
+                <div class="b98-seeker-info-location">
+                  <span class="b98-seeker-info-icon" data-seeker-info-icon="1">${icon('seeker-info-desktop','./assets/themes/bliss98/icons/desktop.png',t('seeker.section.desktop'),32)}</span>
+                  <strong class="b98-seeker-info-title" data-seeker-info-title="1">${escapeHTML(t('seeker.section.desktop'))}</strong>
+                </div>
+                <div class="b98-seeker-info-accent" aria-hidden="true"></div>
+                <div class="b98-seeker-info-object hidden" data-seeker-info-object="1">
+                  <span class="b98-seeker-info-object-icon" data-seeker-info-object-icon="1" aria-hidden="true"></span>
+                  <strong class="b98-seeker-info-selected-name" data-seeker-info-selected-name="1"></strong>
+                </div>
+                <dl class="b98-seeker-info-list hidden" data-seeker-info-list="1">
+                  <div><dt data-i18n="seeker.detail.type">${escapeHTML(t('seeker.detail.type'))}</dt><dd data-seeker-info-type="1"></dd></div>
+                  <div><dt data-i18n="seeker.detail.size">${escapeHTML(t('seeker.detail.size'))}</dt><dd data-seeker-info-size="1"></dd></div>
+                </dl>
+                <p class="b98-seeker-info-note" data-seeker-info-note="1">${escapeHTML(t('seeker.info.empty'))}</p>
+                <div class="b98-seeker-trash-guidance hidden" data-seeker-trash-guidance="1">
+                  <p data-i18n="seeker.trash.guidance">${escapeHTML(t('seeker.trash.guidance'))}</p>
+                  <p data-seeker-trash-empty-state class="hidden" data-i18n="seeker.trash.emptyState">${escapeHTML(t('seeker.trash.emptyState'))}</p>
+                  <p data-seeker-trash-empty-prompt data-i18n="seeker.trash.emptyPrompt">${escapeHTML(t('seeker.trash.emptyPrompt'))}</p>
+                  <button class="b98-seeker-trash-empty-link" type="button" data-seeker-trash-empty="1" data-i18n="seeker.action.emptyTrash">${escapeHTML(t('seeker.action.emptyTrash'))}</button>
+                  <p data-seeker-trash-restore-prompt class="hidden" data-i18n="seeker.trash.restorePrompt">${escapeHTML(t('seeker.trash.restorePrompt'))}</p>
+                </div>
+              </aside>
+              <main class="b98-seeker-main">
+                <div class="seeker-items seeker-items-icons b98-scroll-region b98-seeker-items" data-seeker-items="1" tabindex="0" aria-label="${escapeHTML(t('seeker.items'))}"></div>
+              </main>
+            </div>
+            <footer class="b98-statusbar b98-seeker-status" aria-label="${escapeHTML(t('seeker.status'))}">
+              <span class="b98-status-cell" data-seeker-status-count="1">0 ${escapeHTML(t('seeker.itemLabel'))}</span>
+              <span class="b98-status-cell" data-seeker-status-size="1">${escapeHTML(t('seeker.size.unknown'))}</span>
+              <span class="b98-status-cell b98-seeker-status-location" data-seeker-status-location="1"><span data-seeker-status-location-icon="1">${icon('seeker-status-desktop','./assets/themes/bliss98/icons/desktop.png',t('seeker.section.desktop'),16)}</span><span data-seeker-status-location-name="1">${escapeHTML(t('seeker.section.desktop'))}</span></span>
+            </footer>
+            <div class="b98-seeker-popup-layer" data-seeker-popup-layer="1" aria-label="${escapeHTML(t('seeker.menuBar'))}"></div>
+          </div>`;
+      }
+
+      const renderLegacySeekerContent = () => `
           <div class="seeker-shell" data-seeker-shell="1">
             <div class="seeker-toolbar" data-seeker-toolbar="1">
               <div class="seeker-nav" role="group" aria-label="${escapeHTML(t('seeker.nav'))}">
@@ -19071,8 +19966,8 @@ Eu sou o buffalo branco extinto`
                 <button class="btn bevel seeker-btn" type="button" data-seeker-nav="forward" aria-label="${escapeHTML(t('seeker.forward'))}">&#9654;</button>
               </div>
               <div class="seeker-view-modes" role="group" aria-label="${escapeHTML(t('seeker.view'))}">
-                <button class="btn bevel seeker-btn" type="button" data-seeker-view="icons" aria-label="${escapeHTML(t('seeker.view.icons'))}">&#9638;</button>
-                <button class="btn bevel seeker-btn" type="button" data-seeker-view="list" aria-label="${escapeHTML(t('seeker.view.list'))}">&#9776;</button>
+                <button class="btn bevel seeker-btn" type="button" data-seeker-view="large-icons" aria-label="${escapeHTML(t('seeker.view.icons'))}">&#9638;</button>
+                <button class="btn bevel seeker-btn" type="button" data-seeker-view="details" aria-label="${escapeHTML(t('seeker.view.details'))}">&#9776;</button>
               </div>
               <div class="seeker-location" data-seeker-location="1">
                 <span class="seeker-location-icon" data-seeker-location-icon="1">${getThemedIconHtml({ id:'seeker-location', icon:'folder', iconFile:'./assets/themes/bliss98/icons/computer.png' }, t('seeker.section.desktop'), 16)}</span>
@@ -19131,7 +20026,9 @@ Eu sou o buffalo branco extinto`
               <span data-seeker-status="1">0 ${t('seeker.itemLabel')}</span>
             </div>
           </div>
-        `,
+        `;
+      const CONTENT = {
+        seeker: () => document.body.dataset.theme === 'bliss98' ? renderBliss98SeekerContent() : renderLegacySeekerContent(),
         about: () => `
           <div class="about-panel">
             <div class="about-copy">
@@ -19701,29 +20598,48 @@ Eu sou o buffalo branco extinto`
           const pictures = window.BlissUserProfile?.listPictures?.() || [];
           const resolvedPicture = window.BlissUserProfile?.resolvePicture?.(profile.profilePictureId) || pictures[0] || null;
           const initialPictureId = resolvedPicture?.id || '';
+          const isBliss98Settings = state.settings.theme === 'bliss98';
+          const isAquaSettings = state.settings.theme === 'blissos' && !!state.settings.blissosAqua;
+          const isPlatinumSettings = state.settings.theme === 'blissos' && !state.settings.blissosAqua;
+          const appearanceRootClass = isBliss98Settings ? 'bliss98-ui' : (isAquaSettings ? '' : 'platinum-ui');
+          const appearanceButtonClass = isBliss98Settings ? 'b98-button' : (isAquaSettings ? 'aqua-ui-bevel' : 'pui-button pui-bevel-button');
+          const appearanceToggleClass = isBliss98Settings ? 'b98-button b98-toggle' : (isAquaSettings ? 'aqua-ui-bevel' : 'pui-button pui-bevel-button pui-toggle');
+          const appearanceCheckboxClass = isAquaSettings ? 'aqua-ui-checkbox' : 'pui-checkbox';
+          const languageRootClass = isAquaSettings ? '' : isBliss98Settings ? 'bliss98-ui' : 'platinum-ui';
+          const languageButtonClass = isAquaSettings ? 'aqua-ui-bevel' : isBliss98Settings ? 'b98-button' : 'pui-button pui-bevel-button';
           const pictureChoices = pictures.map(picture => `
             <button class="settings-user-picture-choice" type="button" role="radio" data-user-picture-id="${escapeHTML(picture.id)}" aria-checked="${String(picture.id === initialPictureId)}" aria-label="${escapeHTML(picture.name)}" title="${escapeHTML(picture.name)}" tabindex="${picture.id === initialPictureId ? '0' : '-1'}">
               <span class="settings-user-picture-choice-frame" data-picture-fit="${picture.presentation?.fit === 'cover' ? 'cover' : 'contain'}">${renderSettingsUserPicture(picture, 'settings-user-picture-choice-image')}</span>
               <span class="settings-user-picture-choice-name">${escapeHTML(picture.name)}</span>
             </button>
           `).join('');
-          const buttonClass = state.settings.theme === 'blissos' && state.settings.blissosAqua
+          const buttonClass = isAquaSettings
             ? 'aqua-ui-bevel'
-            : state.settings.theme === 'blissos'
+            : isPlatinumSettings
               ? 'pui-button pui-bevel-button'
-              : 'btn bevel';
+              : 'b98-button';
+          const wallpaperNavButtonClass = isBliss98Settings
+            ? 'b98-button b98-icon-button settings-wallpaper-nav'
+            : isAquaSettings
+              ? 'aqua-ui-bevel settings-wallpaper-nav'
+              : 'pui-icon-button pui-nav-button settings-wallpaper-nav';
+          const wallpaperNavIcon = direction => isPlatinumSettings
+            ? `<span class="pui-nav-icon pui-nav-icon--${direction}" aria-hidden="true"></span>`
+            : `<span aria-hidden="true">${direction === 'back' ? '‹' : '›'}</span>`;
           return `
           <div class="settings-shell">
-            <div class="settings-tabs" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
-              <button class="settings-tab" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
-              <button class="settings-tab" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
-              ${isBlissOS() ? `<button class="settings-tab" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
-              <button class="settings-tab" type="button" role="tab" data-tab="system" aria-controls="settingsPanel_system" data-i18n="settings.tab.system">System</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="sound" aria-controls="settingsPanel_sound" data-i18n="settings.tab.sound">Sounds</button>
-              <button class="settings-tab" type="button" role="tab" data-tab="performance" aria-controls="settingsPanel_performance" data-i18n="settings.tab.performance">Performance</button>
+            ${isBliss98Settings ? '<div class="settings-navigation-kit bliss98-ui">' : ''}
+            <div class="settings-tabs${isBliss98Settings ? ' b98-tabs' : ''}" role="tablist" aria-label="Settings" data-i18n-aria="app.settings">
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="general" aria-controls="settingsPanel_general" data-i18n="settings.tab.general">General</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" id="settingsTab_user" type="button" role="tab" data-tab="user" aria-controls="settingsPanel_user" data-i18n="settings.tab.user">User</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="language" aria-controls="settingsPanel_language" data-i18n="settings.tab.language">Language</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="appearance" aria-controls="settingsPanel_appearance" data-i18n="settings.tab.appearance">Appearance</button>
+              ${isBlissOS() ? `<button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="dock" aria-controls="settingsPanel_dock" data-i18n="${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'settings.tab.controlStrip' : 'settings.tab.dock'}">${state.settings.theme === 'blissos' && !state.settings.blissosAqua ? 'Control Strip' : 'Dock'}</button>` : ''}
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="system" aria-controls="settingsPanel_system" data-i18n="settings.tab.system">System</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="sound" aria-controls="settingsPanel_sound" data-i18n="settings.tab.sound">Sounds</button>
+              <button class="settings-tab${isBliss98Settings ? ' b98-tab' : ''}" type="button" role="tab" data-tab="performance" aria-controls="settingsPanel_performance" data-i18n="settings.tab.performance">Performance</button>
             </div>
+            ${isBliss98Settings ? '</div>' : ''}
             <div class="settings-panels">
               <div class="settings-panel" role="tabpanel" data-tab="general" id="settingsPanel_general">
                 <div class="settings-general">
@@ -19792,12 +20708,12 @@ Eu sou o buffalo branco extinto`
                     <div class="tiny" data-i18n="settings.languageDesc">Choose your language for BlissOS.</div>
                   </div>
                 </div>
-                <div class="settings-actions">
-                  <button class="btn bevel" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
-                  <button class="btn bevel" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
+                <div class="settings-actions settings-language-actions ${languageRootClass}">
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
                 </div>
               </div>
-              <div class="settings-panel" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
+              <div class="settings-panel settings-appearance-kit ${appearanceRootClass}" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
                 <div class="settings-panel-header">
                   <div class="settings-panel-icon">
                     <img class="pixel" src="./assets/themes/bliss98/icons/appearance.png" data-settings-icon="appearance.png" width="48" height="48" alt="" />
@@ -19812,50 +20728,50 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.blissosAccent.title">Accent Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.blissosAccent.desc">Choose this system’s accent color.</p>
                   <div class="settings-actions color-swatches">
-                    <div class="accent-swatch" data-set-blissos-accent="multicolor">
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="multicolor">
                       <div class="color-circle multicolor"></div>
                       <span data-i18n="blissosAccent.multicolor">Multicolor</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="blue">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="blue">
                       <div class="color-circle blue"></div>
                       <span data-i18n="blissosAccent.blue">Blue</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="teal">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="teal">
                       <div class="color-circle teal"></div>
                       <span data-i18n="blissosAccent.teal">Teal</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="purple">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="purple">
                       <div class="color-circle purple"></div>
                       <span data-i18n="blissosAccent.purple">Purple</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="pink">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="pink">
                       <div class="color-circle pink"></div>
                       <span data-i18n="blissosAccent.pink">Pink</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="rose">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="rose">
                       <div class="color-circle rose"></div>
                       <span data-i18n="blissosAccent.rose">Rose</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="red">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="red">
                       <div class="color-circle red"></div>
                       <span data-i18n="blissosAccent.red">Red</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="orange">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="orange">
                       <div class="color-circle orange"></div>
                       <span data-i18n="blissosAccent.orange">Orange</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="yellow">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="yellow">
                       <div class="color-circle yellow"></div>
                       <span data-i18n="blissosAccent.yellow">Yellow</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="green">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="green">
                       <div class="color-circle green"></div>
                       <span data-i18n="blissosAccent.green">Green</span>
-                    </div>
-                    <div class="accent-swatch" data-set-blissos-accent="graphite">
+                    </button>
+                    <button class="accent-swatch ${appearanceButtonClass}" type="button" aria-pressed="false" data-set-blissos-accent="graphite">
                       <div class="color-circle graphite"></div>
                       <span data-i18n="blissosAccent.graphite">Graphite</span>
-                    </div>
+                    </button>
                   </div>
                 </div>                ` : ''}
 
@@ -19932,63 +20848,63 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.titlebar.title">Window Title Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.titlebar.desc">Choose the color of the window title bars.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-titlebar="defaultBlue">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="defaultBlue">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#000080,#1084d0);"></span>
                       <span data-i18n="titlebar.defaultBlue">Blue</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="pinkLight">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="pinkLight">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f6a6cf,#e46aa9);"></span>
                       <span data-i18n="titlebar.pinkLight">Pink</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="purple">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="purple">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#7b2cbf,#5a189a);"></span>
                       <span data-i18n="titlebar.purple">Purple</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="red">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="red">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#cc2f2f,#9a1f1f);"></span>
                       <span data-i18n="titlebar.red">Red</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="orange">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="orange">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f08a24,#d16002);"></span>
                       <span data-i18n="titlebar.orange">Orange</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="yellow">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="yellow">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#f2d53c,#d4b118);"></span>
                       <span data-i18n="titlebar.yellow">Yellow</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="green">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="green">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#2fa44f,#1f7f39);"></span>
                       <span data-i18n="titlebar.green">Green</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="graphite">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="graphite">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#6b6f78,#4f545d);"></span>
                       <span data-i18n="titlebar.graphite">Graphite</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="purpleDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="purpleDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#3a1c5a,#1b0f30);"></span>
                       <span data-i18n="titlebar.purpleDark">Dark Purple</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="offWhite">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="offWhite">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#e6e6e6,#cfcfcf);"></span>
                       <span data-i18n="titlebar.offWhite">Off-white</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="greenDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="greenDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#1b4a2a,#0e2e1a);"></span>
                       <span data-i18n="titlebar.greenDark">Dark Green</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="redDark">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="redDark">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#5a1a1a,#2f0b0b);"></span>
                       <span data-i18n="titlebar.redDark">Dark Red</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="scarbliss">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="scarbliss">
                       <span class="titlebar-swatch" style="background:radial-gradient(circle at 22% 32%, rgba(190,18,18,0.95) 0 3px, transparent 4px),radial-gradient(circle at 54% 68%, rgba(164,8,8,0.86) 0 2px, transparent 3px),radial-gradient(circle at 84% 26%, rgba(150,8,8,0.82) 0 2px, transparent 3px),linear-gradient(90deg,#090909,#000000);"></span>
                       <span data-i18n="titlebar.scarbliss">ScarBliss</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="blank">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="blank">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#b6b6b6,#c9c9c9);"></span>
                       <span data-i18n="titlebar.blank">Blank</span>
                     </button>
-                    <button class="btn bevel" type="button" data-set-titlebar="xpBlue">
+                    <button class="btn bevel ${appearanceButtonClass}" type="button" data-set-titlebar="xpBlue">
                       <span class="titlebar-swatch" style="background:linear-gradient(90deg,#0a246a,#3a6ea5);"></span>
                       <span data-i18n="titlebar.xpBlue">XP Blue</span>
                     </button>
@@ -20000,43 +20916,43 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.bliss98Accent.title">Accent Color</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.bliss98Accent.desc">Choose the highlight color for menus and selections.</p>
                   <div class="settings-accent98-grid">
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="classic">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="classic">
                       <span class="accent98-square classic"></span>
                       <span data-i18n="bliss98Accent.classic">Classic Blue</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="teal">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="teal">
                       <span class="accent98-square teal"></span>
                       <span data-i18n="bliss98Accent.teal">Teal</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="green">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="green">
                       <span class="accent98-square green"></span>
                       <span data-i18n="bliss98Accent.green">Green</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="purple">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="purple">
                       <span class="accent98-square purple"></span>
                       <span data-i18n="bliss98Accent.purple">Purple</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="pink">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="pink">
                       <span class="accent98-square pink"></span>
                       <span data-i18n="bliss98Accent.pink">Pink</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="rose">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="rose">
                       <span class="accent98-square rose"></span>
                       <span data-i18n="bliss98Accent.rose">Rose</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="red">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="red">
                       <span class="accent98-square red"></span>
                       <span data-i18n="bliss98Accent.red">Red</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="orange">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="orange">
                       <span class="accent98-square orange"></span>
                       <span data-i18n="bliss98Accent.orange">Orange</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="yellow">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="yellow">
                       <span class="accent98-square yellow"></span>
                       <span data-i18n="bliss98Accent.yellow">Yellow</span>
                     </button>
-                    <button class="btn bevel accent98-swatch" type="button" data-set-bliss98-accent="graphite">
+                    <button class="b98-button accent98-swatch" type="button" data-set-bliss98-accent="graphite">
                       <span class="accent98-square graphite"></span>
                       <span data-i18n="bliss98Accent.graphite">Graphite</span>
                     </button>
@@ -20047,13 +20963,13 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.darkMode.title">Dark Mode</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.darkMode.desc">Makes this system darker and easier on the eyes.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
+                    <button class="${appearanceToggleClass}" type="button" aria-pressed="${state.settings.darkMode ? 'true' : 'false'}" data-set-darkmode="on"><span data-i18n="settings.darkMode.on">On</span></button>
+                    <button class="${appearanceToggleClass}" type="button" aria-pressed="${state.settings.darkMode ? 'false' : 'true'}" data-set-darkmode="off"><span data-i18n="settings.darkMode.off">Off</span></button>
                   </div>
                 </div>
                 <div class="settings-block blissos-only settings-appearance-quick" id="settingsBlissOSDarkMode">
                   <label class="settings-appearance-toggle settings-aqua-check">
-                    <input type="checkbox" data-toggle-blissos-darkmode />
+                    <input class="${appearanceCheckboxClass}" type="checkbox" data-toggle-blissos-darkmode />
                     <span data-i18n="settings.darkMode.title">Dark Mode</span>
                   </label>
                 </div>
@@ -20063,13 +20979,13 @@ Eu sou o buffalo branco extinto`
                   <div class="wallpaper-mode-picker">
                     <strong class="wallpaper-mode-label" data-i18n="wallpaper.displayMode">Display mode</strong>
                     <div class="wallpaper-mode-options" role="group" aria-label="Display mode" data-i18n-aria="wallpaper.displayMode">
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
-                      <button class="btn bevel" type="button" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="fill" data-i18n="wallpaper.mode.fill">Fill</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="blur" data-i18n="wallpaper.mode.blur">Blur</button>
+                      <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
                   <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">◀</button>
+                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip" data-wallpaper-strip>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
@@ -20126,7 +21042,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="btn bevel wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">▶</button>
+                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>
                   </div>
                 </div>
               </div>
@@ -22432,7 +23348,8 @@ function refreshICalLanguage(win){
         if(menuToggle){
           const winEl = menuToggle.closest('.window');
           const menuKey = menuToggle.dataset.menu;
-          openWindowMenu(winEl, menuKey, menuToggle);
+          const sameMenu = state.menuOpen.winId === getWindowId(winEl) && state.menuOpen.menuKey === menuKey;
+          if(!sameMenu) openWindowMenu(winEl, menuKey, menuToggle, { openedByHover:true });
         }
       });
 
@@ -23949,6 +24866,10 @@ function smartFitWindowIfOverflow(winEl, mode = 'tabChange'){
   if(!appId || !w){
     return Promise.resolve(null);
   }
+  if(w.shaded) return Promise.resolve(getWindowRectFromState(w));
+  if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && winEl.classList.contains('b98-seeker-window')){
+    return Promise.resolve(getWindowRectFromState(w));
+  }
   const content = winEl.querySelector('.content');
   const overflow = getContentOverflow(content);
   if(!overflow.hasOverflow){
@@ -23987,6 +24908,10 @@ function scheduleOverflowFitPasses(winEl, mode = 'tabChange', delays = [0]){
       // Auto-fit windows only when the content actually overflows.
 function installAutoFitObserver(winEl, appId){
   if(!winEl || winEl.dataset.autoFitObserver) return;
+  // Settings changes its visible panel without changing the user's window geometry.
+  // Its content scrolls inside the existing window instead of triggering auto-fit.
+  if(appId === 'settings') return;
+  if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && winEl.classList.contains('b98-seeker-window')) return;
   const content = winEl.querySelector('.content');
   if(!content) return;
   const w = state.windows.get(appId);
@@ -24687,6 +25612,15 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         if(appId !== 'seeker' && typeof rememberSeekerRecent === 'function'){
           rememberSeekerRecent({ kind:app.category === 'game' ? 'game' : 'app', id:appId });
         }
+        if(appId === 'seeker' && document.body.dataset.theme === 'bliss98' && !state.windows.has('seeker') && !opts.seekerSection && typeof ensureSeekerState === 'function'){
+          const seekerState=ensureSeekerState();
+          seekerState.section=SEEKER_COMPUTER_SECTION;
+          seekerState.history=[SEEKER_COMPUTER_SECTION];
+          seekerState.historyIndex=0;
+          seekerState.search='';
+          seekerState.selectedKeys=[];
+          seekerState.selectedKey='';
+        }
         const deferReveal = !!opts.deferReveal;
         const mobileMusic = appId === 'music' && state.isMobile;
 
@@ -24697,12 +25631,17 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
             return openApp(appId, opts);
           }
           const wasMinimized = !!w.minimized;
+          const wasShaded = !!w.shaded;
           const el = document.getElementById(`win_${appId}`);
           if(wasMinimized && el){
             applyViewportSafeWindowRect(appId, w, el, w.lastRect || getWindowRectFromState(w));
             if(state.hiddenApps) state.hiddenApps.delete(appId);
           }
           w.minimized = false;
+          if(wasShaded){
+            if(state.hiddenApps) state.hiddenApps.delete(appId);
+            setWindowShade(appId, false, { focus:false });
+          }
           if(el){
             if(appId === 'contact' && typeof resetContactBookToDIEV === 'function') resetContactBookToDIEV(el);
             el.classList.remove('hidden');
@@ -24798,6 +25737,7 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           icon: app.icon,
           iconFile: iconFile || null,
           minimized: false,
+          shaded: false,
           fit: false,
           prevRect: null,
           left: rect.left,
@@ -24911,6 +25851,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         renderTaskButtons();
         
         if(el){
+          el._puiWindowControlObserver?.disconnect();
+          delete el._puiWindowControlObserver;
           const origin = w.animationOriginEl && w.animationOriginEl.isConnected
             ? w.animationOriginEl
             : (w.animationOriginKind === 'dock' ? document.querySelector(`#blissosDock [data-dock-win-id="${appId}"]`)
@@ -24939,6 +25881,14 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
       function minimizeApp(appId){
         const w = state.windows.get(appId);
         if(!w) return;
+        if(isPlatinumSystemMenu()){
+          if(getPlatinumWindowShellCapability(appId) === 'skeuomorphic'){
+            minimizePlatinumSkeuomorphicWindow(appId);
+          } else {
+            setWindowShade(appId);
+          }
+          return;
+        }
         playSfx('windowMinimize');
         // BlissOS specific minimise: use genie animation to dock
         // Use state.settings.theme rather than checking the DOM attribute, as
@@ -24971,6 +25921,217 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
         renderTaskButtons();
         updateBlissOSActiveApp();
       }
+
+function getPlatinumWindowShadeHeight(winEl){
+  if(!winEl) return 24;
+  const winRect = winEl.getBoundingClientRect();
+  const selectors = ['> .frame > .titlebar'];
+  let bottom = 0;
+  for(const selector of selectors){
+    const element = selector.startsWith('>')
+      ? winEl.querySelector(`:scope ${selector}`)
+      : winEl.querySelector(selector);
+    const rect = element?.getBoundingClientRect();
+    if(rect?.height) bottom = Math.max(bottom, rect.bottom - winRect.top);
+  }
+  const frame = winEl.querySelector(':scope > .frame');
+  const trailingFrameSpace = selectors[0].startsWith('>')
+    ? Number.parseFloat(getComputedStyle(frame || winEl).paddingBottom) || 0
+    : 0;
+  return Math.max(22, Math.ceil(bottom + trailingFrameSpace + 1));
+}
+
+function markWindowShadeHidden(element){
+  if(!element) return;
+  element.dataset.puiShadeHidden = '1';
+  element.setAttribute('aria-hidden', 'true');
+}
+
+function clearWindowShadeHidden(winEl){
+  winEl?.querySelectorAll('[data-pui-shade-hidden="1"]').forEach(element=>{
+    if(element.getAttribute('aria-hidden') === 'true') element.removeAttribute('aria-hidden');
+    delete element.dataset.puiShadeHidden;
+  });
+}
+
+function getPlatinumWindowShellCapability(appId, winEl = document.getElementById(`win_${appId}`)){
+  const app = APPS.find(candidate=>candidate.id === appId);
+  if(app?.windowShellCapability === 'skeuomorphic' || app?.game?.runtime?.windowShell === true) return 'skeuomorphic';
+  if(winEl?.dataset?.windowShellCapability === 'skeuomorphic') return 'skeuomorphic';
+  return 'conventional';
+}
+
+function minimizePlatinumSkeuomorphicWindow(appId){
+  const w = state.windows.get(appId);
+  const winEl = document.getElementById(`win_${appId}`);
+  if(!w || !winEl || w.minimized) return false;
+
+  playSfx('windowMinimize');
+  w.lastRect = getWindowRectFromState(w);
+  w.minimized = true;
+  winEl.classList.add('hidden');
+  setGameRuntimeFocused(appId, false);
+  notifyGameRuntimeLifecycle(appId, 'minimize');
+
+  if(state.activeWindowId === appId){
+    winEl.classList.remove('active');
+    winEl.dataset.active = '0';
+    state.activeWindowId = null;
+    if(state.activeAppId === appId) state.activeAppId = 'bliss';
+    const next = Array.from(state.windows.values())
+      .filter(candidate=>candidate.id !== appId && !candidate.minimized && !candidate.shaded && !document.getElementById(`win_${candidate.id}`)?.classList.contains('hidden'))
+      .sort((a,b)=>b.z - a.z)[0];
+    if(next) focusWindow(next.id);
+    else notifyGameRuntimeWindowFocusChange();
+  }
+
+  renderTaskButtons();
+  updateBlissOSActiveApp();
+  return true;
+}
+
+function syncPlatinumWindowControls(winEl){
+  if(!winEl?.matches?.('.window')) return;
+  window.syncPlatinumWindowControls = syncPlatinumWindowControls;
+  if(!document.body._puiWindowShadeThemeObserver){
+    const observer = new MutationObserver(()=>{
+      document.querySelectorAll('.window').forEach(syncPlatinumWindowControls);
+    });
+    observer.observe(document.body, { attributes:true, attributeFilter:['data-theme', 'data-blissos-style'] });
+    document.body._puiWindowShadeThemeObserver = observer;
+  }
+  const classic = document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]');
+  const appId = winEl.id.replace(/^win_/, '');
+  const wstate = state.windows.get(appId);
+  const shadeControls = winEl.querySelectorAll('[data-action="shade"]');
+  if(!classic){
+    winEl.classList.remove('pui-window-shell', 'pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    winEl.querySelectorAll('.title-controls').forEach(group=>{
+      const max = group.querySelector('[data-action="max"]');
+      if(!max || group.querySelector('[data-action="min"]')) return;
+      const min = document.createElement(max.tagName.toLowerCase());
+      if(min instanceof HTMLButtonElement) min.type = 'button';
+      min.className = 'wctl bevel';
+      min.dataset.action = 'min';
+      min.title = t('win.minimize');
+      min.setAttribute('aria-label', t('win.minimize'));
+      min.textContent = '_';
+      group.insertBefore(min, max);
+    });
+    shadeControls.forEach(control=>control.remove());
+    winEl.querySelectorAll('.pui-window-controls').forEach(group=>group.classList.remove('pui-window-controls'));
+    if(wstate?.shaded){
+      wstate.shaded = false;
+      applyViewportSafeWindowRect(wstate.id, wstate, winEl, getWindowRectFromState(wstate));
+      if(!state.activeWindowId) focusWindow(wstate.id);
+    }
+    return;
+  }
+
+  if(getPlatinumWindowShellCapability(appId, winEl) === 'skeuomorphic'){
+    winEl.classList.remove('pui-window-shell', 'pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    shadeControls.forEach(control=>control.remove());
+    winEl.querySelectorAll('.pui-window-controls').forEach(group=>group.classList.remove('pui-window-controls'));
+    if(wstate?.shaded){
+      wstate.shaded = false;
+      applyViewportSafeWindowRect(wstate.id, wstate, winEl, getWindowRectFromState(wstate));
+      if(!state.activeWindowId) focusWindow(wstate.id);
+    }
+    return;
+  }
+
+  winEl.classList.add('pui-window-shell');
+  const primary = winEl.querySelector(':scope > .frame > .titlebar > .title-controls')
+    || winEl.querySelector('.title-controls');
+  const groups = primary ? [primary] : [];
+
+  const title = winEl.querySelector(':scope > .frame > .titlebar .title-left strong')?.textContent?.trim() || winEl.id;
+  for(const group of groups){
+    group.classList.add('pui-window-controls');
+    group.querySelectorAll('[data-action="close"], [data-action="max"], [data-action="shade"]').forEach(control=>{
+      control.setAttribute('role', 'button');
+      control.tabIndex = 0;
+      if(control.dataset.action !== 'shade'){
+        control.setAttribute('aria-label', control.dataset.action === 'close' ? t('win.close') : t('win.maximize'));
+      }
+    });
+    let shade = group.querySelector('[data-action="shade"]');
+    if(!shade){
+      shade = group.querySelector('[data-action="min"]');
+      if(shade){
+        shade.dataset.action = 'shade';
+        shade.dataset.windowNoDrag = '1';
+        shade.classList.add('pui-window-control');
+        shade.removeAttribute('role');
+        shade.removeAttribute('tabindex');
+      }
+    }
+    if(!shade) continue;
+    const shaded = !!wstate?.shaded;
+    const label = t(shaded ? 'win.restoreShade' : 'win.shade');
+    shade.title = label;
+    shade.setAttribute('role', 'button');
+    shade.tabIndex = 0;
+    shade.setAttribute('aria-label', `${label} — ${title}`);
+    shade.setAttribute('aria-pressed', shaded ? 'true' : 'false');
+  }
+
+  winEl.querySelectorAll('[data-action="min"]').forEach(control=>control.remove());
+
+  if(!winEl._puiWindowControlObserver){
+    const observer = new MutationObserver(()=>syncPlatinumWindowControls(winEl));
+    observer.observe(winEl, { childList:true, subtree:true });
+    winEl._puiWindowControlObserver = observer;
+  }
+}
+
+function setWindowShade(appId, force = undefined, opts = {}){
+  const w = state.windows.get(appId);
+  const winEl = document.getElementById(`win_${appId}`);
+  if(!w || !winEl || !document.body.matches('[data-theme="blissos"][data-blissos-style="classic"]') || getPlatinumWindowShellCapability(appId, winEl) === 'skeuomorphic') return false;
+  const shaded = force === undefined ? !w.shaded : !!force;
+  if(shaded === !!w.shaded) return true;
+  if(shaded){
+    const hasOwnedModal = Array.from(document.querySelectorAll('dialog[open][aria-modal="true"]'))
+      .some(dialog=>dialog.dataset.ownerWindowId === winEl.id);
+    if(hasOwnedModal) return false;
+    w.shaded = true;
+    winEl.classList.add('pui-window-shaded');
+    winEl.style.setProperty('--pui-window-shaded-height', `${getPlatinumWindowShadeHeight(winEl)}px`);
+    markWindowShadeHidden(winEl.querySelector('.content'));
+    markWindowShadeHidden(winEl.querySelector('.menubar'));
+    markWindowShadeHidden(winEl.querySelector('.menu-drop'));
+    if(state.activeWindowId === appId){
+      setGameRuntimeFocused(appId, false, 'window-shade');
+      winEl.classList.remove('active');
+      winEl.dataset.active = '0';
+      state.activeWindowId = null;
+      if(state.activeAppId === appId) state.activeAppId = 'bliss';
+      const next = Array.from(state.windows.values())
+        .filter(candidate=>candidate.id !== appId && !candidate.minimized && !candidate.shaded && !document.getElementById(`win_${candidate.id}`)?.classList.contains('hidden'))
+        .sort((a,b)=>b.z - a.z)[0];
+      if(next) focusWindow(next.id);
+      else notifyGameRuntimeWindowFocusChange();
+      const activeElement = document.activeElement;
+      if(activeElement && winEl.contains(activeElement)) activeElement.blur?.();
+    }
+  } else {
+    w.shaded = false;
+    winEl.classList.remove('pui-window-shaded');
+    winEl.style.removeProperty('--pui-window-shaded-height');
+    clearWindowShadeHidden(winEl);
+    applyViewportSafeWindowRect(appId, w, winEl, getWindowRectFromState(w));
+    if(opts.focus !== false) focusWindow(appId);
+  }
+  syncPlatinumWindowControls(winEl);
+  renderTaskButtons();
+  updateBlissOSActiveApp();
+  return true;
+}
 
 function hasCompactNativeGameFit(winEl){
   return Boolean(winEl?.matches('.game-window-independent:is(#win_snake, #win_minesweeper):not(.mobile-game)'));
@@ -25142,6 +26303,7 @@ function suppressNextSyntheticClick(){
 function toggleFitWindow(appId) {
   const w = state.windows.get(appId);
   if(!w) return;
+  if(w.shaded) setWindowShade(appId, false);
   const winEl = document.getElementById(`win_${appId}`);
   if(!winEl) return;
   const btn = winEl.querySelector('.wctl[data-action="max"]');
@@ -25194,6 +26356,16 @@ function toggleFitWindow(appId) {
 
       function focusWindow(appId) {
         if (!state.windows.has(appId)) return;
+        if(document.body.dataset.theme === 'bliss98' && appId !== 'seeker'){
+          if(state.menuOpen?.winId === 'seeker') closeWindowMenu();
+          if(state.activeWindowId === 'seeker'){
+            const seekerShell=document.querySelector('#win_seeker [data-seeker-shell="1"]');
+            seekerShell?.querySelector('[data-seeker-address-menu="1"]')?.classList.add('hidden');
+            seekerShell?.querySelector('[data-seeker-address-toggle]')?.setAttribute('aria-expanded','false');
+            seekerShell?.querySelector('.b98-seeker-view-menu')?.classList.add('hidden');
+            seekerShell?.querySelector('[data-seeker-views-toggle]')?.setAttribute('aria-expanded','false');
+          }
+        }
         const w = state.windows.get(appId);
         const winEl = document.getElementById('win_' + appId);
         
@@ -25236,7 +26408,7 @@ function toggleFitWindow(appId) {
         // Reconcile runtime focus even when this window is already active.
         // A runtime can have lost its own focus while the active window id
         // stayed unchanged (for example, after the input shield took a gesture).
-        setGameRuntimeFocused(appId, true);
+        if(!w.shaded) setGameRuntimeFocused(appId, true);
         notifyGameRuntimeWindowFocusChange();
 
         // BlissOS: atualizar app ativo no menu bar
@@ -25512,6 +26684,9 @@ function toggleFitWindow(appId) {
             pauseGameRuntimeForShell(appDefinition.id, 'minimize');
             notifyGameRuntimeLifecycle(appDefinition.id, 'minimize');
           }
+          else if(wstate.shaded){
+            setGameRuntimeFocused(appDefinition.id, false, 'window-shade');
+          }
           else if(gameRuntimeBrowserUnavailable){
             setGameRuntimeFocused(appDefinition.id, false, 'browser-unavailable');
             pauseGameRuntimeForShell(appDefinition.id, 'browser-unavailable');
@@ -25532,6 +26707,8 @@ function toggleFitWindow(appId) {
       function createWindowElement(wstate){
         const appId = wstate.id;
         const appDefinition = APPS.find(app => app.id === appId);
+        const bliss98Seeker = appId === 'seeker' && document.body.dataset.theme === 'bliss98';
+        const showSeekerBrandAnimation = bliss98Seeker && state.animations !== false && !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         const mobileStandaloneGame = !!appDefinition?.game?.runtime?.mobileFullscreen && typeof isMobileGameMode === 'function' && isMobileGameMode();
         if(appId === 'games' && state.games.view === 'list'){
           state.games.page = 'home';
@@ -25542,6 +26719,9 @@ function toggleFitWindow(appId) {
         const el = document.createElement('div');
         el.className = 'window';
         el.dataset.windowControls = wstate.windowControls || appDefinition?.windowControls || 'default';
+        el.dataset.windowShellCapability = appDefinition?.windowShellCapability === 'skeuomorphic' || appDefinition?.game?.runtime?.windowShell === true
+          ? 'skeuomorphic'
+          : 'conventional';
         if(appDefinition?.game?.runtime?.windowShell) el.classList.add('game-window-independent');
         if(appId === 'music' && state.isMobile) el.classList.add('music-mobile-window');
         if(wstate.kind) el.classList.add(`win-${wstate.kind}`);
@@ -25602,6 +26782,18 @@ function toggleFitWindow(appId) {
               ? `<div class="trash-actions">
                   <button class="btn bevel" type="button" data-trash-action="empty">${t('dialog.trash.emptyAction')}</button>
                 </div>`
+              : bliss98Seeker
+              ? `<div class="menubar b98-seeker-menubar" role="menubar" aria-label="${t('seeker.menuBar')}">
+                  <span data-menu="file" data-i18n="seeker.menu.file" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.file')}</span>
+                  <span data-menu="edit" data-i18n="seeker.menu.edit" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.edit')}</span>
+                  <span data-menu="view" data-i18n="seeker.menu.view" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.view')}</span>
+                  <span data-menu="go" data-i18n="seeker.menu.go" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.go')}</span>
+                  <span data-menu="places" data-i18n="seeker.menu.places" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.places')}</span>
+                  <span data-menu="tools" data-i18n="seeker.menu.tools" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.tools')}</span>
+                  <span data-menu="help" data-i18n="seeker.menu.help" role="menuitem" tabindex="0" aria-haspopup="menu">${t('seeker.menu.help')}</span>
+                  <span class="b98-seeker-brand" aria-hidden="true">${showSeekerBrandAnimation ? '<img src="./assets/shared/animations/3drotate.gif" alt="" width="18" height="18" />' : ''}</span>
+                </div>
+                <div class="menu-drop hidden" role="menu"></div>`
               : `<div class="menubar">
                   <span data-menu="file" data-i18n="menubar.file">${t('menubar.file')}</span>
                   <span data-menu="edit" data-i18n="menubar.edit">${t('menubar.edit')}</span>
@@ -25646,6 +26838,7 @@ function toggleFitWindow(appId) {
           }
         }
         if(appId === 'contact') bindContactBookWindow(el);
+        syncPlatinumWindowControls(el);
 
         // Focus at pointerdown, including on window controls. Capture phase lets
         // the window activate even if an inner control handles pointerdown itself.
@@ -25668,7 +26861,7 @@ function toggleFitWindow(appId) {
         });
         el.addEventListener('click', (e)=>{
           const actTarget = getEventTargetEl(e);
-          const act = actTarget ? actTarget.dataset?.action : null;
+          const act = actTarget?.closest?.('[data-action]')?.dataset?.action || null;
           if(!act) return;
           if(el.dataset.touchActionHandled === '1'){
             delete el.dataset.touchActionHandled;
@@ -25680,11 +26873,12 @@ function toggleFitWindow(appId) {
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
           if(act==='max') toggleFitWindow(appId);
+          if(act==='shade') setWindowShade(appId);
         });
         el.addEventListener('pointerup', (e)=>{
           if(e.pointerType !== 'touch') return;
           const actTarget = getEventTargetEl(e);
-          const act = actTarget ? actTarget.dataset?.action : null;
+          const act = actTarget?.closest?.('[data-action]')?.dataset?.action || null;
           if(!act) return;
           e.preventDefault();
           e.stopPropagation();
@@ -25695,6 +26889,13 @@ function toggleFitWindow(appId) {
           if(act==='close') closeApp(appId);
           if(act==='min') minimizeApp(appId);
           if(act==='max') toggleFitWindow(appId);
+          if(act==='shade') setWindowShade(appId);
+        });
+        el.addEventListener('keydown', event=>{
+          const control = event.target?.closest?.('.wctl[role="button"]:not(button)');
+          if(!control || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          control.click();
         });
 
         makeDraggable(el, appId);
@@ -25759,6 +26960,7 @@ function toggleFitWindow(appId) {
         // Contacts redraws its book DOM, and Media Player switches visible titlebars.
         // Delegate their drag gestures from the persistent window.
         const isRuntimeErrorDialog = appId === 'runtime-error-dialog';
+        const isBlissUniversalDialog = appId === 'bliss-universal-dialog';
         const dragSurface = appId === 'contact' || appId === 'mediaplayer'
           ? winEl : winEl.querySelector('[data-drag="1"]');
         const artworkDragHandle = appId === 'contact'
@@ -25797,7 +26999,7 @@ function toggleFitWindow(appId) {
             winEl.style.zIndex = String(Math.max(2147483646, Number(winEl.style.zIndex) || 0));
             if(winEl.parentNode) winEl.parentNode.appendChild(winEl);
             try{ winEl.focus({ preventScroll:true }); }catch{}
-          } else {
+          } else if(!isBlissUniversalDialog) {
             try{ focusWindow(appId); } catch {}
           }
 
@@ -25823,7 +27025,7 @@ function toggleFitWindow(appId) {
 
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
-          if(isRuntimeErrorDialog){
+          if(isRuntimeErrorDialog || isBlissUniversalDialog){
             const desktopArea = document.getElementById('desktopArea')?.getBoundingClientRect();
             const area = desktopArea || { left:0, top:0, right:window.innerWidth, bottom:window.innerHeight };
             const rect = winEl.getBoundingClientRect();
@@ -25878,6 +27080,7 @@ function toggleFitWindow(appId) {
       }
 
       window.makeBlissRuntimeErrorDialogDraggable = dialog=>makeDraggable(dialog, 'runtime-error-dialog');
+      window.makeBlissUniversalDialogDraggable = dialog=>makeDraggable(dialog, 'bliss-universal-dialog');
 
       function makeResizable(winEl, appId){
         if(appId === 'ical' && state.isMobile) return;
@@ -25921,6 +27124,7 @@ function toggleFitWindow(appId) {
         }
 
         function beginResize(e, resizeDir){
+          if(state.windows.get(appId)?.shaded) return;
           if(appId === 'ical' && state.isMobile) return;
           if(e.pointerType === 'mouse' && e.button !== 0) return;
           e.preventDefault();
@@ -25971,6 +27175,14 @@ function toggleFitWindow(appId) {
 
         function onPointerMove(e){
           if(!resizing) return;
+          if(state.windows.get(appId)?.shaded){
+            resizing = false;
+            document.body.classList.remove('dragging');
+            winEl.removeEventListener('pointermove', onPointerMove);
+            winEl.removeEventListener('pointerup', onPointerUp);
+            winEl.removeEventListener('pointercancel', onPointerUp);
+            return;
+          }
           if(pointerId !== null && e.pointerId !== pointerId) return;
           e.preventDefault();
 
@@ -26207,6 +27419,7 @@ function toggleFitWindow(appId) {
         // Mouse hover cursor change near edges
         winEl.addEventListener('mousemove', (e)=>{
           if(resizing) return;
+          if(state.windows.get(appId)?.shaded){ winEl.style.cursor = ''; return; }
           if(appId === 'ical' && state.isMobile){ winEl.style.cursor = ''; return; }
           // don't override cursor on controls/titlebar
           const cursorTarget = getEventTargetEl(e);
@@ -26227,6 +27440,7 @@ function toggleFitWindow(appId) {
         // Edge/corner resize start
         winEl.addEventListener('pointerdown', (e)=>{
           if(resizing) return;
+          if(state.windows.get(appId)?.shaded) return;
           // ignore titlebar drag and window control clicks
           const cursorTarget = getEventTargetEl(e);
           if(cursorTarget && cursorTarget.closest && (cursorTarget.closest('.titlebar') || cursorTarget.closest('.wctl'))) return;
@@ -26240,6 +27454,7 @@ function toggleFitWindow(appId) {
         // Keep the existing bottom-right handle resize too
         if(handle){
           handle.addEventListener('pointerdown', (e)=>{
+            if(state.windows.get(appId)?.shaded) return;
             // If we already started edge resize, ignore
             if(resizing) return;
             beginResize(e, 'se');
@@ -26761,8 +27976,8 @@ function toggleFitWindow(appId) {
 
       function buildTaskButtonsSignature(wins){
         const parts = wins.map(w => {
-          const active = (state.activeWindowId === w.id && !w.minimized) ? 1 : 0;
-          return `${w.id}~${w.title}~${active}~${w.minimized ? 1 : 0}~${w.icon || ''}~${w.iconFile || ''}`;
+          const active = (state.activeWindowId === w.id && !w.minimized && !w.shaded) ? 1 : 0;
+          return `${w.id}~${w.title}~${active}~${w.minimized ? 1 : 0}~${w.shaded ? 1 : 0}~${w.icon || ''}~${w.iconFile || ''}`;
         });
         return `${state.settings.theme}|${state.lang}|${parts.join('||')}`;
       }
@@ -26820,7 +28035,7 @@ function toggleFitWindow(appId) {
           // Reconcile the visual state even when the button markup is reused.
           host.querySelectorAll('.task-item').forEach(btn => {
             const win = state.windows.get(btn.dataset.taskId);
-            const isActive = !!win && !win.minimized && state.activeWindowId === win.id;
+            const isActive = !!win && !win.minimized && !win.shaded && state.activeWindowId === win.id;
             btn.classList.toggle('pressed', isActive);
           });
           renderBlissOSDock();
@@ -26833,7 +28048,7 @@ function toggleFitWindow(appId) {
           b.className = 'btn bevel task-item';
           b.id = `task_${w.id}`;
           b.dataset.taskId = w.id;
-          const isActive = (state.activeWindowId === w.id && !w.minimized);
+          const isActive = (state.activeWindowId === w.id && !w.minimized && !w.shaded);
           if(isActive) b.classList.add('pressed');
           b.style.maxWidth = '240px';
           b.style.overflow = 'hidden';
@@ -26846,7 +28061,7 @@ function toggleFitWindow(appId) {
           b.addEventListener('click', (e)=>{
             e.stopPropagation();
             closeStartMenu();
-            if(w.minimized){
+            if(w.minimized || w.shaded){
               restoreWindow(w.id);
               focusWindow(w.id);
             } else if(state.activeWindowId === w.id){
@@ -27432,7 +28647,12 @@ function applyViewportSafeWindowRect(appId, w, winEl, preferredRect = null){
 
 function restoreWindow(appId){
   const w = state.windows.get(appId);
-  if(!w || !w.minimized) return;
+  if(!w) return;
+  if(w.shaded){
+    setWindowShade(appId, false);
+    return;
+  }
+  if(!w.minimized) return;
   playSfx('windowRestore');
   // BlissOS specific restore: use genie animation from dock
   // Check state.settings.theme instead of DOM attribute for reliability
@@ -28600,7 +29820,7 @@ function restoreFromDock(appId){
 
 function hideAppWindows(appId){
   const w = state.windows.get(appId);
-  if(!w || w.minimized) return;
+  if(!w || w.minimized || w.shaded) return;
   state.hiddenApps.add(appId);
   minimizeApp(appId);
 }
@@ -28608,7 +29828,7 @@ function hideAppWindows(appId){
 function hideOtherApps(activeAppId){
   state.windows.forEach((w, id)=>{
     if(id === activeAppId) return;
-    if(!w.minimized){
+    if(!w.minimized && !w.shaded){
       state.hiddenApps.add(id);
       minimizeApp(id);
     }
@@ -28618,7 +29838,7 @@ function hideOtherApps(activeAppId){
 function showHiddenApps(){
   Array.from(state.hiddenApps).forEach(appId => {
     const w = state.windows.get(appId);
-    if(!w || !w.minimized){
+    if(!w || (!w.minimized && !w.shaded)){
       state.hiddenApps.delete(appId);
       return;
     }
@@ -29134,8 +30354,7 @@ document.addEventListener('scroll', event => {
         if(trashBtn && trashBtn.dataset){
           const action = trashBtn.dataset.trashAction;
           if(action === 'empty'){
-            emptyTrash();
-            state.trashSelection = new Set();
+            requestEmptyTrashConfirmation(trashBtn.closest('.window'));
           }
           return;
         }
@@ -29275,7 +30494,8 @@ document.addEventListener('scroll', event => {
           const winEl = menuToggle.closest('.window');
           const menuKey = menuToggle.dataset.menu;
           if(state.menuOpen && state.menuOpen.winId === getWindowId(winEl) && state.menuOpen.menuKey === menuKey){
-            closeWindowMenu();
+            if(state.menuOpen.openedByHover) state.menuOpen.openedByHover = false;
+            else closeWindowMenu();
           } else {
             openWindowMenu(winEl, menuKey, menuToggle);
           }
@@ -32480,8 +33700,9 @@ window.addEventListener('resize', ()=>{
 
   function open({ type, title, message, icon, owner, modal = false, actions = families[type],
     defaultAction, cancelAction, opener = document.activeElement, available = () => true,
-    translate = key => key, value = '' }) {
+    translate = key => key, value = '', presentation = 'platinum' }) {
     if (!Object.hasOwn(families, type) || !actions?.length) throw new TypeError('Invalid dialog family or actions');
+    if (!['platinum', 'bliss98'].includes(presentation)) throw new TypeError('Invalid dialog presentation');
     const resolveLabel = id => translate('dialogs.' + id);
     const destructive = new Set(['delete', 'discard']);
     if (cancelAction === undefined) {
@@ -32493,10 +33714,14 @@ window.addEventListener('resize', ()=>{
       actions.find(id => id !== cancelAction && safe(id)) || actions.find(safe);
     const dialog = document.createElement('dialog');
     const id = 'bliss-universal-dialog-' + ++sequence;
-    dialog.className = 'bliss-universal-dialog platinum-ui';
+    dialog.className = presentation === 'bliss98'
+      ? 'bliss-universal-dialog bliss98-ui b98-universal-dialog'
+      : 'bliss-universal-dialog platinum-ui';
     dialog.dataset.dialogType = type;
+    dialog.dataset.dialogPresentation = presentation;
     dialog.setAttribute('aria-labelledby', id);
     dialog.setAttribute('aria-describedby', id + '-message');
+    dialog.setAttribute('aria-modal', modal ? 'true' : 'false');
     if (type === 'error' || type === 'destructive') dialog.setAttribute('role', 'alertdialog');
     const heading = document.createElement('h2');
     heading.id = id;
@@ -32505,7 +33730,7 @@ window.addEventListener('resize', ()=>{
     body.id = id + '-message';
     body.textContent = message;
     const mark = document.createElement('span');
-    mark.className = 'bliss-universal-dialog-icon';
+    mark.className = 'bliss-universal-dialog-icon' + (presentation === 'bliss98' ? ' b98-universal-dialog-icon' : '');
     mark.setAttribute('aria-hidden', 'true');
     mark.textContent = icons[type] || '';
     if (icon) {
@@ -32517,6 +33742,10 @@ window.addEventListener('resize', ()=>{
     const footer = document.createElement('footer');
     const input = type === 'input' ? document.createElement('input') : null;
     const progress = type === 'progress' ? document.createElement('progress') : null;
+    const titlebar = presentation === 'bliss98' ? document.createElement('header') : null;
+    const content = presentation === 'bliss98' ? document.createElement('div') : null;
+    if (presentation === 'bliss98' && (input || progress)) mark.classList.add('b98-universal-dialog-icon-span');
+    let cleanupDrag = null;
     if (input) {
       input.className = 'pui-input';
       input.value = value;
@@ -32527,13 +33756,30 @@ window.addEventListener('resize', ()=>{
       progress.max = 100;
       progress.setAttribute('aria-label', title);
     }
-    dialog.append(heading, body, mark, ...(input ? [input] : []), ...(progress ? [progress] : []), footer);
+    if (titlebar) {
+      titlebar.className = 'titlebar b98-universal-dialog-titlebar';
+      titlebar.dataset.drag = '1';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'b98-window-control b98-universal-dialog-close';
+      close.dataset.action = 'close';
+      close.dataset.dialogClose = '1';
+      close.dataset.windowNoDrag = '1';
+      close.setAttribute('aria-label', translate('dialogs.close'));
+      titlebar.append(heading, close);
+      content.className = 'b98-universal-dialog-content';
+      content.append(mark, body, ...(input ? [input] : []), ...(progress ? [progress] : []));
+      dialog.append(titlebar, content, footer);
+    } else {
+      dialog.append(heading, body, mark, ...(input ? [input] : []), ...(progress ? [progress] : []), footer);
+    }
     const listeners = new AbortController();
     const buttons = new Map();
     let complete;
     let finished = false;
     let stackObserver;
     const ownerWindow = owner?.closest('.window') || owner;
+    if (ownerWindow?.id?.startsWith('win_')) dialog.dataset.ownerWindowId = ownerWindow.id;
     const result = new Promise(resolve => { complete = resolve; });
     const observer = new MutationObserver(() => {
       if (!dialog.isConnected) finish('dismissed');
@@ -32543,7 +33789,10 @@ window.addEventListener('resize', ()=>{
       if (!ownerWindow || !dialog.isConnected) return;
       const ownerZ = Number.parseFloat(getComputedStyle(ownerWindow).zIndex) || 0;
       const active = ownerWindow.classList.contains('active') || ownerWindow.dataset.active === '1';
-      dialog.style.zIndex = String(ownerZ + (active ? 1 : -1));
+      const ownerShaded = ownerWindow.classList.contains('pui-window-shaded');
+      dialog.style.zIndex = String(ownerZ + (active || ownerShaded ? 1 : -1));
+      const titlebar = dialog.querySelector('.b98-universal-dialog-titlebar');
+      if (titlebar) titlebar.dataset.ownerActive = active ? '1' : '0';
     }
     function finish(action) {
       if (finished) return;
@@ -32551,18 +33800,24 @@ window.addEventListener('resize', ()=>{
       observer.disconnect();
       stackObserver?.disconnect();
       listeners.abort();
+      cleanupDrag?.();
       const restore = dialog.contains(document.activeElement);
       if (dialog.open) dialog.close();
       dialog.remove();
-      if (restore && opener?.isConnected && !opener.closest('[hidden], .hidden, [inert]')) {
+      if (restore && opener?.isConnected && !opener.closest('[hidden], .hidden, [inert], .pui-window-shaded')) {
         opener.focus({ preventScroll: true });
+      } else if (restore && ownerWindow?.classList.contains('pui-window-shaded')) {
+        ownerWindow.querySelector('[data-action="shade"]')?.focus({ preventScroll: true });
       }
       complete({ action, ...(input && action === 'ok' ? { value: input.value } : {}) });
     }
     for (const action of actions) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'pui-button' + (action === primary ? ' pui-button-default' : '');
+      button.className = presentation === 'bliss98'
+        ? 'b98-button' + (action === primary ? ' b98-button-default' : '')
+        : 'pui-button' + (action === primary ? ' pui-button-default' : '');
+      button.dataset.dialogAction = action;
       button.textContent = resolveLabel(action);
       button.addEventListener('click', () => finish(action), { signal: listeners.signal });
       buttons.set(action, button);
@@ -32571,6 +33826,9 @@ window.addEventListener('resize', ()=>{
     dialog.addEventListener('cancel', event => {
       event.preventDefault();
       if (cancelAction) finish(cancelAction);
+    }, { signal: listeners.signal });
+    titlebar?.querySelector('[data-dialog-close]')?.addEventListener('click', () => {
+      finish(cancelAction || 'dismissed');
     }, { signal: listeners.signal });
     dialog.addEventListener('close', () => finish('dismissed'), { signal: listeners.signal });
     dialog.addEventListener('keydown', event => {
@@ -32594,6 +33852,9 @@ window.addEventListener('resize', ()=>{
       if (modal) dialog.showModal();
       else dialog.show();
       (input || buttons.get(primary) || footer.firstElementChild).focus();
+      if (presentation === 'bliss98' && typeof window.makeBlissUniversalDialogDraggable === 'function') {
+        cleanupDrag = window.makeBlissUniversalDialogDraggable(dialog);
+      }
       if (owner) observer.observe(owner, { attributes: true, attributeFilter: ['class', 'hidden', 'inert', 'style'] });
       observer.observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'data-blissos-style'], childList: true, subtree: true });
       if (ownerWindow) {

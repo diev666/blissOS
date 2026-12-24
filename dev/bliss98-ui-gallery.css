@@ -1,0 +1,47 @@
+/* Gallery composition only. Component appearance belongs to bliss98-ui-kit.css. */
+body.b98-gallery-page {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: #777777;
+}
+body.b98-gallery-page.dark { background: #151515; }
+.b98-gallery { max-width: 1180px; margin: 0 auto; padding: 20px clamp(10px, 2.5vw, 28px) 34px; }
+.b98-gallery-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; box-shadow: inset 1px 1px 0 var(--b98-highlight), 2px 2px 0 var(--b98-shadow); }
+.b98-gallery-header h1 { margin: 0; font-size: 25px; line-height: 1.1; }
+.b98-gallery-header p { margin: 5px 0 0; color: var(--b98-muted-ink); }
+.b98-gallery-kicker { font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.b98-gallery-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.b98-gallery-note { margin: 12px 0; padding: 8px 10px; }
+.b98-gallery-status { margin: 10px 0 18px; }
+.b98-gallery-status .b98-status-cell { flex: 0 1 auto; }
+.b98-gallery-family { margin: 21px 0; }
+.b98-gallery-family > h2 { margin: 0 0 8px; padding: 0 2px 4px; border-bottom: 1px solid var(--b98-border); font-size: 18px; }
+.b98-gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; gap: 10px; }
+.b98-gallery-card { min-width: 0; border: 1px solid var(--b98-border); background: var(--b98-panel); box-shadow: inset 1px 1px 0 var(--b98-highlight), 1px 1px 0 var(--b98-shadow); }
+.b98-gallery-card > h3 { margin: 0; padding: 6px 8px; border-bottom: 1px solid var(--b98-border); background: var(--b98-face); font-size: 13px; font-weight: 700; }
+.b98-gallery-stage { display: flex; min-height: 62px; align-items: center; flex-wrap: wrap; gap: 10px; padding: 11px; }
+.b98-gallery-stage.b98-gallery-stack, .b98-gallery-stage.b98-gallery-column { align-items: flex-start; flex-direction: column; }
+.b98-gallery-stage.b98-gallery-column { gap: 6px; }
+.b98-gallery-hint { max-width: 270px; color: var(--b98-muted-ink); font-size: 11px; }
+.b98-gallery-selection-sample { padding: 3px 8px; }
+.b98-gallery-field { display: flex; min-width: 0; width: min(100%, 300px); flex-direction: column; gap: 4px; }
+.b98-gallery-field .b98-input, .b98-gallery-field .b98-textarea, .b98-gallery-field .b98-popup { width: 100%; }
+.b98-gallery-field > .b98-progress { width: 100%; }
+.b98-gallery-stage .b98-tabs { width: 100%; }
+.b98-gallery-stage .b98-tab-panel { width: 100%; }
+.b98-gallery-stage .b98-scroll-region { width: min(100%, 330px); height: 180px; }
+.b98-gallery-stage .b98-scroll-region > ol { min-width: 500px; }
+.b98-gallery-stage .b98-listbox { width: min(100%, 260px); }
+.b98-gallery-stage .b98-listbox > button { font: inherit; cursor: default; }
+.b98-step-value { min-width: 28px; padding: 2px 5px; border: 1px solid var(--b98-border); background: var(--b98-well); text-align: center; }
+.b98-gallery-window-stage { min-height: 82px; }
+.b98-gallery-footer { padding: 12px 0; color: var(--b98-muted-ink); font-size: 11px; text-align: center; }
+@media (max-width: 560px) {
+  .b98-gallery { padding: 10px 8px 22px; }
+  .b98-gallery-header { align-items: flex-start; flex-direction: column; padding: 10px; }
+  .b98-gallery-header h1 { font-size: 21px; }
+  .b98-gallery-actions { width: 100%; }
+  .b98-gallery-grid { grid-template-columns: minmax(0, 1fr); }
+  .b98-gallery-stage { padding: 9px; }
+}

@@ -131,7 +131,7 @@ test.beforeEach(async ({ context, baseURL }) => {
     route.fulfill({ status:200, contentType:'audio/wav', body:fixtureWavB }));
 });
 
-test('Platinum hides the Dock and keeps minimized/hidden apps recoverable through the Application Menu', async ({ page }) => {
+test('Platinum keeps the Dock absent, hides app groups, and restores shaded windows through the Application Menu', async ({ page }) => {
   await login(page);
   const strip = page.locator('#platinumControlStrip');
   const dock = page.locator('#blissosDock');
@@ -171,11 +171,16 @@ test('Platinum hides the Dock and keeps minimized/hidden apps recoverable throug
   await menu.locator('[data-blissos-appmenu-action="show-all"]').click();
   await expect(player).toBeVisible();
 
-  await player.locator('.title-controls [data-action="min"]').first().click();
-  await expect(player).toBeHidden();
+  const shade = player.locator('.title-controls [data-action="shade"]');
+  await expect(player.locator('.title-controls [data-action="min"]')).toHaveCount(0);
+  await shade.click();
+  await expect(player).toHaveClass(/\bpui-window-shaded\b/);
+  await expect(player).toBeVisible();
+  await expect(player.locator('.frame > .content')).toBeHidden();
   await page.locator('#blissosAppMenu').click();
   await menu.locator('[data-blissos-appmenu-app="mediaplayer"]').click();
   await expect(player).toBeVisible();
+  await expect(player).not.toHaveClass(/\bpui-window-shaded\b/);
   expect(await page.evaluate(() => window.__u5PlayerInstance === document.querySelector('#win_mediaplayer'))).toBe(true);
 });
 

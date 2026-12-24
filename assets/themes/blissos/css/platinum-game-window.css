@@ -1,4 +1,15 @@
 /* D.1 — game runtime content and controls; the shared outer shell is in platinum-window-shell.css. */
+/* Custom game shells keep their original conventional button spacing. */
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window.game-window-independent[data-window-shell-capability="skeuomorphic"] > .frame > .titlebar > .title-controls > [data-action="max"] {
+  right: 0 !important;
+}
+
+body[data-theme="blissos"][data-blissos-style="classic"]
+  .window.game-window-independent[data-window-shell-capability="skeuomorphic"] > .frame > .titlebar > .title-controls > [data-action="min"] {
+  --platinum-control-image: url("../icons/game-window-minimize.png");
+}
+
 body[data-theme="blissos"][data-blissos-style="classic"]:not(.doom-mobile-fullscreen)
   .window.game-window-independent:not(.mobile-game, :fullscreen) > .frame {
   > .statusbar {

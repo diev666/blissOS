@@ -39,6 +39,15 @@ This is the permanent cross-project backlog for technical debt intentionally def
 - **Status:** Deferred; not changed in M.3.5.
 - **Completion criteria:** Correctly derive the fallback while preserving query parameters and fragments; verify a missing base sprite requests the expected `_00.png` URL, succeeds when that asset exists, and still reports a real failure when both files are unavailable; preserve sprite variants and the current cache-busting behavior.
 
+## TD-005 — Seeker Multiple Window Instances
+
+- **Problem:** The Window Manager indexes open windows by application ID (`state.windows`), so each system can have only one File Seeker window. The Bliss98 File menu marks New Window unavailable; opening a folder or location reuses the existing Seeker window.
+- **Priority:** P3; a future product decision is required before implementation.
+- **Code references:** `assets/js/modules/06-shell-and-windowing.js` — `state.windows` app-ID lookup and `openApp()` restore/focus route; `assets/js/modules/02-games-and-ui.js` — `openSeekerSection()` and `openFolderWindow()`.
+- **Future phase:** Unscheduled; consider in Window Manager planning after DIEV defines whether independent locations, history, and window restoration are needed per instance.
+- **Status:** Deferred. No second Seeker window is simulated or implemented in U.4-B98-I1-R4.
+- **Completion criteria:** Define stable per-instance window IDs and route/history ownership, duplicate-launch behavior, focus/taskbar representation, and restore/reload semantics; implement behind an authorized task; test independent routes and histories, direct folder/Places launches, minimize/restore, close/reopen, and theme behavior without changing VFS object IDs.
+
 ## U.5.1-E.3-R1 — Findings pending triage (18/12/2026; no debt IDs assigned)
 
 These are unresolved review items from the E.3-R1 quality-gate reconciliation, not approved new backlog entries. Do not treat them as additional TD numbers until Jony/DIEV decides their scope.
