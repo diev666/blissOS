@@ -19506,9 +19506,7 @@ Associado à sabedoria não conquistada`
         {
           id: 'tedio',
           title: 'Tedio', title_en: 'Boredom',
-          body_en: `Boredom
-
-The walls bore me
+          body_en: `The walls bore me
 The floor bores me
 The blue sky with the bright sun bores me
 Sometimes I think I understand
@@ -19531,9 +19529,7 @@ In the idea I am happy
 In the idea I am free and excited
 In the act I find myself dull
 In this eternal hell of boredom`,
-          body_pt: `Tedio
-
-As paredes me entediam
+          body_pt: `As paredes me entediam
 O chão me entedia
 O céu azul com o sol brilhando me entedia
 As vezes acho que entendo
