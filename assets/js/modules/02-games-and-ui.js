@@ -8485,6 +8485,20 @@ function initClothesWindow(winEl){
     });
     appearancePanel.querySelectorAll('input.retro-slider').forEach(input=>input.classList.add(canonicalRangeClass));
   }
+  const latchedSettingsButtonSelector = [
+    '[data-set-os-theme]', '[data-set-fullscreen]', '[data-set-clock]', '[data-set-retro]',
+    '[data-set-scanlines]', '[data-set-oldcrt]', '[data-set-animations]', '[data-set-appopenanim]',
+  ].join(',');
+  const latchedSettingsButtonClass = isBliss98Settings ? 'b98-toggle' : isPlatinumPrefs ? 'pui-toggle' : '';
+  [panelMap.get('system'), panelMap.get('performance')].forEach(panel=>{
+    panel?.querySelectorAll('button.btn.bevel').forEach(button=>{
+      canonicalButtonClass.split(/\s+/).forEach(className=>button.classList.add(className));
+      if(button.matches(latchedSettingsButtonSelector)){
+        if(latchedSettingsButtonClass) button.classList.add(latchedSettingsButtonClass);
+        if(!button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
+      }
+    });
+  });
   if(isPlatinumPrefs) window.BlissPlatinumUIKit?.refresh(win);
   const aquaHistory = { stack:['home'], index:0 };
 
@@ -8639,9 +8653,13 @@ function initClothesWindow(winEl){
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
       tab.tabIndex = active ? 0 : -1;
     });
+    if(isPlatinumPrefs){
+      tabs.find(tab=>tab.dataset.tab === tabId)?.scrollIntoView({ block:'nearest', inline:'nearest' });
+    }
     panels.forEach(panel => {
       panel.classList.toggle('active', panel.dataset.tab === tabId);
     });
+    if(isPlatinumPrefs) window.BlissPlatinumUIKit?.refresh(win);
     updateWallpaperButtons(win);
     updateAnimationButtons(win);
     updateAppOpenAnimButtons(win);
@@ -8654,12 +8672,15 @@ function initClothesWindow(winEl){
     updateClockButtons(win);
     updateFullscreenButtons(win);
     updateOldCrtButtons(win);
+    updateOsThemeButtons(win);
     updateSoundUI(win);
-    updateDockSettingsUI(win);
     if(usesAquaPrefsShell){
       setAquaView('panel', opts);
       if(!opts.fromHistory) pushAquaHistory(`panel:${tabId}`);
     }
+    // Aqua changes the panel's visibility in setAquaView. Measure ranges after
+    // that transition state is applied so rebuilt controls never keep a zero-width marker.
+    updateDockSettingsUI(win);
     if(!opts.silent && previousTab !== tabId){
       playSfx('tabChange');
     }
@@ -9130,17 +9151,31 @@ function saveAppOpenAnim(){
   } catch {}
 }
 
+function syncSettingsLatchedButton(btn, selected){
+  const isSelected = !!selected;
+  btn.classList.toggle('pressed', isSelected);
+  btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+}
+
+function syncSettingsBooleanControl(control, enabled){
+  const isEnabled = !!enabled;
+  if(control.matches('input.aqua-ui-switch')){
+    control.checked = isEnabled;
+    control.setAttribute('aria-checked', isEnabled ? 'true' : 'false');
+    return;
+  }
+  control.setAttribute('aria-pressed', isEnabled ? 'true' : 'false');
+}
+
 function updateAnimationButtons(root=document){
   $$('[data-set-animations]', root).forEach(btn => {
-    const on = btn.dataset.setAnimations === 'on';
-    btn.classList.toggle('pressed', on === state.animations);
+    syncSettingsBooleanControl(btn, state.animations);
   });
 }
 
 function updateAppOpenAnimButtons(root=document){
   $$('[data-set-appopenanim]', root).forEach(btn => {
-    const on = btn.dataset.setAppopenanim === 'on';
-    btn.classList.toggle('pressed', on === state.settings.appOpenAnim);
+    syncSettingsBooleanControl(btn, state.settings.appOpenAnim);
   });
 }
 
@@ -9158,8 +9193,7 @@ function setAppOpenAnim(enabled){
 
 function updateScanlinesButtons(root=document){
   $$('[data-set-scanlines]', root).forEach(btn => {
-    const on = btn.dataset.setScanlines === 'on';
-    btn.classList.toggle('pressed', on === state.settings.scanlines);
+    syncSettingsBooleanControl(btn, state.settings.scanlines);
   });
 }
 
@@ -9172,8 +9206,7 @@ function setScanlines(enabled){
 
 function updateRetroGlowButtons(root=document){
   $$('[data-set-retro]', root).forEach(btn => {
-    const on = btn.dataset.setRetro === 'on';
-    btn.classList.toggle('pressed', on === state.settings.retroGlow);
+    syncSettingsBooleanControl(btn, state.settings.retroGlow);
   });
 }
 
@@ -9187,7 +9220,7 @@ function setRetroGlow(enabled){
 function updateClockButtons(root=document){
   $$('[data-set-clock]', root).forEach(btn => {
     const is24 = btn.dataset.setClock === '24';
-    btn.classList.toggle('pressed', is24 === state.settings.clock24);
+    syncSettingsLatchedButton(btn, is24 === state.settings.clock24);
   });
 }
 
@@ -9201,8 +9234,7 @@ function setClockFormat(use24){
 
 function updateOldCrtButtons(root=document){
   $$('[data-set-oldcrt]', root).forEach(btn => {
-    const on = btn.dataset.setOldcrt === 'on';
-    btn.classList.toggle('pressed', on === state.settings.oldCrt);
+    syncSettingsBooleanControl(btn, state.settings.oldCrt);
   });
 }
 
@@ -9400,8 +9432,7 @@ function isFullscreenEnabled(){
 function updateFullscreenButtons(root=document){
   const on = isFullscreenEnabled();
   $$('[data-set-fullscreen]', root).forEach(btn => {
-    const enable = btn.dataset.setFullscreen === 'on';
-    btn.classList.toggle('pressed', enable === on);
+    syncSettingsBooleanControl(btn, on);
   });
   $$('[data-toggle-fullscreen]', root).forEach(input => {
     input.checked = on;
@@ -9643,11 +9674,21 @@ function getMusicVolume(){
 function updateSystemSoundsToggle(root=document){
   const on = areSystemSoundsEnabled();
   const label = on ? t('settings.sound.toggleOn') : t('settings.sound.toggleOff');
-  $$('[data-toggle-system-sounds]', root).forEach(btn => {
-    btn.textContent = label;
-    btn.dataset.enabled = on ? '1' : '0';
-    btn.classList.toggle('pressed', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  $$('[data-toggle-system-sounds]', root).forEach(control => {
+    if(control.matches('input.aqua-ui-switch')){
+      syncSettingsBooleanControl(control, on);
+      return;
+    }
+    if(control.querySelector('.settings-boolean-state')){
+      syncSettingsBooleanControl(control, on);
+      return;
+    }
+    // Preserve the older inline presentation if another legacy consumer still
+    // uses this attribute while Settings adopts the canonical controls.
+    control.textContent = label;
+    control.dataset.enabled = on ? '1' : '0';
+    control.classList.toggle('pressed', on);
+    control.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
 }
 
@@ -9671,6 +9712,11 @@ function updateSoundUI(root=document){
 
   const mpVolSlider = document.getElementById('mpVol');
   if(mpVolSlider) mpVolSlider.value = String(getMusicVolume());
+
+  const settingsWindow = masterSlider?.closest('#win_settings');
+  if(settingsWindow && masterSlider?.classList.contains('pui-range-input')){
+    window.BlissPlatinumUIKit?.refresh(settingsWindow);
+  }
 
   updateSystemSoundsToggle(root);
   if(root !== document){
@@ -9711,6 +9757,53 @@ function setSystemSoundsEnabled(enabled){
   applySoundVolumes();
   updateSoundUI();
   syncOsProfile();
+}
+
+const dockDefaultMarkerObservers = new WeakMap();
+
+function measureDockDefaultMarkers(settingsRoot){
+  const wrappers = $$('.settings-dock-slider-wrap[data-dock-default-marker="true"]', settingsRoot);
+  wrappers.forEach(wrapper=>{
+    const input = wrapper.querySelector('[data-dock-slider]');
+    if(!input) return;
+    const rail = input.closest('.pui-range-control') || input;
+    const railWidth = rail.offsetWidth;
+    if(!railWidth) return;
+    const puiThumb = rail.querySelector('.pui-range-thumb');
+    const thumbWidth = puiThumb
+      ? puiThumb.offsetWidth
+      : input.classList.contains('aqua-ui-slider-directional')
+        ? 19
+        : (Number.parseFloat(getComputedStyle(input, '::-webkit-slider-thumb').width) || 19);
+    const defaultPercent = Number.parseFloat(getComputedStyle(wrapper).getPropertyValue('--dock-default-pct'));
+    const defaultRatio = Number.isFinite(defaultPercent) ? Math.max(0, Math.min(100, defaultPercent)) / 100 : 0;
+    const railLeft = rail.offsetParent === wrapper ? rail.offsetLeft - wrapper.clientLeft : 0;
+    const markerX = railLeft + thumbWidth / 2 + (railWidth - thumbWidth) * defaultRatio;
+    wrapper.style.setProperty('--dock-marker-left', `${markerX}px`);
+  });
+}
+
+function syncDockDefaultMarkers(root=document){
+  const settingsRoot = root?.matches?.('#win_settings') ? root : root?.closest?.('#win_settings') || root;
+  const wrappers = $$('.settings-dock-slider-wrap[data-dock-default-marker="true"]', settingsRoot);
+  if(!wrappers.length) return;
+
+  const observerRoot = settingsRoot?.nodeType === 9
+    ? settingsRoot.querySelector('#win_settings') || settingsRoot
+    : settingsRoot;
+  if(observerRoot && typeof ResizeObserver === 'function'){
+    let observer = dockDefaultMarkerObservers.get(observerRoot);
+    if(!observer){
+      observer = new ResizeObserver(()=>measureDockDefaultMarkers(observerRoot));
+      dockDefaultMarkerObservers.set(observerRoot, observer);
+    }
+    wrappers.forEach(wrapper=>{
+      observer.observe(wrapper);
+      const rail = wrapper.querySelector('.pui-range-control, [data-dock-slider]');
+      if(rail) observer.observe(rail);
+    });
+  }
+  measureDockDefaultMarkers(observerRoot);
 }
 
 function getDockSizePercent(){
@@ -9772,6 +9865,11 @@ function updateDockSettingsUI(root=document){
     const row = slider.closest('.settings-dock-row-toggle');
     if(row) row.classList.toggle('disabled', !magnification);
   });
+  if(isPlatinumClassicControlStrip()){
+    const settingsRoot = root?.matches?.('#win_settings') ? root : root?.closest?.('#win_settings') || root;
+    window.BlissPlatinumUIKit?.refresh(settingsRoot);
+  }
+  syncDockDefaultMarkers(root);
 }
 
 function setDockSize(value){
@@ -10033,7 +10131,7 @@ function setWallpaperMode(mode){
       function updateOsThemeButtons(root=document){
         const current = getCurrentOsThemeChoice();
         $$('[data-set-os-theme]', root).forEach(btn => {
-          btn.classList.toggle('pressed', btn.dataset.setOsTheme === current);
+          syncSettingsLatchedButton(btn, btn.dataset.setOsTheme === current);
         });
       }
 

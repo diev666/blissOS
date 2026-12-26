@@ -92,6 +92,24 @@ Método consolidado com o BLISS Games Visual Lab:
 
 Uma simulação não substitui o runtime real. A fidelidade do simulador depende da extração e dos assets corretos.
 
+### 4.1 Visual Lab Escalation Protocol — defeitos visuais recorrentes
+
+Quando o mesmo defeito visual reaparecer após uma correção, avaliar imediatamente a escalada ao Visual Lab. Se o defeito persistir após a segunda tentativa de correção, suspender novas alterações especulativas. Uma tentativa conta como uma alteração direcionada seguida de verificação, não como cada execução individual do teste.
+
+Sequência obrigatória:
+
+1. Identificar e descrever precisamente o defeito recorrente e suas condições de reprodução.
+2. Andy realiza uma extração técnica read-only do runtime real, sem corrigir durante a extração.
+3. Jony constrói um Visual Lab fiel à extração.
+4. DIEV experimenta, compara e aprova parâmetros concretos.
+5. Implementar os parâmetros aprovados nas regras canônicas do projeto.
+6. Fazer validação técnica e comparação visual do produto com a referência aprovada.
+7. DIEV concede o aceite final e os resultados são registrados na documentação.
+
+A extração inclui, quando pertinente, DOM, CSS e ordem da cascata, regras concorrentes, estilos computados e pseudo-elementos, box model, coordenadas, stacking, tokens, dimensões, estados, assets e capturas em condições controladas. O Visual Lab deve permitir editar, comparar, restaurar e exportar os parâmetros relevantes à decisão.
+
+Em validações de precisão, desativar CRT, scanlines e glow somente quando esses efeitos interferirem na leitura dos pixels. Preservar a Browser Testing Policy e a Visual Validation Policy. A aprovação do Visual Lab aprova a referência, não a implementação no produto.
+
 ## 5. Mandatory Browser Testing Policy
 
 **Regra obrigatória em todo prompt do Codex que envolva teste funcional ou visual.**

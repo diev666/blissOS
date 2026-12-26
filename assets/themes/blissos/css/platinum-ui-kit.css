@@ -680,6 +680,10 @@ body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrol
   touch-action: none;
   cursor: default;
 }
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrollbar-track:focus-visible {
+  outline: 1px dotted var(--pui-focus);
+  outline-offset: -2px;
+}
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrollbar-vertical .pui-scrollbar-track { bottom: calc(var(--pui-scrollbar-button-size) * 2); }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrollbar-horizontal .pui-scrollbar-track { right: calc(var(--pui-scrollbar-button-size) * 2); }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrollbar-thumb {
@@ -1609,47 +1613,93 @@ body[data-theme="blissos"][data-blissos-style="classic"]:not([data-blissos-mode=
   --pui-settings-panel: #EEEEEE;
   --pui-r3-tab-face: #EEEEEE;
   --pui-r3-tab-inactive-face: #CCCCCC;
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  flex-direction: column;
-  padding: 7px;
-  border: 1px solid var(--pui-border);
-  background: var(--pui-canvas);
 }
 body[data-theme="blissos"][data-blissos-style="classic"]:not([data-blissos-mode="dark"]) .platinum-ui.pui-settings .settings-panel.pui-tabpanel {
   --pui-panel: var(--pui-settings-panel);
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings {
+  display: flex;
+  width: 100%;
   min-width: 0;
   flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: var(--pui-settings-panel);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .content:has(.platinum-ui.pui-settings) {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid #111;
+  outline: none;
+  outline-offset: 0;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .content:has(.platinum-ui.pui-settings) > .settings-shell {
+  display: flex;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist {
+  position: relative;
+  z-index: 2;
   min-width: 0;
+  flex: 0 0 auto;
   margin: 0;
-  padding: 0;
+  padding: 12px 6px 0;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin;
+  border: 0;
+  background: linear-gradient(to top, var(--pui-r3-tab-edge) 0 2px, transparent 2px) var(--pui-canvas);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist > .pui-tab:focus:not(:focus-visible) {
+  outline: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist > .pui-tab:focus-visible {
+  z-index: 3;
+  outline: 1px dotted var(--pui-focus);
+  outline-offset: -2px;
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist > .pui-tab {
   flex: 0 0 auto;
   min-width: max-content;
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings > .pui-scroll-region {
+  position: relative;
+  z-index: 0;
+  display: grid;
   width: 100%;
   max-width: none;
   min-width: 0;
-  min-height: 200px;
-  height: min(60vh, 520px);
-  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) var(--pui-scrollbar-size);
+  grid-template-rows: minmax(0, 1fr);
+  border-top: 0;
+  background: var(--pui-settings-panel);
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panels.pui-scrollbox {
   width: 100%;
   max-width: none;
   min-width: 0;
-  min-height: 200px;
+  min-height: 0;
   height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1658,11 +1708,17 @@ body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settin
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panel.pui-tabpanel {
   width: 100%;
   min-width: 0;
-  min-height: 200px;
+  min-height: 100%;
+  height: auto;
   margin: 0;
   padding: 9px;
   border-top: 0;
   background: var(--pui-panel);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings #settingsPanel_general .settings-logo {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panel[data-tab="appearance"] .settings-panel-header {
   gap: 8px;
@@ -1715,11 +1771,141 @@ body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settin
   padding: 0;
 }
 
+/* Platinum uses the shared horizontal scrollbar component for wallpaper navigation. */
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-slider-shell--platinum {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip-viewport {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--pui-border);
+  border-radius: 0;
+  background: var(--pui-settings-panel);
+  box-shadow: inset 1px 1px 0 var(--pui-bevel-hi);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip.pui-scrollbox.is-horizontal {
+  --pui-scrollbox-height: 148px;
+  display: flex;
+  width: 100%;
+  height: 148px;
+  min-height: 0;
+  padding: 4px 6px;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip-viewport > .pui-scroll-region[data-pui-bars="horizontal"] {
+  width: 100%;
+  max-width: none;
+  height: 164px;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--pui-r2-scroll-size);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip .wallpaper-card {
+  flex: 0 0 196px;
+  width: 196px;
+  height: 136px;
+  min-height: 0;
+  margin: 0;
+  padding: 5px;
+  gap: 5px;
+  border: 1px solid var(--pui-border);
+  border-radius: 0;
+  background: var(--pui-settings-panel);
+  box-shadow: none;
+  transform: none;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip .wallpaper-card:hover {
+  border-color: var(--pui-border-dark);
+  box-shadow: inset 1px 1px 0 var(--pui-bevel-hi);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip .wallpaper-card:is(.pressed,[aria-pressed="true"]) {
+  border-color: var(--pui-selection);
+  background: color-mix(in srgb, var(--pui-selection) 12%, var(--pui-settings-panel));
+  box-shadow: inset 1px 1px 0 var(--pui-bevel-shadow);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip .wallpaper-card-thumb {
+  width: 100%;
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .wallpaper-strip .wallpaper-card-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 body[data-theme="blissos"][data-blissos-style="classic"][data-blissos-mode="dark"] .platinum-ui.pui-settings {
+  --pui-settings-panel: var(--pui-panel);
   background: var(--pui-canvas);
 }
 body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui .pui-scrollbar-corner {
   border: var(--pui-r2-scroll-arrow-border) solid var(--pui-r2-scroll-arrow-edge);
+}
+
+/* U.4-I — one canonical panel scroll region and one tab-to-panel baseline. */
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings > .pui-scroll-region {
+  display: grid;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) var(--pui-scrollbar-size);
+  grid-template-rows: minmax(0, 1fr);
+  border-top: 0;
+  background: var(--pui-settings-panel);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-tabs.pui-tablist > .pui-tab[aria-selected="true"]::before {
+  clip-path: inset(0 0 1px);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings > .pui-scroll-region[data-pui-overflow-y="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings > .pui-scroll-region[data-pui-overflow-y="false"] > .pui-scrollbar-vertical {
+  display: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panels.pui-scrollbox {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  border: 0;
+  background: var(--pui-panel);
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panel.pui-tabpanel {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 100%;
+  overflow: visible;
+  border: 0;
+  background: var(--pui-panel);
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panel[data-tab="general"] .settings-logo,
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings .settings-panel-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] .platinum-ui.pui-settings :is(.settings-logo, .settings-panel-icon) img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 /* Native checkbox state remains authoritative; only the painted mark changes. */
@@ -2093,4 +2279,50 @@ body[data-theme="blissos"][data-blissos-style="classic"] :is(.pui-menubar .bliss
   width: 34px;
   height: 34px;
   max-width: none;
+}
+
+/* Canonical Platinum window frame. Settings opts in as the visual pilot through
+   its existing outer .window > .frame; no second frame is painted inside content. */
+body[data-theme="blissos"][data-blissos-style="classic"] .window.pui-window-frame,
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings:has(.platinum-ui.pui-settings) {
+  --pui-window-frame-outline: 1px;
+  --pui-window-frame-content-outline: 2px;
+  --pui-window-frame-top-inset: 2px;
+  --pui-window-frame-side-inset: 5px;
+  --platinum-frame-outline: var(--pui-window-frame-outline);
+  --platinum-top: var(--pui-window-frame-top-inset);
+  --platinum-side: var(--pui-window-frame-side-inset);
+  --platinum-content-outline: var(--pui-window-frame-content-outline);
+}
+
+/* The content owns the structural 2px contour. The existing .frame keeps its
+   independent external shadow; the tablist canvas owns the single seam. */
+
+/* Settings boolean controls use one compact, fixed-width canonical toggle. */
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings .settings-boolean-toggle.pui-toggle {
+  width: 84px;
+  min-width: 84px;
+  flex: 0 0 84px;
+  padding-inline: 8px;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings .settings-boolean-state {
+  display: inline-grid;
+  grid-template-areas: "state";
+  align-items: center;
+  justify-items: center;
+  white-space: nowrap;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings .settings-boolean-state > [data-settings-state] {
+  grid-area: state;
+}
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings .settings-boolean-toggle[aria-pressed="true"] .settings-boolean-state > [data-settings-state="off"],
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings .settings-boolean-toggle:not([aria-pressed="true"]) .settings-boolean-state > [data-settings-state="on"] {
+  visibility: hidden;
+}
+
+/* The Sounds section keeps its pre-adoption 220px rail while using the
+   canonical Platinum range wrapper, thumb and enhancement behavior. */
+body[data-theme="blissos"][data-blissos-style="classic"] #win_settings .pui-settings #settingsPanel_sound .settings-sound-range {
+  width: min(220px, 100%);
+  flex: 0 1 220px;
 }

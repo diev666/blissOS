@@ -1362,6 +1362,70 @@ Eu sou o buffalo branco extinto`
             : isPlatinumSettings
               ? 'pui-button pui-bevel-button'
               : 'b98-button';
+          const settingsSelectionButtonClass = isAquaSettings
+            ? 'aqua-ui-push settings-selection-button'
+            : isPlatinumSettings
+              ? 'pui-button pui-bevel-button pui-toggle settings-selection-button'
+              : 'b98-button b98-toggle settings-selection-button';
+          const settingsEraseButtonClass = isAquaSettings
+            ? 'aqua-ui-push settings-erase-btn'
+            : 'btn bevel settings-erase-btn';
+          const settingsEraseAllButtonClass = `${settingsEraseButtonClass}${isAquaSettings ? '' : ' settings-erase-btn--all'}`;
+          const settingsBooleanControlClass = isAquaSettings
+            ? ''
+            : isPlatinumSettings
+              ? 'pui-button pui-toggle settings-boolean-toggle'
+              : 'b98-button b98-toggle settings-boolean-toggle';
+          const settingsBooleanControl = (attribute, titleKey, onKey, offKey) => {
+            const isSwitch = isAquaSettings;
+            const onStateKey = isSwitch ? 'settings.boolean.enabled' : onKey;
+            const offStateKey = isSwitch ? 'settings.boolean.disabled' : offKey;
+            const onFallback = isSwitch ? 'Enabled' : 'On';
+            const offFallback = isSwitch ? 'Disabled' : 'Off';
+            const controlValue = isSwitch ? 'switch' : 'toggle';
+            const stateMarkup = `
+              <span class="settings-boolean-state" aria-hidden="true">
+                <span data-settings-state="on" data-i18n="${onStateKey}">${onFallback}</span>
+                <span data-settings-state="off" data-i18n="${offStateKey}">${offFallback}</span>
+              </span>`;
+            if(isSwitch){
+              return `<label class="check-fixture settings-boolean-switch">
+                <input class="aqua-ui-switch" type="checkbox" role="switch" ${attribute}="${controlValue}" aria-checked="false" data-i18n-aria="${titleKey}" />
+                ${stateMarkup}
+              </label>`;
+            }
+            return `<button class="${settingsBooleanControlClass}" type="button" ${attribute}="${controlValue}" aria-pressed="false" data-i18n-aria="${titleKey}">${stateMarkup}</button>`;
+          };
+          const settingsSoundRangeClass = isBliss98Settings
+            ? 'b98-range'
+            : isPlatinumSettings
+              ? 'pui-range-input'
+              : 'aqua-ui-slider-horizontal';
+          const platinumSettingsRangeThumb = `<svg viewBox="0 0 21 22" focusable="false" aria-hidden="true">
+            <path class="pui-thumb-light" d="M 2.25 12 V 2.25 H 18.75"/>
+            <path class="pui-thumb-dark" d="M 18.75 3.25 V 12 L 10.5 18.75"/>
+            <rect class="pui-thumb-grip-light" x="7.125" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-light" x="9.375" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-light" x="11.625" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="8.125" y="5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="10.375" y="5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="12.625" y="5" width="1.25" height="7.5"/>
+            <path class="pui-thumb-outline" d="M 0.625 0.625 H 20.375 V 13 L 10.5 21.375 L 0.625 13 Z"/>
+          </svg>`;
+          const platinumSettingsRangeMarkup = (input, className) => `<div class="pui-range-control ${className}"><div class="pui-range-track" aria-hidden="true"></div><span class="pui-range-thumb" aria-hidden="true">${platinumSettingsRangeThumb}</span>${input}</div>`;
+          const settingsSoundRange = (name, labelId, value) => {
+            const input = `<input class="${settingsSoundRangeClass}" type="range" min="0" max="100" step="1" value="${value}" data-sound-slider="${name}" aria-labelledby="${labelId}" />`;
+            return isPlatinumSettings
+              ? platinumSettingsRangeMarkup(input, 'settings-sound-range')
+              : input;
+          };
+          const settingsDockRangeClass = isPlatinumSettings ? 'pui-range-input' : 'aqua-ui-slider-directional';
+          const settingsDockRange = (name, labelId, value, id='') => {
+            const input = `<input${id ? ` id="${id}"` : ''} class="${settingsDockRangeClass} settings-dock-slider" type="range" min="0" max="100" step="1" value="${value}" data-dock-slider="${name}" aria-labelledby="${labelId}" />`;
+            return isPlatinumSettings
+              ? platinumSettingsRangeMarkup(input, 'settings-dock-pui-range')
+              : input;
+          };
           const wallpaperNavButtonClass = isBliss98Settings
             ? 'b98-button b98-icon-button settings-wallpaper-nav'
             : isAquaSettings
@@ -1453,8 +1517,8 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-actions settings-language-actions ${languageRootClass}">
-                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
-                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en">${isPlatinumSettings ? '' : '<span class="kbd" style="margin-right:6px;">EN</span>'}<span data-i18n="settings.lang.en">English</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt">${isPlatinumSettings ? '' : '<span class="kbd" style="margin-right:6px;">PT</span>'}<span data-i18n="settings.lang.pt">Português (BR)</span></button>
                 </div>
               </div>
               <div class="settings-panel settings-appearance-kit ${appearanceRootClass}" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
@@ -1728,10 +1792,10 @@ Eu sou o buffalo branco extinto`
                       <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
-                  <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>
+                  <div class="wallpaper-slider-shell${isPlatinumSettings ? ' wallpaper-slider-shell--platinum' : ''}" data-wallpaper-slider>
+                    ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>`}
                     <div class="wallpaper-strip-viewport bevel-in">
-                      <div class="wallpaper-strip" data-wallpaper-strip>
+                      <div class="wallpaper-strip${isPlatinumSettings ? ' pui-scrollbox is-horizontal' : ''}" data-wallpaper-strip${isPlatinumSettings ? ' data-pui-scrollbars="horizontal" aria-label="Wallpaper" data-i18n-aria="settings.wallpaperTab"' : ''}>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
                           <span class="wallpaper-card-thumb" style="background:#008080;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.classic">Classic Teal</span>
@@ -1786,7 +1850,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>
+                    ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>`}
                   </div>
                 </div>
               </div>
@@ -1805,9 +1869,9 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-dock-layout">
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:58%;">
-                        <input id="settingsDockSize" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="size" />
+                      <label id="settingsDockSizeLabel" class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:58%;">
+                        ${settingsDockRange('size', 'settingsDockSizeLabel', getDockSizePercent(), 'settingsDockSize')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -1817,9 +1881,9 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:100%;">
-                        <input id="settingsDockOpacity" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="opacity" />
+                      <label id="settingsDockOpacityLabel" class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="false" style="--dock-default-pct:100%;">
+                        ${settingsDockRange('opacity', 'settingsDockOpacityLabel', getDockOpacityPercent(), 'settingsDockOpacity')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -1832,9 +1896,9 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-dock-layout">
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:58%;">
-                        <input id="settingsDockSize" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="size" />
+                      <label id="settingsDockSizeLabel" class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:58%;">
+                        ${settingsDockRange('size', 'settingsDockSizeLabel', getDockSizePercent(), 'settingsDockSize')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -1845,11 +1909,11 @@ Eu sou o buffalo branco extinto`
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row settings-dock-row-toggle">
                       <label class="settings-dock-check">
-                        <input type="checkbox" data-dock-toggle="magnification" />
-                        <span data-i18n="settings.dock.magnification">Magnification:</span>
+                        <input class="aqua-ui-checkbox" type="checkbox" data-dock-toggle="magnification" />
+                        <span id="settingsDockMagnificationLabel" data-i18n="settings.dock.magnification">Magnification:</span>
                       </label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:60%;">
-                        <input class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="magnification" />
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:60%;">
+                        ${settingsDockRange('magnification', 'settingsDockMagnificationLabel', getDockMagnificationStrengthPercent())}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -1859,9 +1923,9 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:100%;">
-                        <input id="settingsDockOpacity" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="opacity" />
+                      <label id="settingsDockOpacityLabel" class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="false" style="--dock-default-pct:100%;">
+                        ${settingsDockRange('opacity', 'settingsDockOpacityLabel', getDockOpacityPercent(), 'settingsDockOpacity')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -1871,7 +1935,7 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block settings-dock-autohide-block">
                     <label class="settings-dock-check settings-dock-autohide">
-                      <input type="checkbox" data-dock-toggle="autohide" />
+                      <input class="aqua-ui-checkbox" type="checkbox" data-dock-toggle="autohide" />
                       <span data-i18n="settings.dock.autohide">Automatically hide and show the Dock</span>
                     </label>
                   </div>
@@ -1890,25 +1954,25 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.master">Master Volume</strong>
+                  <strong id="settingsSoundMasterLabel" data-i18n="settings.sound.master">Master Volume</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="master" />
+                    ${settingsSoundRange('master', 'settingsSoundMasterLabel', Math.round((state.settings.masterVolume ?? 0.8) * 100))}
                     <span class="tiny" data-sound-value="master">80%</span>
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.music">Music</strong>
+                  <strong id="settingsSoundMusicLabel" data-i18n="settings.sound.music">Music</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="music" />
+                    ${settingsSoundRange('music', 'settingsSoundMusicLabel', Math.round(getMusicVolume() * 100))}
                     <span class="tiny" data-sound-value="music">10%</span>
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.system">System Sounds</strong>
+                  <strong id="settingsSoundSystemLabel" data-i18n="settings.sound.system">System Sounds</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="system" />
+                    ${settingsSoundRange('system', 'settingsSoundSystemLabel', Math.round((state.settings.systemVolume ?? 0.8) * 100))}
                     <span class="tiny" data-sound-value="system">80%</span>
-                    <button class="btn bevel" type="button" data-toggle-system-sounds aria-pressed="true" data-i18n="settings.sound.toggleOn">On</button>
+                    ${settingsBooleanControl('data-toggle-system-sounds', 'settings.sound.system', 'settings.sound.toggleOn', 'settings.sound.toggleOff')}
                   </div>
                 </div>
               </div>
@@ -1926,56 +1990,53 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.osTheme.title">Choose your system</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between the three BLISS systems.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss98</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="bliss98" aria-pressed="false" data-i18n="settings.osTheme.bliss98">Bliss98</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="blissos" aria-pressed="false" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="blissaqua" aria-pressed="false" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsFullscreen">
                   <strong data-i18n="settings.fullscreen.title">Fullscreen</strong>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-fullscreen="on"><span data-i18n="settings.fullscreen.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-fullscreen="off"><span data-i18n="settings.fullscreen.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-fullscreen', 'settings.fullscreen.title', 'settings.fullscreen.on', 'settings.fullscreen.off')}
                   </div>
                 </div>
                 <div class="settings-block" id="settingsClock">
                   <strong data-i18n="settings.clock.title">Clock Format</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.clock.desc">Choose 24-hour or 12-hour time.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-clock="24"><span data-i18n="settings.clock.24">24-hour</span></button>
-                    <button class="btn bevel" type="button" data-set-clock="12"><span data-i18n="settings.clock.12">12-hour</span></button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-clock="24" aria-pressed="false" data-i18n="settings.clock.24">24-hour</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-clock="12" aria-pressed="false" data-i18n="settings.clock.12">12-hour</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsRetro">
                   <strong data-i18n="settings.retro.title">Glow</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.retro.desc">Add glow to windows and icons.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-retro="on"><span data-i18n="settings.retro.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-retro="off"><span data-i18n="settings.retro.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-retro', 'settings.retro.title', 'settings.retro.on', 'settings.retro.off')}
                   </div>
                 </div>
                 <div class="settings-block">
                   <strong data-i18n="settings.scanlinesTab">Scanlines</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.scanlinesDesc">Add scanline effect to the display.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-scanlines="on"><span data-i18n="settings.scanlines.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-scanlines="off"><span data-i18n="settings.scanlines.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-scanlines', 'settings.scanlinesTab', 'settings.scanlines.on', 'settings.scanlines.off')}
                   </div>
                 </div>
                 <div class="settings-block" id="settingsOldCrt">
                   <strong data-i18n="settings.oldcrt.title">Old CRT Effect</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.oldcrt.desc">Add CRT curvature, phosphor texture, and screen sweep.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-oldcrt="on"><span data-i18n="settings.oldcrt.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-oldcrt="off"><span data-i18n="settings.oldcrt.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-oldcrt', 'settings.oldcrt.title', 'settings.oldcrt.on', 'settings.oldcrt.off')}
                   </div>
                 </div>
                 <div class="settings-block settings-erase-zone" id="settingsErase">
                   <strong data-i18n="settings.erase.title">Erase</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.erase.desc">Reset settings or return BLISS to a clean first-run state.</p>
                   <div class="settings-actions settings-erase-actions">
-                    <button class="btn bevel settings-erase-btn" type="button" data-system-erase="settings" data-i18n="settings.erase.settings">Erase all settings</button>
-                    <button class="btn bevel settings-erase-btn settings-erase-btn--all" type="button" data-system-erase="content" data-i18n="settings.erase.content">Erase all content and settings</button>
+                    ${isBliss98Settings ? `<button class="${buttonClass} settings-erase-btn settings-menu-reset" type="button" data-menu-action="settings:reset" data-i18n="menu.settings.reset">Reset to default</button>` : ''}
+                    <button class="${settingsEraseButtonClass}" type="button" data-system-erase="settings" data-i18n="settings.erase.settings">Erase all settings</button>
+                    <button class="${settingsEraseAllButtonClass}" type="button" data-system-erase="content" data-i18n="settings.erase.content">Erase all content and settings</button>
                   </div>
                 </div>
               </div>
@@ -1990,15 +2051,13 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-actions">
-                  <button class="btn bevel" type="button" data-set-animations="on"><span data-i18n="settings.animations.on">On</span></button>
-                  <button class="btn bevel" type="button" data-set-animations="off"><span data-i18n="settings.animations.off">Off</span></button>
+                  ${settingsBooleanControl('data-set-animations', 'settings.animationsTab', 'settings.animations.on', 'settings.animations.off')}
                 </div>
                 <div class="settings-block" id="settingsAppOpenAnim">
                   <strong data-i18n="settings.appOpenAnim.title">App open animation</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.appOpenAnim.desc">Animate a dotted selection box from the icon to the window.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-appopenanim="on"><span data-i18n="settings.appOpenAnim.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-appopenanim="off"><span data-i18n="settings.appOpenAnim.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-appopenanim', 'settings.appOpenAnim.title', 'settings.appOpenAnim.on', 'settings.appOpenAnim.off')}
                   </div>
                 </div>
               </div>

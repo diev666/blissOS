@@ -145,7 +145,7 @@
     const element = asElement(target);
     if(!element) return null;
     const region = element.closest('.pui-scroll-region');
-    const box = element.closest('.pui-scrollbox') || (region && region.querySelector(':scope > .pui-scrollbox'));
+    const box = (region && region.querySelector(':scope > .pui-scrollbox')) || element.closest('.pui-scrollbox');
     return box && scrollStates.get(box) || null;
   }
 
@@ -377,7 +377,7 @@
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '0');
     track.setAttribute('aria-valuenow', '0');
-    track.tabIndex = -1;
+    track.tabIndex = 0;
     const thumb = doc.createElement('div');
     thumb.className = 'pui-scrollbar-thumb';
     thumb.setAttribute('aria-hidden', 'true');
@@ -951,11 +951,16 @@
 
   function refresh(root){
     const target = root || global.document;
-    const instance = target && initializedRoots.get(target);
-    if(!instance) return init(target);
-    scan(instance);
-    instance.scrollboxes.forEach(syncScrollbox);
-    instance.ranges.forEach(syncRange);
+    if(!target) return target;
+    const doc = getDocument(target);
+    const instances = new Set([initializedRoots.get(target), initializedRoots.get(doc)].filter(Boolean));
+    if(!instances.size) return init(target);
+    const contains = element => target === doc || target === element || Boolean(target.contains?.(element));
+    instances.forEach(instance => {
+      scan(instance);
+      instance.scrollboxes.forEach(state => { if(contains(state.element)) syncScrollbox(state); });
+      instance.ranges.forEach(state => { if(contains(state.input)) syncRange(state); });
+    });
     return target;
   }
 

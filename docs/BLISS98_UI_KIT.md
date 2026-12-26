@@ -1,6 +1,6 @@
 # Bliss98 UI Kit
 
-**Estado:** P3 implementado; P4 foi validada e aprovada por DIEV no escopo de DEC-098. R7 e R8 do piloto File Seeker permanecem aprovados e encerrados em seus próprios escopos. Em U.4-I, a primeira fatia de navegação/Language foi aprovada por DIEV; a segunda fatia Appearance usa os kits canônicos e passou seis verificações diretas Chromium OS×Light/Dark, mas aguarda revisão visual de DIEV. Capturas estão em `/Users/dieverson/.codex/visualizations/2026/12/15/01a27b01-5bdb-7612-be0a-2bf19a89b7fd/BLISS-U4-I-Settings-Appearance-Refinement/`. A U.4 continua aberta e TD-005 permanece inalterada.
+**Estado:** P3 implementado; P4 foi validada e aprovada por DIEV no escopo de DEC-098. R7 e R8 do piloto File Seeker permanecem aprovados e encerrados em seus próprios escopos. Em U.4-I, Settings recebeu aceite visual final de DIEV 6/6 nos três sistemas em Light/Dark, conforme DEC-103. A suíte formal Settings Shell Integration passou 6/6; verificações direcionadas de pixels, junções, painel e rolagem passaram 18/18; esses grupos permanecem separados. A U.4-I e U.4 continuam abertas para os demais objetivos; TD-005 permanece inalterada. Capturas e histórico por revisão estão no Roadmap.
 
 ## Fontes e adoção
 
@@ -141,3 +141,18 @@ The final directed Chromium check passed 1/1 on isolated 4174, using a disposabl
 ## U.4-I — Settings Appearance consumer
 
 A navegação das tabs e a área de conteúdo Appearance reutilizam `.b98-tabs`, `.b98-tab`, `.b98-tab-panel` e `.b98-scroll-region`. A tab ativa recebe elevação, compartilhando a superfície do painel e removendo a linha de separação sem alterar a altura do contêiner nem deslocar conteúdo. Os tokens de Light usam face/surface #C0C0C0, highlight #FFFFFF e shadow #0A0A0A; Dark permanece com a paleta anterior. Botões genéricos das opções recebem `.b98-button`; cards de preview de tema/wallpaper seguem específicos de Settings. Persistência imediata dos handlers permanece; Apply/Cancel não foi adicionado. Validação direta Chromium headless passou na variante Bliss98 Light e Dark; o resultado dos seis cenários e o estado de revisão estão em `ROADMAP.md`.
+
+Na revisão R2, a baseline sob as tabs é um highlight retangular de 2 px desenhado pela tablist. A tab ativa fica acima da linha, usa a superfície do painel e cobre somente sua junção; strokes superiores e laterais usam as cores canônicas sem junções de borda diagonais. Tabs inativas não pintam sombra inferior, e o stroke direito da tab imediatamente anterior à selecionada fica transparente. O painel conserva uma única moldura estrutural. As medições de pixels Light/Dark e as capturas R2 estão em `ROADMAP.md`. A aprovação final de DIEV do Settings está registrada em DEC-103; esse aceite não encerra a integração cross-system restante.
+
+#### U.4-I — Final pixel-level correction
+
+A inspeção isolada da aba intermediária confirmou que `calc(100% - 1px)` ainda deixava um pixel de superfície sem highlight no encontro com a baseline. O stroke esquerdo da tab ativa agora preenche os 100% da caixa da própria tab, cujo limite termina na linha do painel. A primeira tab conserva sua regra explícita de altura integral; o stroke direito continua em `calc(100% - 2px)` e a geometria inativa não mudou. A verificação de pixel passou para General, Appearance e Performance em Light/Dark; o destaque inferior do painel e a ausência de relevo inferior nas tabs inativas permanecem.
+
+## U.4-I — Settings Sounds consumer
+
+Master Volume, Music e System Sounds usam o slider canônico `.b98-range` com os labels existentes ligados por `aria-labelledby`. System Sounds usa `.b98-button.b98-toggle` e mantém o estado persistente em `aria-pressed`; suas preferências e handlers continuam no Settings. A suíte focada `settings-sounds-kit.spec.mjs` passou em Bliss98 Light/Dark, comparando os estilos computados com a galeria e verificando teclado, mouse, persistência e valores mínimo, médio e máximo. DIEV concedeu o aceite visual definitivo de Sounds nos três sistemas em Light/Dark; a reprodução de áudio não foi validada auditivamente.
+
+
+## U.4-I — Settings System & Animations: boolean latched controls
+
+Fullscreen, Glow, Scanlines, Old CRT, Animations e App open animation no Settings Bliss98 usam o botão canônico `.b98-button.b98-toggle` com `aria-pressed`. Off usa o bevel elevado; On usa o relevo pressionado e texto em negrito conforme a regra da galeria. O controle conserva uma largura compacta de 84 CSS px somente dentro do Settings para evitar variação entre rótulos localizados. IDs, handlers e persistência permanecem no consumidor. System e Clock Format são seleções separadas, não controles booleanos. A folha global não altera outros consumidores Bliss98. Validação automatizada focada 6/6 nas seis combinações sistema/modo; DIEV posteriormente concedeu o aceite visual definitivo de System e Animations/Performance, registrado no Roadmap.

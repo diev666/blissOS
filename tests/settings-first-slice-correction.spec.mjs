@@ -134,14 +134,41 @@ for(const variant of variants){
       expect(Math.abs(afterPanel.width-beforePanel.width)).toBeLessThanOrEqual(1);
       expect(Math.abs(afterPanel.height-beforePanel.height)).toBeLessThanOrEqual(1);
       await settings.screenshot({ path:`${CAPTURE_DIR}/${key}-tabs.png` });
+    } else if(variant.system === 'blissos'){
+      const tablist=settings.locator('.settings-tabs.pui-tablist');
+      const tabs=tablist.locator('.settings-tab.pui-tab');
+      const initial=await rect(settings);
+      expect(await settings.locator('[data-settings-aqua-toolbar]').count()).toBe(0);
+      expect(await tabs.count()).toBeGreaterThanOrEqual(8);
+      for(const tab of await tabs.all()){
+        await tab.click();
+        await expect(settings.locator(`#settingsPanel_${await tab.getAttribute('data-tab')}`)).toHaveClass(/active/);
+        const current=await rect(settings);
+        expect(Math.abs(current.x-initial.x)).toBeLessThanOrEqual(1);
+        expect(Math.abs(current.y-initial.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(current.width-initial.width)).toBeLessThanOrEqual(1);
+        expect(Math.abs(current.height-initial.height)).toBeLessThanOrEqual(1);
+      }
+      const lastTab=tabs.last();
+      await lastTab.focus();
+      await page.keyboard.press('Enter');
+      await expect(lastTab).toHaveAttribute('aria-selected','true');
+      expect(await lastTab.evaluate(node=>getComputedStyle(node).outlineStyle)).toBe('dotted');
+      const lastVisible=await lastTab.evaluate(tab=>{
+        const list=tab.closest('.pui-tablist').getBoundingClientRect();
+        const item=tab.getBoundingClientRect();
+        return item.left >= list.left-1 && item.right <= list.right+1;
+      });
+      expect(lastVisible).toBe(true);
+      await settings.locator('.settings-tab[data-tab="language"]').click();
+      await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
+      await settings.screenshot({ path:`${CAPTURE_DIR}/${key}-platinum-tabs.png` });
     } else {
       const toolbar = settings.locator('[data-settings-aqua-toolbar]');
       const row = toolbar.locator('.settings-kit-toolbar-row');
       const search = toolbar.locator('[data-settings-search]');
       const searchBox = toolbar.locator('.settings-kit-search');
-      const allHomeItems = variant.system === 'blissos'
-        ? await settings.locator('.settings-aqua-item').count()
-        : 0;
+      const allHomeItems = await settings.locator('.settings-aqua-item').count();
 
       if(variant.system === 'blissaqua'){
         const back = toolbar.locator('[data-settings-nav="back"]');
@@ -158,77 +185,29 @@ for(const variant of variants){
         const showBounds = await rect(showAll);
         expect(searchBounds.right).toBeGreaterThan(showBounds.right);
         expect(searchBounds.right).toBeLessThanOrEqual((await rect(toolbar)).right + 1);
-      } else {
-        await expect(row).toHaveClass(/pui-navigation-toolbar/);
-        const controls = await row.locator(':scope > *').evaluateAll(nodes=>nodes.map(node=>{
-          if(node.matches('.settings-aqua-nav')) return 'navigation';
-          if(node.matches('[data-settings-nav]')) return 'navigation';
-          if(node.matches('[data-settings-show-all]')) return 'home';
-          if(node.matches('.settings-kit-search')) return 'search';
-          if(node.matches('[data-settings-search-submit]')) return 'submit';
-          return 'unknown';
-        }));
-        expect(controls).toEqual(['navigation', 'home', 'search', 'submit']);
-        await expect(row.locator('.pui-nav-icon--home')).toBeVisible();
-        await expect(search).not.toHaveAttribute('placeholder');
-        expect(await search.evaluate(node=>node.classList.contains('pui-search'))).toBe(false);
-        await expect(search.locator('xpath=..')).not.toHaveClass(/pui-search-wrap/);
-        expect(await search.evaluate(node=>parseFloat(getComputedStyle(node).paddingLeft))).toBeLessThan(20);
-        const searchBounds = await rect(searchBox);
-        const homeBounds = await rect(row.locator('[data-settings-show-all]'));
-        expect(searchBounds.x).toBeGreaterThanOrEqual(homeBounds.right);
-        expect(searchBounds.right).toBeLessThanOrEqual((await rect(row.locator('[data-settings-search-submit]'))).x + 1);
       }
 
       await search.fill('Language');
-      if(variant.system === 'blissos'){
-        const visibleItems = await settings.locator('.settings-aqua-item:not(.hidden)').count();
-        await expect(search).toBeFocused();
-        await page.keyboard.press('Enter');
-        await expect(settings.locator('[data-settings-home]')).toBeVisible();
-        expect(await settings.locator('.settings-aqua-item:not(.hidden)').count()).toBe(visibleItems);
-        await row.locator('[data-settings-search-submit]').click();
-      } else if(variant.system === 'blissaqua'){
-        await page.keyboard.press('Enter');
-      }
+      await page.keyboard.press('Enter');
       await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
       await toolbar.locator('[data-settings-nav="back"]').click();
       await expect(settings.locator('[data-settings-home]')).toBeVisible();
       await toolbar.locator('[data-settings-nav="forward"]').click();
       await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
-      if(variant.system === 'blissos'){
-        await search.fill('General');
-        await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
-        await page.keyboard.press('Enter');
-        await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
-        await row.locator('[data-settings-search-submit]').click();
-        await expect(settings.locator('#settingsPanel_general')).toHaveClass(/active/);
-      }
-      const geometryBeforeHomeClick = variant.system === 'blissos' ? await rect(settings) : null;
+      const geometryBeforeHomeClick=await rect(settings);
       await toolbar.locator('[data-settings-show-all]').click();
       await expect(settings.locator('[data-settings-home]')).toBeVisible();
-      if(variant.system === 'blissos'){
-        await expect(search).toHaveValue('');
-        expect(await settings.locator('.settings-aqua-item:not(.hidden)').count()).toBe(allHomeItems);
-        const expectedWindowRect = {
-          x:geometryBeforeHomeClick.x, y:geometryBeforeHomeClick.y,
-          width:geometryBeforeHomeClick.width, height:geometryBeforeHomeClick.height,
-        };
-        expectStableGeometry(await sampleWindowFrames(settings, 8), expectedWindowRect, `${label} Home changed the Settings window geometry`);
-        await search.fill('Language');
-        await toolbar.locator('[data-settings-show-all]').click();
-        await expect(search).toHaveValue('');
-        expect(await settings.locator('.settings-aqua-item:not(.hidden)').count()).toBe(allHomeItems);
-        expectStableGeometry(await sampleWindowFrames(settings, 8), expectedWindowRect, `${label} Home from the filtered home screen changed the Settings window geometry`);
-        await search.fill('Language');
-        await row.locator('[data-settings-search-submit]').click();
-        await expect(settings.locator('#settingsPanel_language')).toHaveClass(/active/);
-      } else {
-        await search.fill('');
-        await settings.locator('[data-settings-open="language"]').click();
-      }
-
-      if(variant.system === 'blissos') await search.fill('');
+      expect(await search.inputValue()).toBe('Language');
+      expect(await settings.locator('.settings-aqua-item:not(.hidden)').count()).toBeLessThan(allHomeItems);
+      const expectedWindowRect = {
+        x:geometryBeforeHomeClick.x, y:geometryBeforeHomeClick.y,
+        width:geometryBeforeHomeClick.width, height:geometryBeforeHomeClick.height,
+      };
+      expectStableGeometry(await sampleWindowFrames(settings, 8), expectedWindowRect, `${label} Home changed the Settings window geometry`);
+      await search.fill('');
+      expect(await settings.locator('.settings-aqua-item:not(.hidden)').count()).toBe(allHomeItems);
+      expectStableGeometry(await sampleWindowFrames(settings, 8), expectedWindowRect, `${label} Home from the filtered home screen changed the Settings window geometry`);
+      await settings.locator('[data-settings-open="language"]').click();
       const searchAfterNav = await rect(searchBox);
       expect(searchAfterNav.right).toBeLessThanOrEqual((await rect(toolbar)).right + 1);
       await settings.screenshot({ path:`${CAPTURE_DIR}/${key}-toolbar.png` });
@@ -263,7 +242,7 @@ for(const variant of variants){
     expect(manuallySized.width).toBeLessThan(beforeResize.width - 50);
     expect(manuallySized.height).toBeLessThan(beforeResize.height - 30);
 
-    const currentNav = variant.system === 'bliss98'
+    const currentNav = variant.system === 'bliss98' || variant.system === 'blissos'
       ? settings.locator('.settings-tab[data-tab="general"]')
       : settings.locator('[data-settings-show-all]');
     await currentNav.click();
@@ -274,7 +253,7 @@ for(const variant of variants){
     await maxButton.click();
     await expect(settings).toHaveClass(/fit/);
     const maximized = await waitForStableWindowGeometry(settings);
-    if(variant.system === 'bliss98') await settings.locator('.settings-tab[data-tab="language"]').click();
+    if(variant.system === 'bliss98' || variant.system === 'blissos') await settings.locator('.settings-tab[data-tab="language"]').click();
     else await settings.locator('[data-settings-open="language"]').click();
     expectStableGeometry(await sampleWindowFrames(settings), {
       x:maximized.x, y:maximized.y, width:maximized.width, height:maximized.height,
@@ -294,11 +273,22 @@ for(const variant of variants){
 
     await page.setViewportSize({ width:680, height:760 });
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    if(variant.system !== 'bliss98'){
+    if(variant.system === 'blissaqua'){
       const toolbar = settings.locator('[data-settings-aqua-toolbar]');
       const row = toolbar.locator('.settings-kit-toolbar-row');
       const measured = await row.evaluate(node=>({ client:node.clientWidth, scroll:node.scrollWidth }));
       expect(measured.scroll).toBeLessThanOrEqual(measured.client + 1);
+    } else if(variant.system === 'blissos'){
+      const tabs=settings.locator('.settings-tabs.pui-tablist');
+      const lastTab=tabs.locator('.settings-tab').last();
+      await lastTab.focus();
+      const visible=await lastTab.evaluate(tab=>{
+        const list=tab.closest('.pui-tablist').getBoundingClientRect();
+        const item=tab.getBoundingClientRect();
+        return item.left >= list.left-1 && item.right <= list.right+1;
+      });
+      expect(visible).toBe(true);
+      expect(await tabs.evaluate(node=>getComputedStyle(node).scrollbarWidth)).toBe('none');
     }
   });
 }

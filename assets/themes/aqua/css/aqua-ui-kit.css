@@ -4111,11 +4111,6 @@ body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-pa
 body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel:not([data-tab="user"]) .settings-actions {
   gap: 6px;
 }
-body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches .accent-swatch {
-  min-width: 0;
-  flex: 0 1 auto;
-  gap: 6px;
-}
 body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-circle {
   box-sizing: border-box;
   width: 20px;
@@ -6021,4 +6016,195 @@ body[data-theme="blissos"][data-blissos-style="aqua"][data-blissos-mode="dark"] 
 }
 body[data-theme="blissos"][data-blissos-style="aqua"] #win_ical .aqua-ui-material-leather {
   --aqua-ui-material-texture: none;
+}
+
+/* U.4-I — Settings fills the existing window with one scroll region per view. */
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .content {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-shell.settings-shell-aqua {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-toolbar {
+  flex: 0 0 auto;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-home {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panels.aqua-ui-settings-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: inherit;
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .content,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-shell-aqua,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-home,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panels.aqua-ui-settings-scroll,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel {
+  min-width: 0;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel > *,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel :where(.settings-block, .settings-panel-header, .settings-actions) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings :is(.settings-logo, .settings-panel-icon) {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings :is(.settings-logo, .settings-panel-icon) img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .settings-panel-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .settings-panel-icon img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches .accent-swatch {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 5px 2px;
+  white-space: nowrap;
+  text-align: center;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-circle {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  flex: 0 0 20px;
+  aspect-ratio: 1;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches .accent-swatch:hover:not(.active):not([aria-pressed="true"]) {
+  background: var(--blissos-accent-weak);
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches .accent-swatch:is(.active,[aria-pressed="true"]) {
+  border-color: var(--blissos-accent);
+  background: var(--blissos-accent-weak);
+  box-shadow: inset 0 0 0 1px var(--blissos-accent);
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-panel[data-tab="appearance"] .color-swatches .accent-swatch:focus-visible {
+  outline: 2px solid var(--blissos-accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-toolbar .settings-kit-search input[type="search"] {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  border: 0 !important;
+  outline: 0;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-toolbar .settings-kit-search input[type="search"]::-webkit-search-decoration,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-toolbar .settings-kit-search input[type="search"]::-webkit-search-results-button,
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-aqua-toolbar .settings-kit-search input[type="search"]::-webkit-search-results-decoration {
+  display: none;
+}
+
+/* Keep the canonical Aqua switch and choice buttons compact inside Settings. */
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-boolean-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-boolean-state {
+  display: inline-grid;
+  grid-template-areas: "state";
+  align-items: center;
+  white-space: nowrap;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-boolean-state > [data-settings-state] {
+  grid-area: state;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-boolean-switch .aqua-ui-switch:not(:checked) + .settings-boolean-state > [data-settings-state="on"],
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-boolean-switch .aqua-ui-switch:checked + .settings-boolean-state > [data-settings-state="off"] {
+  visibility: hidden;
+}
+body[data-theme="blissos"][data-blissos-style="aqua"] #win_settings .settings-selection-button.aqua-ui-push {
+  width: max-content;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding-inline: 8px;
+  white-space: nowrap;
 }

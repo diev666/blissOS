@@ -11,6 +11,19 @@
 - O seletor usa o estado real de Bliss Platinum: `body[data-theme="blissos"][data-blissos-style="classic"]`. `data-blissos-mode="dark"` seleciona o modo escuro; Light é a base. A variante `aqua` de Bliss X é excluída pelo marcador de estilo. Não há outro estilo Platinum vigente identificado na fonte do sistema nesta entrega.
 - O módulo oferece `window.BlissPlatinumUIKit.init(root)`, `refresh(root)` e `destroy(root)`. O comportamento compartilhado é limitado à apresentação e interação dos pop-ups e barras de rolagem customizados. Não acessa catálogo, janelas, localStorage, IndexedDB ou dados reais.
 
+## U.4-I — Piloto Window Frame (Settings aprovado no escopo)
+
+A moldura canônica Platinum continua sendo `.window > .frame`, já existente em `platinum-window-shell.css`. O UI Kit expõe o contrato opt-in `.pui-window-frame` para centralizar os valores consumidos por aplicativos, sem pintar uma moldura interna nem substituir o shell do Window Manager. Settings é o único piloto nesta revisão e ativa a moldura em sua janela existente.
+
+| Token | Pilot value | Applied shell variable |
+| --- | --- | --- |
+| `--pui-window-frame-outline` | `1px` | `--platinum-frame-outline` (outer outline/shadow spread) |
+| `--pui-window-frame-content-outline` | `2px` | `--platinum-content-outline` (internal contour) |
+| `--pui-window-frame-top-inset` | `2px` | `--platinum-top` |
+| `--pui-window-frame-side-inset` | `5px` | `--platinum-side` (side and bottom) |
+
+O shell existente fornece o contorno externo discreto, highlights/shadows internos, titlebar e superfície da moldura. O contorno estrutural interno de 2 px pertence ao `.content` externo e segue abaixo da titlebar, pelas laterais e pela base. O piloto Settings acrescenta 12 CSS px de respiro superior e 6 CSS px laterais às tabs. O canvas das tabs e o painel usam `#EEEEEE` em Light; a linha de highlight conecta as laterais internas e é interrompida somente sob a tab ativa, sem traço residual. DIEV aprovou visualmente este piloto como parte do aceite Settings 6/6 registrado em DEC-103. Esse aceite não autoriza adoção em outros aplicativos convencionais; janelas skeuomórficas mantêm suas estruturas específicas.
+
 ## U.2 — System Menu Bar
 
 Na U.2-R1, `.platinum-ui.pui-menubar` e `.platinum-ui.pui-system-menu` adotam a folha canônica sob `body[data-theme="blissos"][data-blissos-style="classic"]`. O token `--platinum-menubar-height` define a altura da barra e a reserva superior da área útil do Desktop. A barra media 22 CSS px na entrega inicial.
@@ -118,4 +131,31 @@ Validação automatizada final em Chromium headless isolado: suíte WS1 8/8, mai
 
 ## U.4-I — Settings Appearance consumer
 
-Na segunda fatia de U.4-I, Appearance usa controles Platinum canônicos: bevel buttons, toggles, checkbox, `.pui-tablist`/`.pui-tab` e `.pui-scrollbox` em `.platinum-ui`. `initSettingsTabs()` chama `BlissPlatinumUIKit.refresh(win)` para ativar a scrollbar do painel depois de inserir as classes do kit. A área Light do Settings reserva #DDDDDD para o exterior e #EEEEEE para painel/aba selecionada; as tabs inativas usam #CCCCCC. A largura natural dos rótulos é preservada; quando a lista excede o espaço, ela rola e o foco de teclado torna as tabs restantes acessíveis. Dark usa os tokens existentes. Cards de tema/wallpaper e o carrossel de miniaturas continuam composições próprias. O markup conserva handlers, preferências e geometria. A validação direta Playwright core/Chromium headless passou 6/6 OS×Light/Dark, incluindo scroll, teclado, preferência/reload e viewport estreita. O runner `@playwright/test` não foi executado por ausência do pacote; capturas e aceite visual pendente estão registrados no Roadmap.
+Na segunda fatia de U.4-I, Appearance usa controles Platinum canônicos: bevel buttons, toggles, checkbox, `.pui-tablist`/`.pui-tab` e `.pui-scrollbox` em `.platinum-ui`. `initSettingsTabs()` chama `BlissPlatinumUIKit.refresh(win)` para ativar a scrollbar do painel depois de inserir as classes do kit. A área Light do Settings reserva #DDDDDD para o exterior e #EEEEEE para painel/aba selecionada; as tabs inativas usam #CCCCCC. A largura natural dos rótulos é preservada; quando a lista excede o espaço, ela rola e o foco de teclado torna as tabs restantes acessíveis. Dark usa os tokens existentes. Cards de tema/wallpaper e o carrossel de miniaturas continuam composições próprias. O markup conserva handlers, preferências e geometria. A validação direta Playwright core/Chromium headless passou 6/6 OS×Light/Dark, incluindo scroll, teclado, preferência/reload e viewport estreita. Naquele checkpoint, a spec formal ainda não havia sido executada; a suíte formal Settings Shell Integration passou posteriormente 6/6 e DIEV concedeu o aceite visual final do Settings 6/6, conforme DEC-103. Os resultados não são somados.
+
+### U.4-I — Visual Lab R2 refinements
+
+The Settings pilot uses a real 2 px `#111` content border, with the former content outline disabled and the existing outer frame shadow unchanged. Its tablist has 12 px top and 6 px side inset. Light uses a `#DDDDDD` tab canvas and `#EEEEEE` panel. One dark 1 px baseline is painted by the tablist and the selected tab covers the seam by 1 px; the former white scroll-region pseudo-element is absent. The same flex/grid structure applies in Light and Dark so the vertical scroll region is constrained to available window space. A short section hides its main scrollbar; the wallpaper strip retains its independent horizontal scroller. No other Platinum consumer was migrated.
+
+Direct Playwright Core checks passed in all three systems and both modes on isolated Chromium at 4174, DPR 1, with external traffic blocked. Captures and pixel measurements are in `/private/tmp/bliss-u4i-r2-validation/runtime/`. `settings-shell-integration.spec.mjs` was updated for R2 but not executed by the formal test runner in this round. Manual visual acceptance remains with DIEV.
+
+### U.4-I — Final pixel-level corrections
+
+The original panel line was the inset bevel from the global `.settings-panel` rule in `index.html`, which also matches the Settings tabpanel. This is a cascade conflict, not inherited shadow. The Settings-specific canonical selector now sets `box-shadow:none` and `border:0`; the outer Platinum frame and the custom vertical scrollbar remain intact. The tablist baseline is a continuous 2 CSS px dark edge outside the selected tab. The selected tab covers both rows at its seam. Direct pixel checks tolerate the subpixel blending at DPR 1 while distinguishing the dark edge from the active face.
+
+Chromium 145.0.7632.6 checks covered three selected tabs in Platinum Light/Dark, the panel's computed border and shadow, and the System panel at scroll top/middle/bottom. Formal `settings-shell-integration.spec.mjs` passed 6/6 across Bliss98, Platinum and Aqua Light/Dark after its pre-existing assertions were reconciled with the transparent 2 px Bliss98 border box and the separate Dark canvas/panel surfaces. DIEV's final Settings visual acceptance is 6/6 across the three systems and both modes, recorded in DEC-103. The global gate was not run; the broader U.4-I integration remains open.
+
+## U.4-I — Settings Sounds consumer
+
+O Settings usa `.pui-range-input` e o aprimorador canônico de range, que fornece `.pui-range-control`, trilho e thumb Platinum. As três faixas de volume mantêm seus labels, percentuais e valores persistidos. System Sounds usa `.pui-button.pui-toggle[aria-pressed]`. A largura de 220 px dos ranges fica escopada ao painel Sounds, sem redefinir a família do kit. A suíte focada `settings-sounds-kit.spec.mjs` passou em Light/Dark, incluindo comparação com a galeria, valores mínimo, intermediário e máximo, teclado, foco e persistência. DIEV concedeu o aceite visual definitivo de Sounds nos três sistemas em Light/Dark; a reprodução de áudio não foi validada auditivamente.
+
+## U.4-I — Control Strip Settings consumer — Visual Lab R3
+
+Size e Opacity usam `.pui-range-input` dentro de `.pui-range-control`, com trilho e thumb pelo aprimorador canônico. A geometria de referência R3 usa rail de 300 CSS px, coluna de labels de 102 px e gap de 12 px, sem offset adicional. O marcador fixo do valor padrão de Size (58%) usa o percurso real do thumb; o marcador de Opacity fica oculto. Ambos os ranges têm ticks verticais de endpoint independentes de 1 × 4 CSS px, posicionados 2 px dos rótulos. Atualizações pelo consumidor continuam sincronizadas ao kit e às preferências. Esta especificação é somente para o painel Settings e não altera o volume vertical do Control Strip ou a aparência geral dos ranges.
+
+`settings-dock-control-strip-kit.spec.mjs` passou 4/4 nos quatro cenários Platinum/Aqua Light/Dark, incluindo dimensões, estados, navegação, persistência e contenção. Capturas e medidas estão em `/private/tmp/bliss-u4-i-dock-control-strip-r3-captures/`. Aceite visual automatizado e aceite final do runtime por DIEV são registros separados; o segundo permanece pendente.
+
+
+## U.4-I — Settings System & Animations: latched toggle adoption
+
+Fullscreen, Glow, Scanlines, Old CRT, Animations e App open animation usam no Settings o markup canônico `.pui-button.pui-toggle` com `aria-pressed`. Off conserva a face elevada; On usa o relevo afundado da galeria. Uma regra local ao Settings mantém 84 CSS px para evitar mudança de tamanho entre Off/On e rótulos localizados, sem alterar o toggle em outros consumidores. Os setters e preferências existentes continuam como fonte de comportamento. A escolha do sistema e Clock Format são seleções separadas. Validação automatizada focada 6/6 nas seis combinações sistema/modo; DIEV posteriormente concedeu o aceite visual definitivo de System e Animations/Performance, registrado no Roadmap.

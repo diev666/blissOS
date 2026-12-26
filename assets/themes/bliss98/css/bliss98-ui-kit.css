@@ -297,10 +297,10 @@ body[data-theme="bliss98"] .bliss98-ui .b98-tab {
   min-height: var(--b98-tab-height);
   border-radius: var(--b98-tab-radius);
   padding: 0 var(--b98-tab-pad);
-  border: var(--b98-tab-edge) solid var(--b98-border);
-  border-bottom: 0;
+  border: var(--b98-tab-edge) solid;
+  border-color: var(--b98-highlight) var(--b98-shadow) var(--b98-shadow) var(--b98-highlight);
   background: var(--b98-tab-face);
-  box-shadow: inset 1px 1px 0 var(--b98-inner-highlight);
+  box-shadow: inset 1px 1px 0 var(--b98-inner-highlight), inset -1px 0 0 var(--b98-deep-shadow);
   color: var(--b98-ink);
   font: inherit;
   font-weight: 400;
@@ -315,10 +315,10 @@ body[data-theme="bliss98"] .bliss98-ui .b98-tab[aria-selected="true"] {
   min-height: calc(var(--b98-tab-height) + var(--b98-tab-lift));
   margin-bottom: calc(-1 * var(--b98-tab-lift));
   transform: none;
-  border-color: var(--b98-border-dark);
+  border-color: var(--b98-highlight) var(--b98-shadow) transparent var(--b98-highlight);
   border-bottom: 0;
   background: var(--b98-tab-active);
-  box-shadow: inset 1px 1px 0 var(--b98-highlight);
+  box-shadow: inset 1px 1px 0 var(--b98-inner-highlight);
 }
 
 body[data-theme="bliss98"] .bliss98-ui .b98-tab:focus-visible,
@@ -342,36 +342,6 @@ body[data-theme="bliss98"]:not(.dark) .window:not([data-window-shell-capability=
 }
 
 /* Settings uses the shared tab panel as one scrollable, non-shifting content area. */
-body[data-theme="bliss98"] #win_settings .settings-navigation-kit {
-  width: 100%;
-  min-width: 0;
-}
-body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs {
-  padding: 2px 0 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-}
-body[data-theme="bliss98"] #win_settings .settings-panels.b98-scroll-region {
-  display: block;
-  width: 100%;
-  max-height: min(60vh, 520px);
-  min-height: 200px;
-  padding: 0;
-  overflow: auto;
-  border-top: 0;
-  background: var(--b98-panel);
-  overscroll-behavior: contain;
-}
-body[data-theme="bliss98"] #win_settings .settings-panel.b98-tab-panel {
-  min-height: 200px;
-  margin: 0;
-  padding: 9px;
-  border: 0;
-  background: var(--b98-panel);
-  box-shadow: none;
-  color: var(--b98-ink);
-}
 body[data-theme="bliss98"] #win_settings .settings-panel[data-tab="appearance"] .settings-panel-header {
   gap: 8px;
   margin-bottom: 7px;
@@ -409,6 +379,137 @@ body[data-theme="bliss98"] #win_settings .settings-wallpaper-nav {
 body[data-theme="bliss98"] .bliss98-ui .b98-disclosure > summary {
   width: fit-content;
   cursor: default;
+}
+
+/* U.4-I — Settings fills the existing window while retaining one panel scroller. */
+body[data-theme="bliss98"] #win_settings .content {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+body[data-theme="bliss98"] #win_settings .settings-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+body[data-theme="bliss98"] #win_settings .settings-navigation-kit {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs {
+  align-items: flex-end;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding-inline-start: 0;
+  padding-bottom: 2px;
+  margin-bottom: -2px;
+  border-bottom: 0;
+  background: transparent;
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs::after {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--b98-highlight);
+  content: "";
+  pointer-events: none;
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab {
+  border-color: transparent;
+  box-shadow: none;
+  background-color: var(--b98-tab-face);
+  background-image:
+    linear-gradient(var(--b98-highlight), var(--b98-highlight)),
+    linear-gradient(var(--b98-highlight), var(--b98-highlight)),
+    linear-gradient(var(--b98-shadow), var(--b98-shadow));
+  background-position: left top, left top, right top;
+  background-size: 100% 2px, 2px 100%, 1px 100%;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-clip: border-box;
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab:not([aria-selected="true"]) {
+  position: relative;
+  z-index: 1;
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab:has(+ .b98-tab[aria-selected="true"]) {
+  background-image:
+    linear-gradient(var(--b98-highlight), var(--b98-highlight)),
+    linear-gradient(var(--b98-highlight), var(--b98-highlight)),
+    linear-gradient(transparent, transparent);
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab[aria-selected="true"]:not(:first-child) {
+  margin-inline-start: calc(-1px - var(--b98-tab-gap));
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab[aria-selected="true"] {
+  z-index: 3;
+  height: calc(var(--b98-tab-height) + var(--b98-tab-lift) + 2px);
+  min-height: calc(var(--b98-tab-height) + var(--b98-tab-lift) + 2px);
+  margin-bottom: calc(-1 * (var(--b98-tab-lift) + 2px));
+  background-color: var(--b98-tab-active);
+  background-size: 100% 2px, 2px 100%, 1px calc(100% - 2px);
+}
+body[data-theme="bliss98"] #win_settings .settings-tabs.b98-tabs > .b98-tab[aria-selected="true"]:first-child {
+  background-size: 100% 2px, 2px 100%, 1px calc(100% - 2px);
+}
+body[data-theme="bliss98"] #win_settings .settings-panels.b98-scroll-region {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  border: 0 solid;
+  border-top-width: 0;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-color: var(--b98-highlight) var(--b98-shadow) var(--b98-shadow) var(--b98-highlight);
+  background: var(--b98-panel);
+  box-shadow: none;
+}
+body[data-theme="bliss98"] #win_settings .settings-panel.b98-tab-panel {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  border: 0;
+  box-shadow: none;
+}
+body[data-theme="bliss98"] #win_settings :is(.settings-logo, .settings-panel-icon) {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body[data-theme="bliss98"] #win_settings :is(.settings-logo, .settings-panel-icon) img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+/* The Settings app uses tabs as its only Bliss98 navigation chrome. */
+body[data-theme="bliss98"] #win_settings > .frame > .menubar {
+  display: none;
 }
 
 body[data-theme="bliss98"] .bliss98-ui .b98-stepper {
@@ -1654,4 +1755,26 @@ body[data-theme="bliss98"] #win_seeker.b98-seeker-window .b98-seeker-toolbar .b9
 body[data-theme="bliss98"] #win_seeker.b98-seeker-window .b98-seeker-toolbar .b98-toolbar-button:disabled .b98-toolbar-label { text-shadow: 1px 1px var(--b98-highlight); }
 @media (max-width: 520px) {
   body[data-theme="bliss98"] #win_seeker.b98-seeker-window .b98-seeker-toolbar { min-width: 0; max-width: 100%; }
+}
+
+/* Settings binary controls use one fixed-width canonical latched button. */
+body[data-theme="bliss98"] #win_settings .settings-boolean-toggle {
+  width: 84px;
+  min-width: 84px;
+  flex: 0 0 84px;
+  padding-inline: 6px;
+}
+body[data-theme="bliss98"] #win_settings .settings-boolean-state {
+  display: inline-grid;
+  grid-template-areas: "state";
+  align-items: center;
+  justify-items: center;
+  white-space: nowrap;
+}
+body[data-theme="bliss98"] #win_settings .settings-boolean-state > [data-settings-state] {
+  grid-area: state;
+}
+body[data-theme="bliss98"] #win_settings .settings-boolean-toggle[aria-pressed="true"] .settings-boolean-state > [data-settings-state="off"],
+body[data-theme="bliss98"] #win_settings .settings-boolean-toggle:not([aria-pressed="true"]) .settings-boolean-state > [data-settings-state="on"] {
+  visibility: hidden;
 }

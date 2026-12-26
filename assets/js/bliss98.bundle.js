@@ -10093,6 +10093,20 @@ function initClothesWindow(winEl){
     });
     appearancePanel.querySelectorAll('input.retro-slider').forEach(input=>input.classList.add(canonicalRangeClass));
   }
+  const latchedSettingsButtonSelector = [
+    '[data-set-os-theme]', '[data-set-fullscreen]', '[data-set-clock]', '[data-set-retro]',
+    '[data-set-scanlines]', '[data-set-oldcrt]', '[data-set-animations]', '[data-set-appopenanim]',
+  ].join(',');
+  const latchedSettingsButtonClass = isBliss98Settings ? 'b98-toggle' : isPlatinumPrefs ? 'pui-toggle' : '';
+  [panelMap.get('system'), panelMap.get('performance')].forEach(panel=>{
+    panel?.querySelectorAll('button.btn.bevel').forEach(button=>{
+      canonicalButtonClass.split(/\s+/).forEach(className=>button.classList.add(className));
+      if(button.matches(latchedSettingsButtonSelector)){
+        if(latchedSettingsButtonClass) button.classList.add(latchedSettingsButtonClass);
+        if(!button.hasAttribute('aria-pressed')) button.setAttribute('aria-pressed', 'false');
+      }
+    });
+  });
   if(isPlatinumPrefs) window.BlissPlatinumUIKit?.refresh(win);
   const aquaHistory = { stack:['home'], index:0 };
 
@@ -10247,9 +10261,13 @@ function initClothesWindow(winEl){
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
       tab.tabIndex = active ? 0 : -1;
     });
+    if(isPlatinumPrefs){
+      tabs.find(tab=>tab.dataset.tab === tabId)?.scrollIntoView({ block:'nearest', inline:'nearest' });
+    }
     panels.forEach(panel => {
       panel.classList.toggle('active', panel.dataset.tab === tabId);
     });
+    if(isPlatinumPrefs) window.BlissPlatinumUIKit?.refresh(win);
     updateWallpaperButtons(win);
     updateAnimationButtons(win);
     updateAppOpenAnimButtons(win);
@@ -10262,12 +10280,15 @@ function initClothesWindow(winEl){
     updateClockButtons(win);
     updateFullscreenButtons(win);
     updateOldCrtButtons(win);
+    updateOsThemeButtons(win);
     updateSoundUI(win);
-    updateDockSettingsUI(win);
     if(usesAquaPrefsShell){
       setAquaView('panel', opts);
       if(!opts.fromHistory) pushAquaHistory(`panel:${tabId}`);
     }
+    // Aqua changes the panel's visibility in setAquaView. Measure ranges after
+    // that transition state is applied so rebuilt controls never keep a zero-width marker.
+    updateDockSettingsUI(win);
     if(!opts.silent && previousTab !== tabId){
       playSfx('tabChange');
     }
@@ -10738,17 +10759,31 @@ function saveAppOpenAnim(){
   } catch {}
 }
 
+function syncSettingsLatchedButton(btn, selected){
+  const isSelected = !!selected;
+  btn.classList.toggle('pressed', isSelected);
+  btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+}
+
+function syncSettingsBooleanControl(control, enabled){
+  const isEnabled = !!enabled;
+  if(control.matches('input.aqua-ui-switch')){
+    control.checked = isEnabled;
+    control.setAttribute('aria-checked', isEnabled ? 'true' : 'false');
+    return;
+  }
+  control.setAttribute('aria-pressed', isEnabled ? 'true' : 'false');
+}
+
 function updateAnimationButtons(root=document){
   $$('[data-set-animations]', root).forEach(btn => {
-    const on = btn.dataset.setAnimations === 'on';
-    btn.classList.toggle('pressed', on === state.animations);
+    syncSettingsBooleanControl(btn, state.animations);
   });
 }
 
 function updateAppOpenAnimButtons(root=document){
   $$('[data-set-appopenanim]', root).forEach(btn => {
-    const on = btn.dataset.setAppopenanim === 'on';
-    btn.classList.toggle('pressed', on === state.settings.appOpenAnim);
+    syncSettingsBooleanControl(btn, state.settings.appOpenAnim);
   });
 }
 
@@ -10766,8 +10801,7 @@ function setAppOpenAnim(enabled){
 
 function updateScanlinesButtons(root=document){
   $$('[data-set-scanlines]', root).forEach(btn => {
-    const on = btn.dataset.setScanlines === 'on';
-    btn.classList.toggle('pressed', on === state.settings.scanlines);
+    syncSettingsBooleanControl(btn, state.settings.scanlines);
   });
 }
 
@@ -10780,8 +10814,7 @@ function setScanlines(enabled){
 
 function updateRetroGlowButtons(root=document){
   $$('[data-set-retro]', root).forEach(btn => {
-    const on = btn.dataset.setRetro === 'on';
-    btn.classList.toggle('pressed', on === state.settings.retroGlow);
+    syncSettingsBooleanControl(btn, state.settings.retroGlow);
   });
 }
 
@@ -10795,7 +10828,7 @@ function setRetroGlow(enabled){
 function updateClockButtons(root=document){
   $$('[data-set-clock]', root).forEach(btn => {
     const is24 = btn.dataset.setClock === '24';
-    btn.classList.toggle('pressed', is24 === state.settings.clock24);
+    syncSettingsLatchedButton(btn, is24 === state.settings.clock24);
   });
 }
 
@@ -10809,8 +10842,7 @@ function setClockFormat(use24){
 
 function updateOldCrtButtons(root=document){
   $$('[data-set-oldcrt]', root).forEach(btn => {
-    const on = btn.dataset.setOldcrt === 'on';
-    btn.classList.toggle('pressed', on === state.settings.oldCrt);
+    syncSettingsBooleanControl(btn, state.settings.oldCrt);
   });
 }
 
@@ -11008,8 +11040,7 @@ function isFullscreenEnabled(){
 function updateFullscreenButtons(root=document){
   const on = isFullscreenEnabled();
   $$('[data-set-fullscreen]', root).forEach(btn => {
-    const enable = btn.dataset.setFullscreen === 'on';
-    btn.classList.toggle('pressed', enable === on);
+    syncSettingsBooleanControl(btn, on);
   });
   $$('[data-toggle-fullscreen]', root).forEach(input => {
     input.checked = on;
@@ -11251,11 +11282,21 @@ function getMusicVolume(){
 function updateSystemSoundsToggle(root=document){
   const on = areSystemSoundsEnabled();
   const label = on ? t('settings.sound.toggleOn') : t('settings.sound.toggleOff');
-  $$('[data-toggle-system-sounds]', root).forEach(btn => {
-    btn.textContent = label;
-    btn.dataset.enabled = on ? '1' : '0';
-    btn.classList.toggle('pressed', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  $$('[data-toggle-system-sounds]', root).forEach(control => {
+    if(control.matches('input.aqua-ui-switch')){
+      syncSettingsBooleanControl(control, on);
+      return;
+    }
+    if(control.querySelector('.settings-boolean-state')){
+      syncSettingsBooleanControl(control, on);
+      return;
+    }
+    // Preserve the older inline presentation if another legacy consumer still
+    // uses this attribute while Settings adopts the canonical controls.
+    control.textContent = label;
+    control.dataset.enabled = on ? '1' : '0';
+    control.classList.toggle('pressed', on);
+    control.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
 }
 
@@ -11279,6 +11320,11 @@ function updateSoundUI(root=document){
 
   const mpVolSlider = document.getElementById('mpVol');
   if(mpVolSlider) mpVolSlider.value = String(getMusicVolume());
+
+  const settingsWindow = masterSlider?.closest('#win_settings');
+  if(settingsWindow && masterSlider?.classList.contains('pui-range-input')){
+    window.BlissPlatinumUIKit?.refresh(settingsWindow);
+  }
 
   updateSystemSoundsToggle(root);
   if(root !== document){
@@ -11319,6 +11365,53 @@ function setSystemSoundsEnabled(enabled){
   applySoundVolumes();
   updateSoundUI();
   syncOsProfile();
+}
+
+const dockDefaultMarkerObservers = new WeakMap();
+
+function measureDockDefaultMarkers(settingsRoot){
+  const wrappers = $$('.settings-dock-slider-wrap[data-dock-default-marker="true"]', settingsRoot);
+  wrappers.forEach(wrapper=>{
+    const input = wrapper.querySelector('[data-dock-slider]');
+    if(!input) return;
+    const rail = input.closest('.pui-range-control') || input;
+    const railWidth = rail.offsetWidth;
+    if(!railWidth) return;
+    const puiThumb = rail.querySelector('.pui-range-thumb');
+    const thumbWidth = puiThumb
+      ? puiThumb.offsetWidth
+      : input.classList.contains('aqua-ui-slider-directional')
+        ? 19
+        : (Number.parseFloat(getComputedStyle(input, '::-webkit-slider-thumb').width) || 19);
+    const defaultPercent = Number.parseFloat(getComputedStyle(wrapper).getPropertyValue('--dock-default-pct'));
+    const defaultRatio = Number.isFinite(defaultPercent) ? Math.max(0, Math.min(100, defaultPercent)) / 100 : 0;
+    const railLeft = rail.offsetParent === wrapper ? rail.offsetLeft - wrapper.clientLeft : 0;
+    const markerX = railLeft + thumbWidth / 2 + (railWidth - thumbWidth) * defaultRatio;
+    wrapper.style.setProperty('--dock-marker-left', `${markerX}px`);
+  });
+}
+
+function syncDockDefaultMarkers(root=document){
+  const settingsRoot = root?.matches?.('#win_settings') ? root : root?.closest?.('#win_settings') || root;
+  const wrappers = $$('.settings-dock-slider-wrap[data-dock-default-marker="true"]', settingsRoot);
+  if(!wrappers.length) return;
+
+  const observerRoot = settingsRoot?.nodeType === 9
+    ? settingsRoot.querySelector('#win_settings') || settingsRoot
+    : settingsRoot;
+  if(observerRoot && typeof ResizeObserver === 'function'){
+    let observer = dockDefaultMarkerObservers.get(observerRoot);
+    if(!observer){
+      observer = new ResizeObserver(()=>measureDockDefaultMarkers(observerRoot));
+      dockDefaultMarkerObservers.set(observerRoot, observer);
+    }
+    wrappers.forEach(wrapper=>{
+      observer.observe(wrapper);
+      const rail = wrapper.querySelector('.pui-range-control, [data-dock-slider]');
+      if(rail) observer.observe(rail);
+    });
+  }
+  measureDockDefaultMarkers(observerRoot);
 }
 
 function getDockSizePercent(){
@@ -11380,6 +11473,11 @@ function updateDockSettingsUI(root=document){
     const row = slider.closest('.settings-dock-row-toggle');
     if(row) row.classList.toggle('disabled', !magnification);
   });
+  if(isPlatinumClassicControlStrip()){
+    const settingsRoot = root?.matches?.('#win_settings') ? root : root?.closest?.('#win_settings') || root;
+    window.BlissPlatinumUIKit?.refresh(settingsRoot);
+  }
+  syncDockDefaultMarkers(root);
 }
 
 function setDockSize(value){
@@ -11641,7 +11739,7 @@ function setWallpaperMode(mode){
       function updateOsThemeButtons(root=document){
         const current = getCurrentOsThemeChoice();
         $$('[data-set-os-theme]', root).forEach(btn => {
-          btn.classList.toggle('pressed', btn.dataset.setOsTheme === current);
+          syncSettingsLatchedButton(btn, btn.dataset.setOsTheme === current);
         });
       }
 
@@ -16189,6 +16287,8 @@ const I18N = {
           'settings.osTheme.desc': 'Switch between the three BLISS systems.',
           'settings.systemTab': 'System',
           'settings.systemDesc': 'System clock and visual effects.',
+          'settings.boolean.enabled': 'Enabled',
+          'settings.boolean.disabled': 'Disabled',
           'settings.fullscreen.title': 'Fullscreen',
           'settings.fullscreen.on': 'On',
           'settings.fullscreen.off': 'Off',
@@ -17138,6 +17238,8 @@ const I18N = {
           'settings.osTheme.desc': 'Alterne entre os três sistemas BLISS.',
           'settings.systemTab': 'Sistema',
           'settings.systemDesc': 'Relogio e efeitos visuais do sistema.',
+          'settings.boolean.enabled': 'Ativado',
+          'settings.boolean.disabled': 'Desativado',
           'settings.fullscreen.title': 'Tela cheia',
           'settings.fullscreen.on': 'Ligado',
           'settings.fullscreen.off': 'Desligado',
@@ -20618,6 +20720,70 @@ Eu sou o buffalo branco extinto`
             : isPlatinumSettings
               ? 'pui-button pui-bevel-button'
               : 'b98-button';
+          const settingsSelectionButtonClass = isAquaSettings
+            ? 'aqua-ui-push settings-selection-button'
+            : isPlatinumSettings
+              ? 'pui-button pui-bevel-button pui-toggle settings-selection-button'
+              : 'b98-button b98-toggle settings-selection-button';
+          const settingsEraseButtonClass = isAquaSettings
+            ? 'aqua-ui-push settings-erase-btn'
+            : 'btn bevel settings-erase-btn';
+          const settingsEraseAllButtonClass = `${settingsEraseButtonClass}${isAquaSettings ? '' : ' settings-erase-btn--all'}`;
+          const settingsBooleanControlClass = isAquaSettings
+            ? ''
+            : isPlatinumSettings
+              ? 'pui-button pui-toggle settings-boolean-toggle'
+              : 'b98-button b98-toggle settings-boolean-toggle';
+          const settingsBooleanControl = (attribute, titleKey, onKey, offKey) => {
+            const isSwitch = isAquaSettings;
+            const onStateKey = isSwitch ? 'settings.boolean.enabled' : onKey;
+            const offStateKey = isSwitch ? 'settings.boolean.disabled' : offKey;
+            const onFallback = isSwitch ? 'Enabled' : 'On';
+            const offFallback = isSwitch ? 'Disabled' : 'Off';
+            const controlValue = isSwitch ? 'switch' : 'toggle';
+            const stateMarkup = `
+              <span class="settings-boolean-state" aria-hidden="true">
+                <span data-settings-state="on" data-i18n="${onStateKey}">${onFallback}</span>
+                <span data-settings-state="off" data-i18n="${offStateKey}">${offFallback}</span>
+              </span>`;
+            if(isSwitch){
+              return `<label class="check-fixture settings-boolean-switch">
+                <input class="aqua-ui-switch" type="checkbox" role="switch" ${attribute}="${controlValue}" aria-checked="false" data-i18n-aria="${titleKey}" />
+                ${stateMarkup}
+              </label>`;
+            }
+            return `<button class="${settingsBooleanControlClass}" type="button" ${attribute}="${controlValue}" aria-pressed="false" data-i18n-aria="${titleKey}">${stateMarkup}</button>`;
+          };
+          const settingsSoundRangeClass = isBliss98Settings
+            ? 'b98-range'
+            : isPlatinumSettings
+              ? 'pui-range-input'
+              : 'aqua-ui-slider-horizontal';
+          const platinumSettingsRangeThumb = `<svg viewBox="0 0 21 22" focusable="false" aria-hidden="true">
+            <path class="pui-thumb-light" d="M 2.25 12 V 2.25 H 18.75"/>
+            <path class="pui-thumb-dark" d="M 18.75 3.25 V 12 L 10.5 18.75"/>
+            <rect class="pui-thumb-grip-light" x="7.125" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-light" x="9.375" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-light" x="11.625" y="4.5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="8.125" y="5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="10.375" y="5" width="1.25" height="7.5"/>
+            <rect class="pui-thumb-grip-dark" x="12.625" y="5" width="1.25" height="7.5"/>
+            <path class="pui-thumb-outline" d="M 0.625 0.625 H 20.375 V 13 L 10.5 21.375 L 0.625 13 Z"/>
+          </svg>`;
+          const platinumSettingsRangeMarkup = (input, className) => `<div class="pui-range-control ${className}"><div class="pui-range-track" aria-hidden="true"></div><span class="pui-range-thumb" aria-hidden="true">${platinumSettingsRangeThumb}</span>${input}</div>`;
+          const settingsSoundRange = (name, labelId, value) => {
+            const input = `<input class="${settingsSoundRangeClass}" type="range" min="0" max="100" step="1" value="${value}" data-sound-slider="${name}" aria-labelledby="${labelId}" />`;
+            return isPlatinumSettings
+              ? platinumSettingsRangeMarkup(input, 'settings-sound-range')
+              : input;
+          };
+          const settingsDockRangeClass = isPlatinumSettings ? 'pui-range-input' : 'aqua-ui-slider-directional';
+          const settingsDockRange = (name, labelId, value, id='') => {
+            const input = `<input${id ? ` id="${id}"` : ''} class="${settingsDockRangeClass} settings-dock-slider" type="range" min="0" max="100" step="1" value="${value}" data-dock-slider="${name}" aria-labelledby="${labelId}" />`;
+            return isPlatinumSettings
+              ? platinumSettingsRangeMarkup(input, 'settings-dock-pui-range')
+              : input;
+          };
           const wallpaperNavButtonClass = isBliss98Settings
             ? 'b98-button b98-icon-button settings-wallpaper-nav'
             : isAquaSettings
@@ -20709,8 +20875,8 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-actions settings-language-actions ${languageRootClass}">
-                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en"><span class="kbd" style="margin-right:6px;">EN</span><span data-i18n="settings.lang.en">English</span></button>
-                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt"><span class="kbd" style="margin-right:6px;">PT</span><span data-i18n="settings.lang.pt">Português (BR)</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="en">${isPlatinumSettings ? '' : '<span class="kbd" style="margin-right:6px;">EN</span>'}<span data-i18n="settings.lang.en">English</span></button>
+                  <button class="${languageButtonClass} settings-language-choice" type="button" data-set-lang="pt">${isPlatinumSettings ? '' : '<span class="kbd" style="margin-right:6px;">PT</span>'}<span data-i18n="settings.lang.pt">Português (BR)</span></button>
                 </div>
               </div>
               <div class="settings-panel settings-appearance-kit ${appearanceRootClass}" role="tabpanel" data-tab="appearance" id="settingsPanel_appearance">
@@ -20984,10 +21150,10 @@ Eu sou o buffalo branco extinto`
                       <button class="${appearanceToggleClass}" type="button" aria-pressed="false" data-set-wallpaper-mode="color" data-i18n="wallpaper.mode.color">Solid color</button>
                     </div>
                   </div>
-                  <div class="wallpaper-slider-shell" data-wallpaper-slider>
-                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>
+                  <div class="wallpaper-slider-shell${isPlatinumSettings ? ' wallpaper-slider-shell--platinum' : ''}" data-wallpaper-slider>
+                    ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>`}
                     <div class="wallpaper-strip-viewport bevel-in">
-                      <div class="wallpaper-strip" data-wallpaper-strip>
+                      <div class="wallpaper-strip${isPlatinumSettings ? ' pui-scrollbox is-horizontal' : ''}" data-wallpaper-strip${isPlatinumSettings ? ' data-pui-scrollbars="horizontal" aria-label="Wallpaper" data-i18n-aria="settings.wallpaperTab"' : ''}>
                         <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
                           <span class="wallpaper-card-thumb" style="background:#008080;"></span>
                           <span class="wallpaper-card-label" data-i18n="wallpaper.classic">Classic Teal</span>
@@ -21042,7 +21208,7 @@ Eu sou o buffalo branco extinto`
                         </button>
                       </div>
                     </div>
-                    <button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>
+                    ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>`}
                   </div>
                 </div>
               </div>
@@ -21061,9 +21227,9 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-dock-layout">
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:58%;">
-                        <input id="settingsDockSize" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="size" />
+                      <label id="settingsDockSizeLabel" class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:58%;">
+                        ${settingsDockRange('size', 'settingsDockSizeLabel', getDockSizePercent(), 'settingsDockSize')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -21073,9 +21239,9 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:100%;">
-                        <input id="settingsDockOpacity" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="opacity" />
+                      <label id="settingsDockOpacityLabel" class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="false" style="--dock-default-pct:100%;">
+                        ${settingsDockRange('opacity', 'settingsDockOpacityLabel', getDockOpacityPercent(), 'settingsDockOpacity')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -21088,9 +21254,9 @@ Eu sou o buffalo branco extinto`
                 <div class="settings-dock-layout">
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:58%;">
-                        <input id="settingsDockSize" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="size" />
+                      <label id="settingsDockSizeLabel" class="settings-dock-label" for="settingsDockSize" data-i18n="settings.dock.size">Size:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:58%;">
+                        ${settingsDockRange('size', 'settingsDockSizeLabel', getDockSizePercent(), 'settingsDockSize')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -21101,11 +21267,11 @@ Eu sou o buffalo branco extinto`
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row settings-dock-row-toggle">
                       <label class="settings-dock-check">
-                        <input type="checkbox" data-dock-toggle="magnification" />
-                        <span data-i18n="settings.dock.magnification">Magnification:</span>
+                        <input class="aqua-ui-checkbox" type="checkbox" data-dock-toggle="magnification" />
+                        <span id="settingsDockMagnificationLabel" data-i18n="settings.dock.magnification">Magnification:</span>
                       </label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:60%;">
-                        <input class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="magnification" />
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="true" style="--dock-default-pct:60%;">
+                        ${settingsDockRange('magnification', 'settingsDockMagnificationLabel', getDockMagnificationStrengthPercent())}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -21115,9 +21281,9 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block">
                     <div class="settings-dock-row">
-                      <label class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
-                      <span class="settings-dock-slider-wrap" style="--dock-default-pct:100%;">
-                        <input id="settingsDockOpacity" class="retro-slider settings-dock-slider" type="range" min="0" max="100" step="1" data-dock-slider="opacity" />
+                      <label id="settingsDockOpacityLabel" class="settings-dock-label" for="settingsDockOpacity" data-i18n="settings.dock.opacity">Opacity:</label>
+                      <span class="settings-dock-slider-wrap" data-dock-default-marker="false" style="--dock-default-pct:100%;">
+                        ${settingsDockRange('opacity', 'settingsDockOpacityLabel', getDockOpacityPercent(), 'settingsDockOpacity')}
                       </span>
                     </div>
                     <div class="settings-dock-scale tiny">
@@ -21127,7 +21293,7 @@ Eu sou o buffalo branco extinto`
                   </div>
                   <div class="settings-block settings-dock-block settings-dock-autohide-block">
                     <label class="settings-dock-check settings-dock-autohide">
-                      <input type="checkbox" data-dock-toggle="autohide" />
+                      <input class="aqua-ui-checkbox" type="checkbox" data-dock-toggle="autohide" />
                       <span data-i18n="settings.dock.autohide">Automatically hide and show the Dock</span>
                     </label>
                   </div>
@@ -21146,25 +21312,25 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.master">Master Volume</strong>
+                  <strong id="settingsSoundMasterLabel" data-i18n="settings.sound.master">Master Volume</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="master" />
+                    ${settingsSoundRange('master', 'settingsSoundMasterLabel', Math.round((state.settings.masterVolume ?? 0.8) * 100))}
                     <span class="tiny" data-sound-value="master">80%</span>
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.music">Music</strong>
+                  <strong id="settingsSoundMusicLabel" data-i18n="settings.sound.music">Music</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="music" />
+                    ${settingsSoundRange('music', 'settingsSoundMusicLabel', Math.round(getMusicVolume() * 100))}
                     <span class="tiny" data-sound-value="music">10%</span>
                   </div>
                 </div>
                 <div class="settings-block">
-                  <strong data-i18n="settings.sound.system">System Sounds</strong>
+                  <strong id="settingsSoundSystemLabel" data-i18n="settings.sound.system">System Sounds</strong>
                   <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
-                    <input class="retro-slider" type="range" min="0" max="100" step="1" data-sound-slider="system" />
+                    ${settingsSoundRange('system', 'settingsSoundSystemLabel', Math.round((state.settings.systemVolume ?? 0.8) * 100))}
                     <span class="tiny" data-sound-value="system">80%</span>
-                    <button class="btn bevel" type="button" data-toggle-system-sounds aria-pressed="true" data-i18n="settings.sound.toggleOn">On</button>
+                    ${settingsBooleanControl('data-toggle-system-sounds', 'settings.sound.system', 'settings.sound.toggleOn', 'settings.sound.toggleOff')}
                   </div>
                 </div>
               </div>
@@ -21182,56 +21348,53 @@ Eu sou o buffalo branco extinto`
                   <strong data-i18n="settings.osTheme.title">Choose your system</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.osTheme.desc">Switch between the three BLISS systems.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-os-theme="bliss98" data-i18n="settings.osTheme.bliss98">Bliss98</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissos" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
-                    <button class="btn bevel" type="button" data-set-os-theme="blissaqua" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="bliss98" aria-pressed="false" data-i18n="settings.osTheme.bliss98">Bliss98</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="blissos" aria-pressed="false" data-i18n="settings.osTheme.blissos">Bliss Platinum</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-os-theme="blissaqua" aria-pressed="false" data-i18n="settings.osTheme.blissaqua">Bliss X</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsFullscreen">
                   <strong data-i18n="settings.fullscreen.title">Fullscreen</strong>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-fullscreen="on"><span data-i18n="settings.fullscreen.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-fullscreen="off"><span data-i18n="settings.fullscreen.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-fullscreen', 'settings.fullscreen.title', 'settings.fullscreen.on', 'settings.fullscreen.off')}
                   </div>
                 </div>
                 <div class="settings-block" id="settingsClock">
                   <strong data-i18n="settings.clock.title">Clock Format</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.clock.desc">Choose 24-hour or 12-hour time.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-clock="24"><span data-i18n="settings.clock.24">24-hour</span></button>
-                    <button class="btn bevel" type="button" data-set-clock="12"><span data-i18n="settings.clock.12">12-hour</span></button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-clock="24" aria-pressed="false" data-i18n="settings.clock.24">24-hour</button>
+                    <button class="${settingsSelectionButtonClass}" type="button" data-set-clock="12" aria-pressed="false" data-i18n="settings.clock.12">12-hour</button>
                   </div>
                 </div>
                 <div class="settings-block" id="settingsRetro">
                   <strong data-i18n="settings.retro.title">Glow</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.retro.desc">Add glow to windows and icons.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-retro="on"><span data-i18n="settings.retro.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-retro="off"><span data-i18n="settings.retro.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-retro', 'settings.retro.title', 'settings.retro.on', 'settings.retro.off')}
                   </div>
                 </div>
                 <div class="settings-block">
                   <strong data-i18n="settings.scanlinesTab">Scanlines</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.scanlinesDesc">Add scanline effect to the display.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-scanlines="on"><span data-i18n="settings.scanlines.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-scanlines="off"><span data-i18n="settings.scanlines.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-scanlines', 'settings.scanlinesTab', 'settings.scanlines.on', 'settings.scanlines.off')}
                   </div>
                 </div>
                 <div class="settings-block" id="settingsOldCrt">
                   <strong data-i18n="settings.oldcrt.title">Old CRT Effect</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.oldcrt.desc">Add CRT curvature, phosphor texture, and screen sweep.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-oldcrt="on"><span data-i18n="settings.oldcrt.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-oldcrt="off"><span data-i18n="settings.oldcrt.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-oldcrt', 'settings.oldcrt.title', 'settings.oldcrt.on', 'settings.oldcrt.off')}
                   </div>
                 </div>
                 <div class="settings-block settings-erase-zone" id="settingsErase">
                   <strong data-i18n="settings.erase.title">Erase</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.erase.desc">Reset settings or return BLISS to a clean first-run state.</p>
                   <div class="settings-actions settings-erase-actions">
-                    <button class="btn bevel settings-erase-btn" type="button" data-system-erase="settings" data-i18n="settings.erase.settings">Erase all settings</button>
-                    <button class="btn bevel settings-erase-btn settings-erase-btn--all" type="button" data-system-erase="content" data-i18n="settings.erase.content">Erase all content and settings</button>
+                    ${isBliss98Settings ? `<button class="${buttonClass} settings-erase-btn settings-menu-reset" type="button" data-menu-action="settings:reset" data-i18n="menu.settings.reset">Reset to default</button>` : ''}
+                    <button class="${settingsEraseButtonClass}" type="button" data-system-erase="settings" data-i18n="settings.erase.settings">Erase all settings</button>
+                    <button class="${settingsEraseAllButtonClass}" type="button" data-system-erase="content" data-i18n="settings.erase.content">Erase all content and settings</button>
                   </div>
                 </div>
               </div>
@@ -21246,15 +21409,13 @@ Eu sou o buffalo branco extinto`
                   </div>
                 </div>
                 <div class="settings-actions">
-                  <button class="btn bevel" type="button" data-set-animations="on"><span data-i18n="settings.animations.on">On</span></button>
-                  <button class="btn bevel" type="button" data-set-animations="off"><span data-i18n="settings.animations.off">Off</span></button>
+                  ${settingsBooleanControl('data-set-animations', 'settings.animationsTab', 'settings.animations.on', 'settings.animations.off')}
                 </div>
                 <div class="settings-block" id="settingsAppOpenAnim">
                   <strong data-i18n="settings.appOpenAnim.title">App open animation</strong>
                   <p style="margin:6px 0 10px 0;" data-i18n="settings.appOpenAnim.desc">Animate a dotted selection box from the icon to the window.</p>
                   <div class="settings-actions">
-                    <button class="btn bevel" type="button" data-set-appopenanim="on"><span data-i18n="settings.appOpenAnim.on">On</span></button>
-                    <button class="btn bevel" type="button" data-set-appopenanim="off"><span data-i18n="settings.appOpenAnim.off">Off</span></button>
+                    ${settingsBooleanControl('data-set-appopenanim', 'settings.appOpenAnim.title', 'settings.appOpenAnim.on', 'settings.appOpenAnim.off')}
                   </div>
                 </div>
               </div>
@@ -24798,6 +24959,26 @@ function renderIcons(){
         return { left, top, width, height };
       }
 
+      function defaultAquaSettingsWindowRect(area){
+        // Aqua Settings is an icon-organized workspace. Its first-open geometry
+        // follows the approved landscape proportion and uses the same safe margin
+        // as later viewport relayouts, so the first relayout cannot shrink it.
+        const margin = Math.max(16, Math.min(32, Math.floor(Math.min(area.width, area.height) * 0.05)));
+        const maxWidth = Math.max(120, area.width - margin * 2);
+        const maxHeight = Math.max(110, area.height - margin * 2);
+        const referenceWidth = 1263;
+        const referenceHeight = 970;
+        const scale = Math.min(1, maxWidth / referenceWidth, maxHeight / referenceHeight);
+        const width = Math.max(Math.min(240, maxWidth), Math.floor(referenceWidth * scale));
+        const height = Math.max(Math.min(200, maxHeight), Math.floor(referenceHeight * scale));
+        return normalizeWindowRect({
+          left:(area.width - width) / 2,
+          top:(area.height - height) / 2,
+          width,
+          height,
+        }, area, margin);
+      }
+
       function getSavedWindowRect(appId){
         try{
           const raw = safeStorage.getItem(`bliss98_window_${appId}`);
@@ -25713,6 +25894,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           }, area, 16);
         } else if(appId === 'seeker' && !savedRect){
           rect = normalizeWindowRect(getSeekerRect(area), area, 16);
+        } else if(appId === 'settings' && state.settings.theme === 'blissos' && state.settings.blissosAqua && !savedRect){
+          rect = defaultAquaSettingsWindowRect(area);
         } else if(savedRect){
           rect = normalizeWindowRect(savedRect, area, 16);
         } else {
@@ -26935,7 +27118,8 @@ function toggleFitWindow(appId) {
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
         // Illustrated windows own a fixed-ratio canvas; generic content fitting
         // must not squeeze their artwork into a different shape.
-        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || mobileStandaloneGame;
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || mobileStandaloneGame
+          || (appId === 'settings' && state.settings.theme === 'blissos' && state.settings.blissosAqua);
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -30534,17 +30718,22 @@ document.addEventListener('scroll', event => {
         if(wallpaperModeBtn && wallpaperModeBtn.dataset && wallpaperModeBtn.dataset.setWallpaperMode){
           setWallpaperMode(wallpaperModeBtn.dataset.setWallpaperMode);
         }
+        const requestedBooleanSetting = (control, attribute, currentValue)=>{
+          if(control.matches('input[type="checkbox"]')) return control.checked;
+          const value = control.getAttribute(attribute);
+          return value === 'toggle' ? !currentValue : value === 'on';
+        };
         const animBtn = target.closest('[data-set-animations]');
         if(animBtn && animBtn.dataset && animBtn.dataset.setAnimations){
-          setAnimations(animBtn.dataset.setAnimations === 'on');
+          setAnimations(requestedBooleanSetting(animBtn, 'data-set-animations', state.animations));
         }
         const openAnimBtn = target.closest('[data-set-appopenanim]');
         if(openAnimBtn && openAnimBtn.dataset && openAnimBtn.dataset.setAppopenanim){
-          setAppOpenAnim(openAnimBtn.dataset.setAppopenanim === 'on');
+          setAppOpenAnim(requestedBooleanSetting(openAnimBtn, 'data-set-appopenanim', state.settings.appOpenAnim));
         }
         const scanBtn = target.closest('[data-set-scanlines]');
         if(scanBtn && scanBtn.dataset && scanBtn.dataset.setScanlines){
-          setScanlines(scanBtn.dataset.setScanlines === 'on');
+          setScanlines(requestedBooleanSetting(scanBtn, 'data-set-scanlines', state.settings.scanlines));
         }
         const darkBtn = target.closest('[data-set-darkmode]');
         if(darkBtn && darkBtn.dataset && darkBtn.dataset.setDarkmode){
@@ -30552,7 +30741,7 @@ document.addEventListener('scroll', event => {
         }
         const fullscreenBtn = target.closest('[data-set-fullscreen]');
         if(fullscreenBtn && fullscreenBtn.dataset && fullscreenBtn.dataset.setFullscreen){
-          setFullscreen(fullscreenBtn.dataset.setFullscreen === 'on');
+          setFullscreen(requestedBooleanSetting(fullscreenBtn, 'data-set-fullscreen', isFullscreenEnabled()));
         }
         const blissosDarkBtn = target.closest('[data-set-blissos-darkmode]');
         if(blissosDarkBtn && blissosDarkBtn.dataset && blissosDarkBtn.dataset.setBlissosDarkmode){
@@ -30568,7 +30757,7 @@ document.addEventListener('scroll', event => {
         }
         const retroBtn = target.closest('[data-set-retro]');
         if(retroBtn && retroBtn.dataset && retroBtn.dataset.setRetro){
-          setRetroGlow(retroBtn.dataset.setRetro === 'on');
+          setRetroGlow(requestedBooleanSetting(retroBtn, 'data-set-retro', state.settings.retroGlow));
         }
         const soundSlider = target.closest('[data-sound-slider]');
         if(soundSlider && soundSlider.dataset && soundSlider.dataset.soundSlider){
@@ -30587,7 +30776,7 @@ document.addEventListener('scroll', event => {
         }
         const crtBtn = target.closest('[data-set-oldcrt]');
         if(crtBtn && crtBtn.dataset && crtBtn.dataset.setOldcrt){
-          setOldCrt(crtBtn.dataset.setOldcrt === 'on');
+          setOldCrt(requestedBooleanSetting(crtBtn, 'data-set-oldcrt', state.settings.oldCrt));
         }
         const systemEraseBtn = target.closest('[data-system-erase]');
         if(systemEraseBtn && systemEraseBtn.dataset && systemEraseBtn.dataset.systemErase){
@@ -32867,7 +33056,7 @@ window.addEventListener('resize', ()=>{
     const element = asElement(target);
     if(!element) return null;
     const region = element.closest('.pui-scroll-region');
-    const box = element.closest('.pui-scrollbox') || (region && region.querySelector(':scope > .pui-scrollbox'));
+    const box = (region && region.querySelector(':scope > .pui-scrollbox')) || element.closest('.pui-scrollbox');
     return box && scrollStates.get(box) || null;
   }
 
@@ -33099,7 +33288,7 @@ window.addEventListener('resize', ()=>{
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '0');
     track.setAttribute('aria-valuenow', '0');
-    track.tabIndex = -1;
+    track.tabIndex = 0;
     const thumb = doc.createElement('div');
     thumb.className = 'pui-scrollbar-thumb';
     thumb.setAttribute('aria-hidden', 'true');
@@ -33673,11 +33862,16 @@ window.addEventListener('resize', ()=>{
 
   function refresh(root){
     const target = root || global.document;
-    const instance = target && initializedRoots.get(target);
-    if(!instance) return init(target);
-    scan(instance);
-    instance.scrollboxes.forEach(syncScrollbox);
-    instance.ranges.forEach(syncRange);
+    if(!target) return target;
+    const doc = getDocument(target);
+    const instances = new Set([initializedRoots.get(target), initializedRoots.get(doc)].filter(Boolean));
+    if(!instances.size) return init(target);
+    const contains = element => target === doc || target === element || Boolean(target.contains?.(element));
+    instances.forEach(instance => {
+      scan(instance);
+      instance.scrollboxes.forEach(state => { if(contains(state.element)) syncScrollbox(state); });
+      instance.ranges.forEach(state => { if(contains(state.input)) syncRange(state); });
+    });
     return target;
   }
 

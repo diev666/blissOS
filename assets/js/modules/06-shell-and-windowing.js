@@ -1393,6 +1393,26 @@ function renderIcons(){
         return { left, top, width, height };
       }
 
+      function defaultAquaSettingsWindowRect(area){
+        // Aqua Settings is an icon-organized workspace. Its first-open geometry
+        // follows the approved landscape proportion and uses the same safe margin
+        // as later viewport relayouts, so the first relayout cannot shrink it.
+        const margin = Math.max(16, Math.min(32, Math.floor(Math.min(area.width, area.height) * 0.05)));
+        const maxWidth = Math.max(120, area.width - margin * 2);
+        const maxHeight = Math.max(110, area.height - margin * 2);
+        const referenceWidth = 1263;
+        const referenceHeight = 970;
+        const scale = Math.min(1, maxWidth / referenceWidth, maxHeight / referenceHeight);
+        const width = Math.max(Math.min(240, maxWidth), Math.floor(referenceWidth * scale));
+        const height = Math.max(Math.min(200, maxHeight), Math.floor(referenceHeight * scale));
+        return normalizeWindowRect({
+          left:(area.width - width) / 2,
+          top:(area.height - height) / 2,
+          width,
+          height,
+        }, area, margin);
+      }
+
       function getSavedWindowRect(appId){
         try{
           const raw = safeStorage.getItem(`bliss98_window_${appId}`);
@@ -2308,6 +2328,8 @@ function animateAppOpenFromIcon(iconEl, targetRect, onDone, appId){
           }, area, 16);
         } else if(appId === 'seeker' && !savedRect){
           rect = normalizeWindowRect(getSeekerRect(area), area, 16);
+        } else if(appId === 'settings' && state.settings.theme === 'blissos' && state.settings.blissosAqua && !savedRect){
+          rect = defaultAquaSettingsWindowRect(area);
         } else if(savedRect){
           rect = normalizeWindowRect(savedRect, area, 16);
         } else {
@@ -3530,7 +3552,8 @@ function toggleFitWindow(appId) {
         // Auto-fit after content + i18n and keep correcting only when overflow appears.
         // Illustrated windows own a fixed-ratio canvas; generic content fitting
         // must not squeeze their artwork into a different shape.
-        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || mobileStandaloneGame;
+        const skipOpenAutoFit = appId === 'contact' || appId === 'ical' || (appId === 'games' && state.isMobile && state.games.view === 'list') || mobileStandaloneGame
+          || (appId === 'settings' && state.settings.theme === 'blissos' && state.settings.blissosAqua);
         if(!skipOpenAutoFit){
           installAutoFitObserver(el, appId);
         }
@@ -7129,17 +7152,22 @@ document.addEventListener('scroll', event => {
         if(wallpaperModeBtn && wallpaperModeBtn.dataset && wallpaperModeBtn.dataset.setWallpaperMode){
           setWallpaperMode(wallpaperModeBtn.dataset.setWallpaperMode);
         }
+        const requestedBooleanSetting = (control, attribute, currentValue)=>{
+          if(control.matches('input[type="checkbox"]')) return control.checked;
+          const value = control.getAttribute(attribute);
+          return value === 'toggle' ? !currentValue : value === 'on';
+        };
         const animBtn = target.closest('[data-set-animations]');
         if(animBtn && animBtn.dataset && animBtn.dataset.setAnimations){
-          setAnimations(animBtn.dataset.setAnimations === 'on');
+          setAnimations(requestedBooleanSetting(animBtn, 'data-set-animations', state.animations));
         }
         const openAnimBtn = target.closest('[data-set-appopenanim]');
         if(openAnimBtn && openAnimBtn.dataset && openAnimBtn.dataset.setAppopenanim){
-          setAppOpenAnim(openAnimBtn.dataset.setAppopenanim === 'on');
+          setAppOpenAnim(requestedBooleanSetting(openAnimBtn, 'data-set-appopenanim', state.settings.appOpenAnim));
         }
         const scanBtn = target.closest('[data-set-scanlines]');
         if(scanBtn && scanBtn.dataset && scanBtn.dataset.setScanlines){
-          setScanlines(scanBtn.dataset.setScanlines === 'on');
+          setScanlines(requestedBooleanSetting(scanBtn, 'data-set-scanlines', state.settings.scanlines));
         }
         const darkBtn = target.closest('[data-set-darkmode]');
         if(darkBtn && darkBtn.dataset && darkBtn.dataset.setDarkmode){
@@ -7147,7 +7175,7 @@ document.addEventListener('scroll', event => {
         }
         const fullscreenBtn = target.closest('[data-set-fullscreen]');
         if(fullscreenBtn && fullscreenBtn.dataset && fullscreenBtn.dataset.setFullscreen){
-          setFullscreen(fullscreenBtn.dataset.setFullscreen === 'on');
+          setFullscreen(requestedBooleanSetting(fullscreenBtn, 'data-set-fullscreen', isFullscreenEnabled()));
         }
         const blissosDarkBtn = target.closest('[data-set-blissos-darkmode]');
         if(blissosDarkBtn && blissosDarkBtn.dataset && blissosDarkBtn.dataset.setBlissosDarkmode){
@@ -7163,7 +7191,7 @@ document.addEventListener('scroll', event => {
         }
         const retroBtn = target.closest('[data-set-retro]');
         if(retroBtn && retroBtn.dataset && retroBtn.dataset.setRetro){
-          setRetroGlow(retroBtn.dataset.setRetro === 'on');
+          setRetroGlow(requestedBooleanSetting(retroBtn, 'data-set-retro', state.settings.retroGlow));
         }
         const soundSlider = target.closest('[data-sound-slider]');
         if(soundSlider && soundSlider.dataset && soundSlider.dataset.soundSlider){
@@ -7182,7 +7210,7 @@ document.addEventListener('scroll', event => {
         }
         const crtBtn = target.closest('[data-set-oldcrt]');
         if(crtBtn && crtBtn.dataset && crtBtn.dataset.setOldcrt){
-          setOldCrt(crtBtn.dataset.setOldcrt === 'on');
+          setOldCrt(requestedBooleanSetting(crtBtn, 'data-set-oldcrt', state.settings.oldCrt));
         }
         const systemEraseBtn = target.closest('[data-system-erase]');
         if(systemEraseBtn && systemEraseBtn.dataset && systemEraseBtn.dataset.systemErase){
