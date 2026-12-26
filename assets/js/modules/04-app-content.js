@@ -199,7 +199,6 @@ Nesse inferno eterno tédio`
           id: 'la-vai-ela',
           title: 'La vai ela', title_en: 'There She Goes',
           body_en: `There she goes
-
 There she goes to the phone
 There I go to the music and a distant stare
 There we go, arguing
@@ -216,7 +215,6 @@ Two angry children
 In the end we love each other
 As always, we love each other`,
           body_pt: `La vai ela
-
 La vai ela pro celular
 La vai eu pra musica e olhar distante
 La vamos nos discutindo
@@ -298,9 +296,7 @@ Ou não?`
         {
           id: 'um-sanduiche',
           title: 'Um sanduíche', title_en: 'A Sandwich',
-          body_en: `A sandwich
-
-When I see lives at the edge of the limit
+          body_en: `When I see lives at the edge of the limit
 I realize my life
 doesn’t have enough strength
 to drive me insane
@@ -318,9 +314,7 @@ They seem to never change
 But I
 I did something
 A sandwich`,
-          body_pt: `Um sanduíche
-
-Quando vejo vidas a beira do limite
+          body_pt: `Quando vejo vidas a beira do limite
 Percebo que a minha vida
 não tem forças o suficiente
 Para me enlouquecer
@@ -343,7 +337,6 @@ Um sanduíche`
           id: 'conversas',
           title: 'Conversas', title_en: 'Conversations',
           body_en: `Conversations
-
 Conversations are poems
 That we throw against the wind
 My life looks like yours
@@ -353,7 +346,6 @@ I smiled in some moments
 I cried in others
 I wish I had made more of these poems`,
           body_pt: `Conversas
-
 Conversas são poesias
 Que jogamos contra o vento
 Minha vida parece com a sua
@@ -366,9 +358,7 @@ Queria ter feito mais dessas poesias`
         {
           id: 'a-surpresa-em-sentir-se-livre',
           title: 'A surpresa em sentir-se livre', title_en: 'The Surprise of Feeling Free',
-          body_en: `The surprise of feeling free
-
-That feeling that catches me by surprise
+          body_en: `That feeling that catches me by surprise
 In a trivial activity
 In the midst of total boredom
 That feeling of freedom
@@ -376,9 +366,7 @@ That arrives between a deep sigh
 Arrives unexpectedly
 Like the visit
 Of an old friend`,
-          body_pt: `A surpresa em sentir-se livre
-
-Essa sensação que me pega de surpresa
+          body_pt: `Essa sensação que me pega de surpresa
 Em uma atividade banal
 Em meio ao tédio total
 Essa sensação de liberdade
@@ -391,7 +379,6 @@ De um velho amigo`
           id: 'morte-e-compromisso',
           title: 'Morte e compromisso', title_en: 'Death and Commitment',
           body_en: `Death and commitment
-
 Sometimes I feel taken over
 By an idea
 An idea that I can die
@@ -411,7 +398,6 @@ And I forget
 I forget that death
 Death doesn’t care about my commitments`,
           body_pt: `Morte e compromisso
-
 As vezes me sinto tomado
 Por uma ideia
 Uma ideia de que posso morrer
@@ -435,7 +421,6 @@ A morte não liga pro meus compromissos`
           id: 'quieto',
           title: 'Quieto', title_en: 'Quiet',
           body_en: `Quiet
-
 All my life I have always found myself
 Quiet
 In the middle of people always
@@ -454,7 +439,6 @@ Now I will be silent
 
 2019`,
           body_pt: `Quieto
-
 Minha vida inteira eu sempre me encontrei
 Quieto
 No meio das pessoas sempre
@@ -476,9 +460,7 @@ Agora vou me calar
         {
           id: 'buffalo-branco-extinto',
           title: 'Buffalo branco extinto', title_en: 'Extinct White Buffalo',
-          body_en: `Extinct white buffalo
-
-In the streets people look at me with strangeness
+          body_en: `In the streets people look at me with strangeness
 People who spend their whole lives seeing their own reflection
 Wherever they go they always see the same
 And when something like this appears, they find it strange
@@ -488,9 +470,7 @@ Strange
 And interesting
 Among the buffalo
 I am the extinct white buffalo`,
-          body_pt: `Buffalo branco extinto
-
-Nas ruas pessoas me olham com estranheza
+          body_pt: `Nas ruas pessoas me olham com estranheza
 Pessoas que passam a vida toda vendo seu próprio reflexo
 Aonde quer que vão veem sempre o mesmo
 E quando algo assim aparece, estranham
