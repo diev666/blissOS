@@ -245,13 +245,15 @@ Is the poet’s suicide
 And she wanted me to try harder
 To be with her
 Cooking dinner
-And I wanted to be far away`,
+And I wanted to be far away
+away`,
           body_pt: `A falta de palavras
 É o suicido do poeta
 E ela queria que eu me esforçasse mais
 Pra estar com ela
 Cozinhando a janta
-E eu querendo estar longe`
+E eu querendo estar longe
+longe`
         },
         {
           id: 'no-fim-foi-isso',
@@ -1283,7 +1285,7 @@ Eu sou o buffalo branco extinto`
                   <span class="kbd">${state.poetry.readLang.toUpperCase()}</span>
                 </div>
                 <h2>${escapeHTML(getPoemTitle(poem))}</h2>
-                <div class="poem-body">${getPoemBody(poem, state.poetry.readLang)}</div>
+                <div class="poem-body" style="white-space:pre-wrap">${escapeHTML(getPoemBody(poem, state.poetry.readLang))}</div>
               `;
             }
           }
