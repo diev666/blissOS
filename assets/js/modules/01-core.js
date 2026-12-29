@@ -24,6 +24,16 @@
         div.textContent = str;
         return div.innerHTML;
       }
+      // HTML text escaping is not sufficient for quoted attributes. Keep inline
+      // wallpaper styles intact without allowing quotes or markup to break out.
+      function escapeAttribute(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
 
       // Mobile optimization: Pointer Events are handled natively without suppression
 
@@ -1073,6 +1083,12 @@ const AQUA_ICON_MAP = {
   'minesweeper.png': 'minesaqua.png',
 };
 
+// Studio-managed overrides are deliberately separate from APPS and game runtime
+// records. Empty by default; the Studio writes only validated, app-scoped local
+// asset paths here so the existing resolver, dynamic icons, and fallbacks remain
+// the single rendering path for every consumer.
+const STUDIO_ICON_OVERRIDES = {};
+
 function isAquaIconThemeActive(theme){
   const mode = normalizeOsThemeChoice(theme || state.settings.theme || 'bliss98');
   if(mode === 'blissaqua') return true;
@@ -1137,12 +1153,24 @@ function getThemedIconHtml(item, label, size=32){
       ? './assets/themes/aqua/icons/settings.png'
       : './assets/themes/blissos/icons/system.png';
   }
-  const icon = hasRegisteredGameThemeIcon ? iconKey : getIconFor(iconKey, theme);
+  const studioIconTheme = isAquaIconThemeActive(theme) ? 'blissaqua' : theme;
+  const studioOverride = item?.id && STUDIO_ICON_OVERRIDES?.[item.id]?.[studioIconTheme];
+  const originalIconKey = iconKey;
+  if(typeof studioOverride === 'string' && studioOverride.startsWith('./assets/shared/studio-icons/')) iconKey = studioOverride;
+  // A Studio override is already a resolved, system-specific local asset.
+  // Send it straight to the image element so the Aqua alias resolver cannot
+  // turn a newly imported `music.png`, `settings.png`, or similar basename
+  // back into the old built-in icon.
+  const icon = typeof studioOverride === 'string'
+    ? iconKey
+    : hasRegisteredGameThemeIcon ? iconKey : getIconFor(iconKey, theme);
   if(typeof icon === 'string' && icon.trim().startsWith('<svg')){
     return icon;
   }
   const src = (typeof icon === 'string') ? icon : '';
-  const fallback = isRegisteredGame
+  const fallback = typeof studioOverride === 'string'
+    ? getIconFor(originalIconKey, theme)
+    : isRegisteredGame
     ? getIconFor('./assets/shared/icons/games.png', theme)
     : ((theme === 'blissos' || theme === 'blissaqua') && !isAquaIconThemeActive(theme)) ? getBlissOSFallbackPath(src) : '';
   const fbAttr = fallback ? ` data-fallback-src="${fallback}"` : '';

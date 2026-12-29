@@ -28,6 +28,16 @@
         div.textContent = str;
         return div.innerHTML;
       }
+      // HTML text escaping is not sufficient for quoted attributes. Keep inline
+      // wallpaper styles intact without allowing quotes or markup to break out.
+      function escapeAttribute(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
 
       // Mobile optimization: Pointer Events are handled natively without suppression
 
@@ -1077,6 +1087,12 @@ const AQUA_ICON_MAP = {
   'minesweeper.png': 'minesaqua.png',
 };
 
+// Studio-managed overrides are deliberately separate from APPS and game runtime
+// records. Empty by default; the Studio writes only validated, app-scoped local
+// asset paths here so the existing resolver, dynamic icons, and fallbacks remain
+// the single rendering path for every consumer.
+const STUDIO_ICON_OVERRIDES = {};
+
 function isAquaIconThemeActive(theme){
   const mode = normalizeOsThemeChoice(theme || state.settings.theme || 'bliss98');
   if(mode === 'blissaqua') return true;
@@ -1141,12 +1157,24 @@ function getThemedIconHtml(item, label, size=32){
       ? './assets/themes/aqua/icons/settings.png'
       : './assets/themes/blissos/icons/system.png';
   }
-  const icon = hasRegisteredGameThemeIcon ? iconKey : getIconFor(iconKey, theme);
+  const studioIconTheme = isAquaIconThemeActive(theme) ? 'blissaqua' : theme;
+  const studioOverride = item?.id && STUDIO_ICON_OVERRIDES?.[item.id]?.[studioIconTheme];
+  const originalIconKey = iconKey;
+  if(typeof studioOverride === 'string' && studioOverride.startsWith('./assets/shared/studio-icons/')) iconKey = studioOverride;
+  // A Studio override is already a resolved, system-specific local asset.
+  // Send it straight to the image element so the Aqua alias resolver cannot
+  // turn a newly imported `music.png`, `settings.png`, or similar basename
+  // back into the old built-in icon.
+  const icon = typeof studioOverride === 'string'
+    ? iconKey
+    : hasRegisteredGameThemeIcon ? iconKey : getIconFor(iconKey, theme);
   if(typeof icon === 'string' && icon.trim().startsWith('<svg')){
     return icon;
   }
   const src = (typeof icon === 'string') ? icon : '';
-  const fallback = isRegisteredGame
+  const fallback = typeof studioOverride === 'string'
+    ? getIconFor(originalIconKey, theme)
+    : isRegisteredGame
     ? getIconFor('./assets/shared/icons/games.png', theme)
     : ((theme === 'blissos' || theme === 'blissaqua') && !isAquaIconThemeActive(theme)) ? getBlissOSFallbackPath(src) : '';
   const fbAttr = fallback ? ` data-fallback-src="${fallback}"` : '';
@@ -19360,7 +19388,26 @@ const I18N = {
         return CONTENT['dope-skate']();
       }
 
-      const APPS = [
+function renderWallpaperCards(){
+  const active = typeof getCurrentOsThemeChoice === 'function'
+    ? getCurrentOsThemeChoice()
+    : (state.settings.theme || 'bliss98');
+  const currentSystem = typeof normalizeOsThemeChoice === 'function' ? normalizeOsThemeChoice(active) : active;
+  const procedural = {
+    'wallpaper-grid': 'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), linear-gradient(135deg, #0a2333, #114b6a)',
+    'wallpaper-matrix': 'repeating-linear-gradient(90deg, rgba(0,255,90,0.6) 0 2px, transparent 2px 5px), linear-gradient(180deg, #000 0%, #0a1a0f 100%)'
+  };
+  return WALLPAPERS.filter(item => item.retired !== true && (!Array.isArray(item.systems) || item.systems.includes(currentSystem))).map(item => {
+    const style = item.className && procedural[item.className]
+      ? 'background:' + procedural[item.className] + ';background-size:' + (item.size || 'cover') + ';background-repeat:' + (item.repeat || 'no-repeat') + ';background-position:' + (item.position || 'center') + ';'
+      : `background:${item.background || '#008080'};background-size:${item.size || 'auto'};background-repeat:${item.repeat || 'repeat'};background-position:${item.position || 'center'};`;
+    const title = item.label || (item.labelKey ? t(item.labelKey) : item.id);
+    const translation = item.label ? '' : (item.labelKey ? ` data-i18n="${escapeHTML(item.labelKey)}"` : '');
+    return `<button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="${escapeAttribute(item.id)}"><span class="wallpaper-card-thumb" style="${escapeAttribute(style)}"></span><span class="wallpaper-card-label"${translation}>${escapeHTML(title)}</span></button>`;
+  }).join('');
+}
+
+const APPS = [
         { id:'trash', titleKey:'app.trash', icon:'trash', iconFile:getTrashIconFile, showInStart:false },
         { id:'seeker', titleKey:'app.seeker', icon:'folder', iconFile:'./assets/themes/bliss98/icons/seeker.png' },
         { id:'poetry', titleKey:'app.poetry', icon:'file', iconFile:'./assets/themes/bliss98/icons/poetry.png' },
@@ -21132,58 +21179,7 @@ Eu sou o buffalo branco extinto`
                     ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>`}
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip${isPlatinumSettings ? ' pui-scrollbox is-horizontal' : ''}" data-wallpaper-strip${isPlatinumSettings ? ' data-pui-scrollbars="horizontal" aria-label="Wallpaper" data-i18n-aria="settings.wallpaperTab"' : ''}>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
-                          <span class="wallpaper-card-thumb" style="background:#008080;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.classic">Classic Teal</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissos">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissos.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">Bliss Platinum</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bigcat">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/bigcat.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.bigcat">Big Cat</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="aqua">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/aqua.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.aqua">Aqua</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bliss">
-                          <span class="wallpaper-card-thumb" style="background:radial-gradient(circle at 20% 20%, #fff2c4 0%, #ffb77a 30%, #7fc7ff 65%, #1d5b9e 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.bliss">Sunrise</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="clouds">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/clouds.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.clouds">Clouds</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.galaxy">Galaxy</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy-blue">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy-blue.jpg') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.galaxyBlue">Galaxy Blue</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="diev">
-                          <span class="wallpaper-card-thumb" style="background:repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), linear-gradient(135deg, #0a2333, #114b6a);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.diev">Grid</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="tot">
-                          <span class="wallpaper-card-thumb" style="background:radial-gradient(circle at 20% 20%, #ffd1e6 0%, #ff9fcb 45%, #ff7fb7 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.tot">Tot (Pink)</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="matrix">
-                          <span class="wallpaper-card-thumb" style="background:repeating-linear-gradient(90deg, rgba(0,255,90,0.6) 0 2px, transparent 2px 5px), linear-gradient(180deg, #000 0%, #0a1a0f 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.matrix">Matrix</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissxp">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissxp.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissxp">BlissXP</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="scarbliss">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/scarbliss.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.scarbliss">ScarBliss</span>
-                        </button>
+                        ${renderWallpaperCards()}
                       </div>
                     </div>
                     ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>`}
@@ -21967,14 +21963,17 @@ let icalIconDateState = null;
 let icalIconDateTimer = 0;
 let icalIconDateObserverReady = false;
 const ICAL_STORAGE_KEY = 'bliss98_ical_v1';
+const ICAL_OFFICIAL_CALENDAR_ID = 'bliss-official';
+const ICAL_OFFICIAL_EVENTS = [];
+const ICAL_OFFICIAL_CALENDAR = {id:ICAL_OFFICIAL_CALENDAR_ID,name:'BLISS',color:'#83b7da',visible:true,official:true};
 const ICAL_COLORS = ['#83b7da','#94c47c','#d38b83','#d8b46c','#ad8bc0','#6bb7ae','#d28cae','#8e9aa9'];
 const ICAL_ICON_MONTHS = {
   en:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],
   pt:['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ']
 };
 const ICAL_WORDS = {
-  en:{calendars:'Calendars',add:'Add',day:'Day',week:'Week',month:'Month',year:'Year',today:'Today',previous:'Previous',next:'Next',search:'Search',allDay:'all-day events',reminders:'Reminders',newEvent:'New Event',title:'Title',date:'Date',start:'Start',end:'End',calendar:'Calendar',location:'Location',notes:'Notes',url:'URL',alert:'Alert',none:'None',atTime:'At time of event',fiveMin:'5 minutes before',fifteenMin:'15 minutes before',oneHour:'1 hour before',allDayEvent:'All-day',repeat:'Repeat',never:'Never',daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',every:'Every',until:'Until',save:'Save',cancel:'Cancel',delete:'Delete',edit:'Edit',duplicate:'Duplicate',home:'Home',work:'Work',noEvents:'No events scheduled',newCalendar:'New Calendar',defaultCalendar:'Default calendar',manageCalendars:'Manage calendars',newReminder:'New Reminder',emptySearch:'No matching events',scope:'Apply to',occurrence:'This occurrence',future:'This and future',series:'Entire series',deleteCalendar:'Delete this calendar?',moveEvents:'Its events will be moved to another calendar.',weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],confirmDelete:'Delete this event?',eventError:'Choose an end time after the start time.',calendarName:'Calendar name',reminderTitle:'Reminder'},
-  pt:{calendars:'Calendários',add:'Adicionar',day:'Dia',week:'Semana',month:'Mês',year:'Ano',today:'Hoje',previous:'Anterior',next:'Próximo',search:'Buscar',allDay:'eventos de dia inteiro',reminders:'Lembretes',newEvent:'Novo evento',title:'Título',date:'Data',start:'Início',end:'Fim',calendar:'Calendário',location:'Local',notes:'Notas',url:'URL',alert:'Alerta',none:'Nenhum',atTime:'No horário do evento',fiveMin:'5 minutos antes',fifteenMin:'15 minutos antes',oneHour:'1 hora antes',allDayEvent:'Dia inteiro',repeat:'Repetir',never:'Nunca',daily:'Diariamente',weekly:'Semanalmente',monthly:'Mensalmente',yearly:'Anualmente',every:'A cada',until:'Até',save:'Salvar',cancel:'Cancelar',delete:'Excluir',edit:'Editar',duplicate:'Duplicar',home:'Casa',work:'Trabalho',noEvents:'Nenhum evento agendado',newCalendar:'Novo calendário',defaultCalendar:'Calendário padrão',manageCalendars:'Gerenciar calendários',newReminder:'Novo lembrete',emptySearch:'Nenhum evento encontrado',scope:'Aplicar a',occurrence:'Esta ocorrência',future:'Esta e as próximas',series:'Série inteira',deleteCalendar:'Excluir este calendário?',moveEvents:'Os eventos serão movidos para outro calendário.',weekdays:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],confirmDelete:'Excluir este evento?',eventError:'Escolha um horário final posterior ao início.',calendarName:'Nome do calendário',reminderTitle:'Lembrete'}
+  en:{calendars:'Calendars',add:'Add',day:'Day',week:'Week',month:'Month',year:'Year',today:'Today',previous:'Previous',next:'Next',search:'Search',allDay:'all-day events',reminders:'Reminders',newEvent:'New Event',title:'Title',date:'Date',start:'Start',end:'End',calendar:'Calendar',location:'Location',notes:'Notes',url:'URL',alert:'Alert',none:'None',atTime:'At time of event',fiveMin:'5 minutes before',fifteenMin:'15 minutes before',oneHour:'1 hour before',allDayEvent:'All-day',repeat:'Repeat',never:'Never',daily:'Daily',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly',every:'Every',until:'Until',save:'Save',cancel:'Cancel',delete:'Delete',edit:'Edit',duplicate:'Duplicate',home:'Home',work:'Work',noEvents:'No events scheduled',newCalendar:'New Calendar',defaultCalendar:'Default calendar',manageCalendars:'Manage calendars',newReminder:'New Reminder',emptySearch:'No matching events',scope:'Apply to',occurrence:'This occurrence',future:'This and future',series:'Entire series',deleteCalendar:'Delete this calendar?',moveEvents:'Its events will be moved to another calendar.',weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],months:['January','February','March','April','May','June','July','August','September','October','November','December'],confirmDelete:'Delete this event?',eventError:'Choose an end time after the start time.',calendarName:'Calendar name',reminderTitle:'Reminder',officialEvents:'BLISS events',readOnly:'Official',close:'Close'},
+  pt:{calendars:'Calendários',add:'Adicionar',day:'Dia',week:'Semana',month:'Mês',year:'Ano',today:'Hoje',previous:'Anterior',next:'Próximo',search:'Buscar',allDay:'eventos de dia inteiro',reminders:'Lembretes',newEvent:'Novo evento',title:'Título',date:'Data',start:'Início',end:'Fim',calendar:'Calendário',location:'Local',notes:'Notas',url:'URL',alert:'Alerta',none:'Nenhum',atTime:'No horário do evento',fiveMin:'5 minutos antes',fifteenMin:'15 minutos antes',oneHour:'1 hora antes',allDayEvent:'Dia inteiro',repeat:'Repetir',never:'Nunca',daily:'Diariamente',weekly:'Semanalmente',monthly:'Mensalmente',yearly:'Anualmente',every:'A cada',until:'Até',save:'Salvar',cancel:'Cancelar',delete:'Excluir',edit:'Editar',duplicate:'Duplicar',home:'Casa',work:'Trabalho',noEvents:'Nenhum evento agendado',newCalendar:'Novo calendário',defaultCalendar:'Calendário padrão',manageCalendars:'Gerenciar calendários',newReminder:'Novo lembrete',emptySearch:'Nenhum evento encontrado',scope:'Aplicar a',occurrence:'Esta ocorrência',future:'Esta e as próximas',series:'Série inteira',deleteCalendar:'Excluir este calendário?',moveEvents:'Os eventos serão movidos para outro calendário.',weekdays:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],months:['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'],confirmDelete:'Excluir este evento?',eventError:'Escolha um horário final posterior ao início.',calendarName:'Nome do calendário',reminderTitle:'Lembrete',officialEvents:'Eventos BLISS',readOnly:'Oficial',close:'Fechar'}
 };
 function icalT(key){const l=String(state.lang||'en').toLowerCase().startsWith('pt')?'pt':'en';return ICAL_WORDS[l][key]||ICAL_WORDS.en[key]||key;}
 function icalLocale(){return String(state.lang||'en').toLowerCase().startsWith('pt')?'pt-BR':'en-US';}
@@ -22027,7 +22026,7 @@ function icalStartWeek(d){const first=icalLocale()==='pt-BR'?1:0;return icalAddD
 function icalFmtDate(k,opt){return new Intl.DateTimeFormat(icalLocale(),opt||{weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(icalDate(k));}
 function icalFmtTime(t){const p=String(t||'00:00').split(':').map(Number);return new Intl.DateTimeFormat(icalLocale(),{hour:'numeric',minute:'2-digit'}).format(new Date(2020,0,1,p[0]||0,p[1]||0));}
 function icalId(prefix){return prefix+'-'+(globalThis.crypto&&globalThis.crypto.randomUUID?globalThis.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));}
-function icalDefaultData(){return {version:1,calendars:[{id:'home',name:icalT('home'),color:'#83b7da',visible:true},{id:'work',name:icalT('work'),color:'#94c47c',visible:true}],events:[],reminders:[],firedAlerts:[],preferences:{view:'day',date:icalToday(),defaultCalendarId:'home'},selectedCalendars:null};}
+function icalDefaultData(){return {version:1,calendars:[{id:'home',name:icalT('home'),color:'#83b7da',visible:true},{id:'work',name:icalT('work'),color:'#94c47c',visible:true}],events:[],reminders:[],firedAlerts:[],preferences:{view:'day',date:icalToday(),defaultCalendarId:'home',officialEventsVisible:true},selectedCalendars:null};}
 function icalNormalize(data){
   const def=icalDefaultData();if(!data||typeof data!=='object')return def;
   const c=x=>x&&typeof x.id==='string'&&typeof x.name==='string'?{id:x.id.slice(0,100),name:x.name.slice(0,80),color:/^#[0-9a-f]{6}$/i.test(x.color||'')?x.color:'#83b7da',visible:x.visible!==false}:null;
@@ -22042,7 +22041,7 @@ function icalNormalize(data){
   const events=(Array.isArray(data.events)?data.events.map(ev).filter(Boolean):[]).map(e=>({...e,calendarId:calendarIds.has(e.calendarId)?e.calendarId:safeCalendars[0].id}));
   const reminders=(Array.isArray(data.reminders)?data.reminders.map(rem).filter(Boolean):[]).map(r=>({...r,calendarId:calendarIds.has(r.calendarId)?r.calendarId:safeCalendars[0].id}));
   const defaultCalendarId=calendarIds.has(data.preferences?.defaultCalendarId)?data.preferences.defaultCalendarId:safeCalendars[0].id;
-  return {version:1,calendars:safeCalendars,events,reminders,firedAlerts:Array.isArray(data.firedAlerts)?data.firedAlerts.filter(x=>typeof x==='string').slice(-1000):[],preferences:{view:['day','week','month','year'].includes(data.preferences?.view)?data.preferences.view:'day',date:icalValidDateKey(data.preferences?.date)?data.preferences.date:icalToday(),defaultCalendarId},selectedCalendars:Array.isArray(data.selectedCalendars)?data.selectedCalendars.filter(id=>calendarIds.has(id)):null};
+  return {version:1,calendars:safeCalendars,events,reminders,firedAlerts:Array.isArray(data.firedAlerts)?data.firedAlerts.filter(x=>typeof x==='string').slice(-1000):[],preferences:{view:['day','week','month','year'].includes(data.preferences?.view)?data.preferences.view:'day',date:icalValidDateKey(data.preferences?.date)?data.preferences.date:icalToday(),defaultCalendarId,officialEventsVisible:data.preferences?.officialEventsVisible!==false},selectedCalendars:Array.isArray(data.selectedCalendars)?data.selectedCalendars.filter(id=>calendarIds.has(id)):null};
 }
 function icalLoad(){try{const raw=localStorage.getItem(ICAL_STORAGE_KEY);return raw?icalNormalize(JSON.parse(raw)):icalDefaultData();}catch(e){console.warn('iCal storage unavailable; using defaults.',e);return icalDefaultData();}}
 function icalSave(){if(!icalRuntime)return;icalRuntime.data.preferences.view=icalRuntime.view;icalRuntime.data.preferences.date=icalRuntime.date;try{localStorage.setItem(ICAL_STORAGE_KEY,JSON.stringify(icalRuntime.data));}catch(e){console.warn('iCal data could not be persisted.',e);}}
@@ -22050,8 +22049,8 @@ function getICalIconSvg(){return '<img src="./assets/apps/ical/icons/ical-icon.p
 function renderICalApp(){
   return '<div class="ical-app" data-ical-app><header class="ical-header"><div class="ical-topline"><div class="ical-window-drag-handle" data-drag="1"></div><div class="ical-controls-host" data-ical-controls="left"></div><div class="ical-controls-host ical-controls-trailing" data-ical-controls="right"></div><h1>iCal</h1><span data-ical-date-caption></span></div><div class="ical-toolbar"><div class="ical-toolbar-leading"><button class="ical-leather-button aqua-ui-material-button aqua-ui-material-popup aqua-ui-material-leather" data-ical-action="calendars">'+icalT('calendars')+'</button><button class="ical-leather-button ical-add-button aqua-ui-material-button aqua-ui-material-icon aqua-ui-material-leather" data-ical-action="new" aria-label="'+icalT('add')+'">+</button></div><div class="ical-segment aqua-ui-material-segmented aqua-ui-material-leather" role="tablist"><button class="aqua-ui-material-leather" role="tab" data-ical-view="day">'+icalT('day')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="week">'+icalT('week')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="month">'+icalT('month')+'</button><button class="aqua-ui-material-leather" role="tab" data-ical-view="year">'+icalT('year')+'</button></div><label class="ical-search"><span>⌕</span><input type="search" name="ical-search" data-ical-search placeholder="'+icalT('search')+'" aria-label="'+icalT('search')+'"></label></div></header><main class="ical-stage" data-ical-stage></main><div class="ical-overlay-host" data-ical-overlay-host></div></div>';
 }
-function icalCal(id){return icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0];}
-function icalVisible(){return new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));}
+function icalCal(id){return id===ICAL_OFFICIAL_CALENDAR_ID?ICAL_OFFICIAL_CALENDAR:(icalRuntime.data.calendars.find(c=>c.id===id)||icalRuntime.data.calendars[0]);}
+function icalVisible(){const selected=new Set(icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id));if(icalRuntime.data.preferences.officialEventsVisible)selected.add(ICAL_OFFICIAL_CALENDAR_ID);return selected;}
 function icalMinutes(t){const p=String(t||'00:00').split(':').map(Number);return (p[0]||0)*60+(p[1]||0);}
 function icalOccurs(e,k){
   if(k<e.startDate||(e.recurrence?.until&&k>e.recurrence.until)||(e.exdates||[]).includes(k))return false;
@@ -22065,7 +22064,8 @@ function icalOccurs(e,k){
 }
 function icalOccurrences(from,to){
   const out=[],visible=icalVisible();
-  icalRuntime.data.events.forEach(e=>{
+  const allEvents=icalRuntime.data.events.concat(icalOfficialEvents().map(e=>({...e,_official:true})));
+  allEvents.forEach(e=>{
     if(!visible.has(e.calendarId))return;
     const span=Math.max(0,icalDiff(e.startDate,e.endDate)),begin=icalDate(from),end=icalDate(to);
     const first=Math.max(0,icalDiff(e.startDate,icalKey(icalAddDays(begin,-span))));
@@ -22080,7 +22080,8 @@ function icalOccurrences(from,to){
   return out.sort((a,b)=>(a.startDate+a.startTime).localeCompare(b.startDate+b.startTime));
 }
 function icalWeekdays(){const labels=ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].weekdays,start=icalLocale()==='pt-BR'?1:0;return Array.from({length:7},(_,i)=>labels[(start+i)%7]);}
-function icalEventHtml(e){const c=icalCal(e.calendarId),selected=icalRuntime.selectedEvent?.id===e.baseId&&icalRuntime.selectedEvent?.date===e.occurrenceDate;return '<button class="ical-event '+(e.allDay?'is-all-day ':'')+(selected?'is-selected':'')+'" style="--ical-event:'+icalEsc(c?.color||'#83b7da')+'" data-event-ref="'+icalEsc(e.baseId)+'" data-event-date="'+icalEsc(e.occurrenceDate)+'" title="'+icalEsc(e.title)+'"><span>'+icalEsc(e.title)+'</span>'+(e.allDay?'':'<small>'+icalEsc(icalFmtTime(e._displayStartTime||e.startTime))+'</small>')+'<i data-event-resize></i></button>';}
+function icalOfficialEvents(){return icalNormalize({calendars:[ICAL_OFFICIAL_CALENDAR],events:Array.isArray(ICAL_OFFICIAL_EVENTS)?ICAL_OFFICIAL_EVENTS:[]}).events.map(e=>({...e,calendarId:ICAL_OFFICIAL_CALENDAR_ID}));}
+function icalEventHtml(e){const c=icalCal(e.calendarId),official=!!e._official,selected=icalRuntime.selectedEvent?.id===e.baseId&&icalRuntime.selectedEvent?.date===e.occurrenceDate&&!!icalRuntime.selectedEvent?.official===official;return '<button class="ical-event '+(e.allDay?'is-all-day ':'')+(selected?'is-selected':'')+'" style="--ical-event:'+icalEsc(c?.color||'#83b7da')+'" data-event-ref="'+icalEsc(e.baseId)+'" data-event-date="'+icalEsc(e.occurrenceDate)+'" data-event-source="'+(official?'official':'personal')+'" title="'+icalEsc(e.title)+'"><span>'+icalEsc(e.title)+'</span>'+(e.allDay?'':'<small>'+icalEsc(icalFmtTime(e._displayStartTime||e.startTime))+'</small>')+'<i data-event-resize></i></button>';}
 function icalMiniMonth(key){
   const d=icalDate(key),start=icalStartWeek(new Date(d.getFullYear(),d.getMonth(),1,12));let html='<div class="ical-mini-month"><strong>'+icalEsc(ICAL_WORDS[icalLocale()==='pt-BR'?'pt':'en'].months[d.getMonth()])+' '+d.getFullYear()+'</strong><div>';
   icalWeekdays().forEach(w=>html+='<span>'+w[0]+'</span>');
@@ -22156,6 +22157,7 @@ function icalRender(){
 function icalChangePeriod(dir){let d=icalDate(icalRuntime.date);if(icalRuntime.view==='day')d=icalAddDays(d,dir);else if(icalRuntime.view==='week')d=icalAddDays(d,dir*7);else if(icalRuntime.view==='month')d=icalAddMonths(d,dir);else d=icalAddMonths(d,12*dir);icalRuntime.date=icalKey(d);icalRender();}
 function icalModal(html){const host=icalRuntime.root.querySelector('[data-ical-overlay-host]');host.innerHTML='<div class="ical-modal-backdrop" data-ical-close-modal><section class="ical-modal" role="dialog" aria-modal="true">'+html+'</section></div>';host.querySelector('input:not([type=hidden]),select,textarea')?.focus();}
 function icalCloseModal(){icalRuntime?.root.querySelector('[data-ical-overlay-host]')?.replaceChildren();}
+function icalShowOfficialDetails(id,date){const e=icalOfficialEvents().find(item=>item.id===id);if(!e)return;icalModal('<section class="ical-event-form"><header><b>'+icalEsc(e.title)+'</b><button type="button" data-ical-close-modal aria-label="'+icalT('close')+'">×</button></header><p>'+icalEsc(icalFmtDate(date||e.startDate))+(e.allDay?' · '+icalT('allDayEvent'):' · '+icalEsc(icalFmtTime(e.startTime))+'–'+icalEsc(icalFmtTime(e.endTime)))+'</p>'+(e.location?'<p>'+icalEsc(e.location)+'</p>':'')+(e.notes?'<p>'+icalEsc(e.notes)+'</p>':'')+(e.url?'<p><a href="'+icalEsc(e.url)+'" target="_blank" rel="noopener noreferrer">'+icalEsc(e.url)+'</a></p>':'')+'<footer><span></span><button type="button" data-ical-close-modal>'+icalT('cancel')+'</button></footer></section>');}
 function icalOpenEvent(id,date,minute,duplicate){
   const original=id?icalRuntime.data.events.find(e=>e.id===id):null,k=date||icalRuntime.date,override=original?.overrides?.[k],occ=original?(override?{...original,...override}:{...original}):null,event=occ?{...occ}:null;
   if(event&&original?.recurrence?.freq!=='never'&&!override){const span=Math.max(0,icalDiff(original.startDate,original.endDate));event.startDate=k;event.endDate=icalKey(icalAddDays(icalDate(k),span));}
@@ -22214,6 +22216,7 @@ function icalDeleteEvent(id,date,scope){
 function icalShowCalendars(){
   let html='<section class="ical-calendar-popover"><header>'+icalT('manageCalendars')+'<button data-ical-action="close-popover">×</button></header>';
   icalRuntime.data.calendars.forEach(c=>{html+='<div class="ical-calendar-row"><input type="checkbox" data-calendar-visible="'+icalEsc(c.id)+'" '+(icalVisible().has(c.id)?'checked':'')+'><input type="color" data-calendar-color="'+icalEsc(c.id)+'" value="'+icalEsc(c.color)+'"><button data-calendar-rename="'+icalEsc(c.id)+'">'+icalEsc(c.name)+'</button><button data-calendar-delete="'+icalEsc(c.id)+'">×</button></div>';});
+  html+='<div class="ical-calendar-row ical-official-calendar-row"><input type="checkbox" data-calendar-visible="'+ICAL_OFFICIAL_CALENDAR_ID+'" '+(icalVisible().has(ICAL_OFFICIAL_CALENDAR_ID)?'checked':'')+'><span class="ical-calendar-swatch" style="--ical-event:'+ICAL_OFFICIAL_CALENDAR.color+'"></span><span>'+icalT('officialEvents')+'</span><small>'+icalT('readOnly')+'</small></div>';
   html+='<button class="ical-new-calendar" data-ical-action="new-calendar">+ '+icalT('newCalendar')+'</button><label>'+icalT('defaultCalendar')+'<select data-calendar-default>'+icalRuntime.data.calendars.map(c=>'<option value="'+icalEsc(c.id)+'" '+(c.id===icalRuntime.data.preferences.defaultCalendarId?'selected':'')+'>'+icalEsc(c.name)+'</option>').join('')+'</select></label></section>';
   icalRuntime.root.querySelector('[data-ical-overlay-host]').innerHTML=html;
 }
@@ -22249,7 +22252,7 @@ function icalMoveEvent(id,occDate,targetDate,minutes){
   if(e.recurrence?.freq!=='never'){e.overrides=e.overrides||{};e.overrides[occDate]={...base,...update};}else Object.assign(e,update);icalRender();
 }
 function icalPointerDown(e){
-  const event=e.target.closest('[data-event-ref]');if(!event||e.button!==undefined&&e.button!==0)return;
+  const event=e.target.closest('[data-event-ref]');if(!event||event.dataset.eventSource==='official'||e.button!==undefined&&e.button!==0)return;
   icalRuntime.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,event,resize:!!e.target.closest('[data-event-resize]'),moved:false};
 }
 function icalPointerMove(e){
@@ -22281,19 +22284,19 @@ function icalClick(e){
   const ctxDup=e.target.closest('[data-context-duplicate]');if(ctxDup){icalCloseModal();icalOpenEvent(ctxDup.dataset.contextDuplicate,ctxDup.dataset.contextDate,undefined,true);return;}
   const ctxDel=e.target.closest('[data-context-delete]');if(ctxDel){icalCloseModal();icalDeleteEvent(ctxDel.dataset.contextDelete,ctxDel.dataset.contextDate,'series');return;}
   const del=e.target.closest('[data-ical-delete]');if(del){const form=icalRuntime.root.querySelector('[data-ical-event-form]'),scope=String(form?.elements.scope?.value||'series');icalDeleteEvent(del.dataset.icalDelete,del.dataset.deleteDate,scope);return;}
-  const event=e.target.closest('[data-event-ref]');if(event){if(event.dataset.icalGoDate){icalRuntime.date=event.dataset.icalGoDate;icalRuntime.view='day';const search=icalRuntime.root.querySelector('[data-ical-search]');if(search)search.value='';icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate};icalRender();return;}icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate};icalRuntime.root.querySelectorAll('.ical-event.is-selected').forEach(x=>x.classList.remove('is-selected'));if(event.classList.contains('ical-event'))event.classList.add('is-selected');return;}
+  const event=e.target.closest('[data-event-ref]');if(event){if(event.dataset.icalGoDate){icalRuntime.date=event.dataset.icalGoDate;icalRuntime.view='day';const search=icalRuntime.root.querySelector('[data-ical-search]');if(search)search.value='';icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate,official:event.dataset.eventSource==='official'};icalRender();return;}icalRuntime.selectedEvent={id:event.dataset.eventRef,date:event.dataset.eventDate,official:event.dataset.eventSource==='official'};icalRuntime.root.querySelectorAll('.ical-event.is-selected').forEach(x=>x.classList.remove('is-selected'));if(event.classList.contains('ical-event'))event.classList.add('is-selected');return;}
   const date=e.target.closest('[data-ical-date]');if(date){icalRuntime.date=date.dataset.icalDate;icalRender();return;}
   const month=e.target.closest('[data-ical-month]');if(month){const d=icalDate(icalRuntime.date);d.setMonth(+month.dataset.icalMonth,1);icalRuntime.view='month';icalRuntime.date=icalKey(d);icalRender();return;}
   const toggle=e.target.closest('[data-reminder-toggle]');if(toggle){const r=icalRuntime.data.reminders.find(x=>x.id===toggle.dataset.reminderToggle);if(r){r.completed=toggle.checked;icalRender();}return;}
   const remDel=e.target.closest('[data-reminder-delete]');if(remDel){icalRuntime.data.reminders=icalRuntime.data.reminders.filter(x=>x.id!==remDel.dataset.reminderDelete);icalRender();return;}
   const remEdit=e.target.closest('[data-reminder-edit]');if(remEdit){icalOpenReminder(remEdit.dataset.reminderEdit);return;}
-  const vis=e.target.closest('[data-calendar-visible]');if(vis){const id=vis.dataset.calendarVisible;let selected=icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id);selected=selected.includes(id)?selected.filter(x=>x!==id):selected.concat(id);icalRuntime.data.selectedCalendars=selected;icalRuntime.data.calendars.forEach(c=>c.visible=selected.includes(c.id));icalSave();icalRender();icalShowCalendars();return;}
+  const vis=e.target.closest('[data-calendar-visible]');if(vis){const id=vis.dataset.calendarVisible;if(id===ICAL_OFFICIAL_CALENDAR_ID){icalRuntime.data.preferences.officialEventsVisible=!icalRuntime.data.preferences.officialEventsVisible;}else{let selected=icalRuntime.data.selectedCalendars||icalRuntime.data.calendars.filter(c=>c.visible).map(c=>c.id);selected=selected.includes(id)?selected.filter(x=>x!==id):selected.concat(id);icalRuntime.data.selectedCalendars=selected;icalRuntime.data.calendars.forEach(c=>c.visible=selected.includes(c.id));}icalSave();icalRender();icalShowCalendars();return;}
   const reminderDelete=e.target.closest('[data-reminder-form-delete]');if(reminderDelete){icalRuntime.data.reminders=icalRuntime.data.reminders.filter(r=>r.id!==reminderDelete.dataset.reminderFormDelete);icalCloseModal();icalRender();return;}
   const rename=e.target.closest('[data-calendar-rename]');if(rename){const c=icalCal(rename.dataset.calendarRename),n=c&&prompt(icalT('calendarName'),c.name);if(n?.trim()){c.name=n.trim().slice(0,80);icalSave();icalShowCalendars();}return;}
   const remove=e.target.closest('[data-calendar-delete]');if(remove){icalRemoveCalendar(remove.dataset.calendarDelete);return;}
   const def=e.target.closest('[data-calendar-default]');if(def){icalRuntime.data.preferences.defaultCalendarId=def.value;icalSave();}
 }
-function icalDblClick(e){const event=e.target.closest('[data-event-ref]');if(event){icalOpenEvent(event.dataset.eventRef,event.dataset.eventDate);return;}const cell=e.target.closest('[data-time-slot],.ical-month-cell');if(!cell)return;icalOpenEvent(null,cell.dataset.date||cell.dataset.timeSlot||icalRuntime.date,Number.isFinite(+cell.dataset.minutes)?+cell.dataset.minutes:undefined);}
+function icalDblClick(e){const event=e.target.closest('[data-event-ref]');if(event){if(event.dataset.eventSource==='official')icalShowOfficialDetails(event.dataset.eventRef,event.dataset.eventDate);else icalOpenEvent(event.dataset.eventRef,event.dataset.eventDate);return;}const cell=e.target.closest('[data-time-slot],.ical-month-cell');if(!cell)return;icalOpenEvent(null,cell.dataset.date||cell.dataset.timeSlot||icalRuntime.date,Number.isFinite(+cell.dataset.minutes)?+cell.dataset.minutes:undefined);}
 function icalSubmit(e){const reminder=e.target.closest('[data-ical-reminder-form]');if(reminder){e.preventDefault();icalSaveReminder(reminder);return;}const form=e.target.closest('[data-ical-event-form]');if(form){e.preventDefault();icalSaveEvent(form,e.submitter);}}
 function icalSearch(e){
   const input=e.target;if(!input.matches('[data-ical-search]'))return;const q=input.value,stage=icalRuntime.root.querySelector('[data-ical-stage]');
@@ -22304,10 +22307,10 @@ function icalKeydown(e){
   if(e.key==='Escape'){if(icalRuntime.root.querySelector('.ical-modal-backdrop,.ical-calendar-popover')){icalCloseModal();e.preventDefault();}return;}
   if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
   if(e.key==='ArrowLeft'){icalChangePeriod(-1);e.preventDefault();}else if(e.key==='ArrowRight'){icalChangePeriod(1);e.preventDefault();}
-  else if((e.key==='Delete'||e.key==='Backspace')&&icalRuntime.selectedEvent){icalDeleteEvent(icalRuntime.selectedEvent.id,icalRuntime.selectedEvent.date,'series');e.preventDefault();}
+  else if((e.key==='Delete'||e.key==='Backspace')&&icalRuntime.selectedEvent&&!icalRuntime.selectedEvent.official){icalDeleteEvent(icalRuntime.selectedEvent.id,icalRuntime.selectedEvent.date,'series');e.preventDefault();}
 }
 function icalContext(e){
-  const event=e.target.closest('[data-event-ref]');if(!event)return;e.preventDefault();const left=Math.min(e.clientX,innerWidth-175),top=Math.min(e.clientY,innerHeight-120),id=icalEsc(event.dataset.eventRef),date=icalEsc(event.dataset.eventDate);
+  const event=e.target.closest('[data-event-ref]');if(!event)return;e.preventDefault();if(event.dataset.eventSource==='official')return;const left=Math.min(e.clientX,innerWidth-175),top=Math.min(e.clientY,innerHeight-120),id=icalEsc(event.dataset.eventRef),date=icalEsc(event.dataset.eventDate);
   icalRuntime.root.querySelector('[data-ical-overlay-host]').innerHTML='<div class="ical-context-backdrop" data-context-dismiss><div class="ical-context-menu" style="left:'+left+'px;top:'+top+'px"><button data-context-edit="'+id+'" data-context-date="'+date+'">'+icalT('edit')+'</button><button data-context-duplicate="'+id+'" data-context-date="'+date+'">'+icalT('duplicate')+'</button><button data-context-delete="'+id+'" data-context-date="'+date+'">'+icalT('delete')+'</button></div></div>';
 }
 function icalChangeInput(e){const target=e.target;if(target.matches('[data-calendar-color]')){const cal=icalCal(target.dataset.calendarColor);if(cal){cal.color=target.value;icalSave();icalRender();}}else if(target.matches('[data-calendar-default]')){icalRuntime.data.preferences.defaultCalendarId=target.value;icalSave();}}

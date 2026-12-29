@@ -2,7 +2,26 @@
         return CONTENT['dope-skate']();
       }
 
-      const APPS = [
+function renderWallpaperCards(){
+  const active = typeof getCurrentOsThemeChoice === 'function'
+    ? getCurrentOsThemeChoice()
+    : (state.settings.theme || 'bliss98');
+  const currentSystem = typeof normalizeOsThemeChoice === 'function' ? normalizeOsThemeChoice(active) : active;
+  const procedural = {
+    'wallpaper-grid': 'repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), linear-gradient(135deg, #0a2333, #114b6a)',
+    'wallpaper-matrix': 'repeating-linear-gradient(90deg, rgba(0,255,90,0.6) 0 2px, transparent 2px 5px), linear-gradient(180deg, #000 0%, #0a1a0f 100%)'
+  };
+  return WALLPAPERS.filter(item => item.retired !== true && (!Array.isArray(item.systems) || item.systems.includes(currentSystem))).map(item => {
+    const style = item.className && procedural[item.className]
+      ? 'background:' + procedural[item.className] + ';background-size:' + (item.size || 'cover') + ';background-repeat:' + (item.repeat || 'no-repeat') + ';background-position:' + (item.position || 'center') + ';'
+      : `background:${item.background || '#008080'};background-size:${item.size || 'auto'};background-repeat:${item.repeat || 'repeat'};background-position:${item.position || 'center'};`;
+    const title = item.label || (item.labelKey ? t(item.labelKey) : item.id);
+    const translation = item.label ? '' : (item.labelKey ? ` data-i18n="${escapeHTML(item.labelKey)}"` : '');
+    return `<button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="${escapeAttribute(item.id)}"><span class="wallpaper-card-thumb" style="${escapeAttribute(style)}"></span><span class="wallpaper-card-label"${translation}>${escapeHTML(title)}</span></button>`;
+  }).join('');
+}
+
+const APPS = [
         { id:'trash', titleKey:'app.trash', icon:'trash', iconFile:getTrashIconFile, showInStart:false },
         { id:'seeker', titleKey:'app.seeker', icon:'folder', iconFile:'./assets/themes/bliss98/icons/seeker.png' },
         { id:'poetry', titleKey:'app.poetry', icon:'file', iconFile:'./assets/themes/bliss98/icons/poetry.png' },
@@ -1774,58 +1793,7 @@ Eu sou o buffalo branco extinto`
                     ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="-1" aria-label="Previous wallpapers" data-i18n-aria="aria.wallpaperPrevious">${wallpaperNavIcon('back')}</button>`}
                     <div class="wallpaper-strip-viewport bevel-in">
                       <div class="wallpaper-strip${isPlatinumSettings ? ' pui-scrollbox is-horizontal' : ''}" data-wallpaper-strip${isPlatinumSettings ? ' data-pui-scrollbars="horizontal" aria-label="Wallpaper" data-i18n-aria="settings.wallpaperTab"' : ''}>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="classic">
-                          <span class="wallpaper-card-thumb" style="background:#008080;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.classic">Classic Teal</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissos">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissos.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissos">Bliss Platinum</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bigcat">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/bigcat.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.bigcat">Big Cat</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="aqua">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/aqua.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.aqua">Aqua</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="bliss">
-                          <span class="wallpaper-card-thumb" style="background:radial-gradient(circle at 20% 20%, #fff2c4 0%, #ffb77a 30%, #7fc7ff 65%, #1d5b9e 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.bliss">Sunrise</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="clouds">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/clouds.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.clouds">Clouds</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.galaxy">Galaxy</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="galaxy-blue">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/galaxy-blue.jpg') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.galaxyBlue">Galaxy Blue</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="diev">
-                          <span class="wallpaper-card-thumb" style="background:repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 6px), linear-gradient(135deg, #0a2333, #114b6a);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.diev">Grid</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="tot">
-                          <span class="wallpaper-card-thumb" style="background:radial-gradient(circle at 20% 20%, #ffd1e6 0%, #ff9fcb 45%, #ff7fb7 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.tot">Tot (Pink)</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="matrix">
-                          <span class="wallpaper-card-thumb" style="background:repeating-linear-gradient(90deg, rgba(0,255,90,0.6) 0 2px, transparent 2px 5px), linear-gradient(180deg, #000 0%, #0a1a0f 100%);"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.matrix">Matrix</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="blissxp">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/blissxp.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.blissxp">BlissXP</span>
-                        </button>
-                        <button class="btn bevel wallpaper-card" type="button" data-set-wallpaper="scarbliss">
-                          <span class="wallpaper-card-thumb" style="background:url('./assets/shared/wallpapers/scarbliss.png') center/cover no-repeat;"></span>
-                          <span class="wallpaper-card-label" data-i18n="wallpaper.scarbliss">ScarBliss</span>
-                        </button>
+                        ${renderWallpaperCards()}
                       </div>
                     </div>
                     ${isPlatinumSettings ? '' : `<button class="${wallpaperNavButtonClass} wallpaper-nav" type="button" data-wallpaper-nav="1" aria-label="Next wallpapers" data-i18n-aria="aria.wallpaperNext">${wallpaperNavIcon('forward')}</button>`}
