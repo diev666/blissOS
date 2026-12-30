@@ -411,18 +411,8 @@ const MOBILE_CONTROLS_KEY = 'bliss98_mobile_controls_mode';
           repeat: 'no-repeat',
           position: 'center'
         },
-        {
-          id: 'diev',
-          labelKey: 'wallpaper.diev',
-          className: 'wallpaper-grid'
-        },
-        {
-          id: 'tot',
-          labelKey: 'wallpaper.tot',
-          background: 'radial-gradient(circle at 20% 20%, #ffd1e6 0%, #ff9fcb 45%, #ff7fb7 100%), repeating-radial-gradient(circle, rgba(255,255,255,0.35) 0 1px, transparent 1px 10px)',
-          size: 'cover',
-          repeat: 'repeat'
-        },
+        { id: 'diev', labelKey: 'wallpaper.diev', label: "Jungle", systems: ["bliss98","blissos","blissaqua"], retired: false, background: "url(\".\/assets\/shared\/wallpapers\/studio\/diev.jpg\")", size: "cover", repeat: "no-repeat", position: "center" },
+        { id: 'tot', labelKey: 'wallpaper.tot', background: 'radial-gradient(circle at 20% 20%, #ffd1e6 0%, #ff9fcb 45%, #ff7fb7 100%), repeating-radial-gradient(circle, rgba(255,255,255,0.35) 0 1px, transparent 1px 10px)', size: 'cover', repeat: 'repeat', label: "Pink Rise", systems: ["bliss98","blissos","blissaqua"], retired: false },
         {
           id: 'matrix',
           labelKey: 'wallpaper.matrix',
